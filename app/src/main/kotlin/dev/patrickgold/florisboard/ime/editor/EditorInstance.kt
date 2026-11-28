@@ -254,15 +254,31 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val text = candidate.text.toString()
         if (text.isEmpty() || activeInfo.isRawInputEditor) return false
         val content = activeContent
-        // Cursor in the middle of a word: jump to the end of the word first, so the whole word gets replaced
+        // The cursor is in front of letters of an existing word (for example a new word is typed in the middle of a sentence)
         if (candidate is WordSuggestionCandidate && content.selection.isCursorMode) {
-            val rest = content.textAfterSelection.takeWhile {
+            val isWordChar: (Char) -> Boolean = {
                 it.isLetter() || Character.getType(it) == Character.NON_SPACING_MARK.toInt() || it == '\''
-            }.length
-            if (rest > 0) {
-                // Remove the part of the word after the cursor, so the chosen word replaces the whole word.
-                // (Moving the cursor instead relied on the editor state being updated in time.)
-                currentInputConnection()?.deleteSurroundingText(0, rest)
+            }
+            val rest = content.textAfterSelection.toString().takeWhile(isWordChar)
+            if (rest.isNotEmpty()) {
+                val typed = content.textBeforeSelection.toString().takeLast(40).takeLastWhile(isWordChar)
+                if (text.equals(typed + rest, ignoreCase = true)) {
+                    // The chosen word is the whole word being edited: replace the whole word
+                    currentInputConnection()?.deleteSurroundingText(0, rest.length)
+                } else {
+                    // Otherwise only the typed letters in front of the cursor are replaced and the existing word stays
+                    val ic = currentInputConnection()
+                    if (ic != null) {
+                        ic.beginBatchEdit()
+                        ic.finishComposingText()
+                        if (typed.isNotEmpty()) ic.deleteSurroundingText(typed.length, 0)
+                        ic.commitText(text, 1)
+                        ic.commitText(SPACE, 1)
+                        ic.endBatchEdit()
+                        phantomSpace.setInactive()
+                        return true
+                    }
+                }
             }
         }
         return if (content.composing.isValid) {

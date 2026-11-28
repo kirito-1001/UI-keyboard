@@ -119,6 +119,9 @@ Faster typo correction (2026-11-27, untested, not compiled): `UiDictionary.corre
 
 Khaled tested on 2026-11-27 (builds 121387b and earlier): the settings redesign, the suggestion fixes (ordering, fallback typed word, replace typed letters in Gemini) work well. He rejected extra prediction ideas (punctuation/sentence-start/one-letter/Arabic prefixes, learned-words screen, separate switches, export, bar font size) as unnecessary.
 
+Suggestion picked in front of an existing word (2026-11-28, untested): `EditorInstance.commitCompletion` - when letters of a word follow the cursor, the chosen word replaces only the typed letters before the cursor and a space is added
+(the existing word stays); only if the chosen word equals typed+rest (case-insensitive) the whole word is replaced as before. Trade-off explained to Khaled: fixing a word from its middle with a different word leaves the rest.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
