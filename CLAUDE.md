@@ -122,6 +122,8 @@ Khaled tested on 2026-11-27 (builds 121387b and earlier): the settings redesign,
 Suggestion picked in front of an existing word (2026-11-28, untested): `EditorInstance.commitCompletion` - when letters of a word follow the cursor, the chosen word replaces only the typed letters before the cursor and a space is added
 (the existing word stays); only if the chosen word equals typed+rest (case-insensitive) the whole word is replaced as before. Trade-off explained to Khaled: fixing a word from its middle with a different word leaves the rest.
 
+Khaled tested build 3b89937 on 2026-11-29: everything works without problems (suggestion fixes, settings redesign, pick-in-front-of-word fix). Claude can read Actions results with `gh run list -R kirito-1001/UI-keyboard` (and `gh run view --log-failed`), so build errors need not be pasted by him; the build itself is still started by him.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
