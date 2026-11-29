@@ -33,7 +33,8 @@ fun normalizeKeyCode(code: Int): Int {
  *
  * @property code The normalized key code this customization applies to.
  * @property hidden If true the key is removed from the keyboard.
- * @property moveBy Number of positions the key is moved inside its row. Negative moves left, positive moves right.
+ * @property moveBy Not used any more (moving keys inside a row was removed). Kept so that old saved settings still load.
+ * @property mergeInto Code of the key whose long-press menu gets this key (this key disappears from the keyboard), or null.
  * @property background Custom background color as ARGB int, or null to use the theme color.
  * @property foreground Custom label/icon color as ARGB int, or null to use the theme color.
  */
@@ -44,9 +45,10 @@ data class KeyCustomization(
     val moveBy: Int = 0,
     val background: Int? = null,
     val foreground: Int? = null,
+    val mergeInto: Int? = null,
 ) {
     val isDefault: Boolean
-        get() = !hidden && moveBy == 0 && background == null && foreground == null
+        get() = !hidden && background == null && foreground == null && mergeInto == null
 }
 
 @Serializable
@@ -59,6 +61,12 @@ data class KeyCustomizations(
     }
 
     fun isHidden(code: Int): Boolean = find(code)?.hidden == true
+
+    /** Normalized codes of the keys which are merged into the key [targetCode]. */
+    fun mergedInto(targetCode: Int): List<Int> {
+        val normalized = normalizeKeyCode(targetCode)
+        return items.filter { it.mergeInto == normalized }.map { it.code }
+    }
 
     /**
      * Returns a copy where the customization for [code] is replaced by the result of [transform]. Customizations

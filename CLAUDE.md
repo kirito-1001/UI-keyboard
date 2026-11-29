@@ -124,6 +124,10 @@ Suggestion picked in front of an existing word (2026-11-28, untested): `EditorIn
 
 Khaled tested build 3b89937 on 2026-11-29: everything works without problems (suggestion fixes, settings redesign, pick-in-front-of-word fix). Claude can read Actions results with `gh run list -R kirito-1001/UI-keyboard` (and `gh run view --log-failed`), so build errors need not be pasted by him; the build itself is still started by him.
 
+Key merge (2026-11-29, untested, not compiled): Settings > Key customization: "Merge with another key..." moves a letter into the long-press menu of another letter key (`KeyCustomization.mergeInto`, stored by normalized key code, so it applies to every language that has both keys;
+if the target key does not exist in a layout, or is itself merged/hidden, the source key stays visible: `TextKey.isMergedAway`). The merged letter becomes the main long-press key of the target, followed by its own popups and hint symbols/digits, then the target's former popups (`TextKey.addMergedKeys`,
+source computed with a temporary `TextKey` and `compute(evaluator, asMergeSource = true)`). No chains. "Move inside row" was removed (`moveBy` stays in the data class only so old saved settings load; `applyKeyMoves` is gone; `isDefault` ignores it).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).

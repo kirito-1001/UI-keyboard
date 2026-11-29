@@ -63,6 +63,7 @@ import dev.patrickgold.florisboard.ime.keyboard.KeyData
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
 import dev.patrickgold.florisboard.ime.keyboard.normalizeKeyCode
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
+import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.florisboard.subtypeManager
@@ -71,7 +72,7 @@ import kotlinx.coroutines.launch
 import org.florisboard.lib.compose.stringRes
 
 /** A key which can be customized: its normalized code and the label shown in the editor. */
-private data class EditableKey(val code: Int, val label: String)
+private data class EditableKey(val code: Int, val label: String, val isLetter: Boolean = false)
 
 private fun friendlyLabel(code: Int, label: String): String = when (code) {
     KeyCode.SHIFT -> "⇧"
@@ -93,7 +94,8 @@ private val ColorPresets: List<Int> = listOf(
 )
 
 /**
- * Settings screen which lets the user remove keys, move keys inside their row and change their colors.
+ * Settings screen which lets the user remove keys, merge a letter into the long-press menu of another key and change
+ * the colors of keys.
  */
 @Composable
 fun KeyCustomizationScreen() = FlorisScreen {
@@ -110,6 +112,9 @@ fun KeyCustomizationScreen() = FlorisScreen {
 
     var rows by remember { mutableStateOf<List<List<EditableKey?>>>(emptyList()) }
     var selected by remember { mutableStateOf<EditableKey?>(null) }
+    // True while the user picks the key which should get the long-press letter of the selected key
+    var mergeMode by remember { mutableStateOf(false) }
+    var mergeMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(activeSubtype, customizations) {
         val keyboard = keyboardManager.layoutManager
@@ -120,7 +125,12 @@ fun KeyCustomizationScreen() = FlorisScreen {
                 if (data == null || data.code == KeyCode.UNSPECIFIED) {
                     null
                 } else {
-                    EditableKey(normalizeKeyCode(data.code), friendlyLabel(data.code, data.label))
+                    EditableKey(
+                        code = normalizeKeyCode(data.code),
+                        label = friendlyLabel(data.code, data.label),
+                        isLetter = data.type == KeyType.CHARACTER && data.code > 0 &&
+                            Character.isLetter(data.code),
+                    )
                 }
             }
         }
@@ -130,9 +140,14 @@ fun KeyCustomizationScreen() = FlorisScreen {
         scope.launch { store.keyboard.keyCustomizations.set(customizations.update(code, transform)) }
     }
 
+    val errorSelf = stringRes(R.string.ui__key_merge__error_self)
+    val errorNotLetter = stringRes(R.string.ui__key_merge__error_not_letter)
+    val errorTargetMerged = stringRes(R.string.ui__key_merge__error_target_merged)
+
     content {
         // All keys of a row share the width of the screen, so nothing is cut off and no scrolling is needed
         val maxKeys = rows.maxOfOrNull { row -> row.count { it != null } } ?: 1
+        val labelsByCode = rows.flatten().filterNotNull().associate { it.code to it.label }
         for (row in rows) {
             val keys = row.filterNotNull()
             Row(
@@ -154,7 +169,29 @@ fun KeyCustomizationScreen() = FlorisScreen {
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 46.dp)
-                            .clickable { selected = key },
+                            .clickable {
+                                val source = selected
+                                if (mergeMode && source != null) {
+                                    // Choosing the key which gets the letter of the selected key
+                                    val problem = when {
+                                        key.code == source.code -> errorSelf
+                                        !key.isLetter -> errorNotLetter
+                                        customizations.find(key.code)?.mergeInto != null -> errorTargetMerged
+                                        else -> null
+                                    }
+                                    if (problem != null) {
+                                        mergeMessage = problem
+                                    } else {
+                                        update(source.code) { it.copy(mergeInto = key.code, hidden = false) }
+                                        mergeMode = false
+                                        mergeMessage = null
+                                    }
+                                } else {
+                                    selected = key
+                                    mergeMode = false
+                                    mergeMessage = null
+                                }
+                            },
                         shape = RoundedCornerShape(8.dp),
                         color = background,
                         // The key being edited is highlighted with a thick colored border
@@ -164,15 +201,31 @@ fun KeyCustomizationScreen() = FlorisScreen {
                             BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                         },
                     ) {
+                        val mergedAway = custom?.mergeInto != null
+                        val mergedHere = customizations.mergedInto(key.code)
+                            .mapNotNull { labelsByCode[it] }
+                            .joinToString("")
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = key.label,
                                 fontSize = 15.sp,
                                 maxLines = 1,
-                                color = if (custom?.hidden == true) foreground.copy(alpha = 0.4f) else foreground,
-                                textDecoration = if (custom?.hidden == true) TextDecoration.LineThrough else null,
+                                color = if (custom?.hidden == true || mergedAway) foreground.copy(alpha = 0.4f) else foreground,
+                                textDecoration = if (custom?.hidden == true || mergedAway) TextDecoration.LineThrough else null,
                                 textAlign = TextAlign.Center,
                             )
+                            // The letters merged into this key are shown as a small hint in its corner
+                            if (mergedHere.isNotEmpty()) {
+                                Text(
+                                    text = mergedHere,
+                                    fontSize = 9.sp,
+                                    maxLines = 1,
+                                    color = foreground.copy(alpha = 0.7f),
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(start = 3.dp, top = 1.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -202,6 +255,8 @@ fun KeyCustomizationScreen() = FlorisScreen {
             )
         } else {
             val custom = customizations.find(key.code) ?: KeyCustomization(key.code)
+            val mergedIntoLabel = custom.mergeInto?.let { labelsByCode[it] }
+            val hasMergedKeys = customizations.mergedInto(key.code).isNotEmpty()
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -223,19 +278,51 @@ fun KeyCustomizationScreen() = FlorisScreen {
                             onCheckedChange = { checked -> update(key.code) { it.copy(hidden = checked) } },
                         )
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = stringRes(R.string.settings__key_customization__position),
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedButton(onClick = { update(key.code) { it.copy(moveBy = it.moveBy - 1) } }) {
-                            Text("◀")
+                    if (mergeMode) {
+                        // Waiting for the user to tap the key which should get the letter of the selected key
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                                Text(
+                                    text = mergeMessage
+                                        ?: stringRes(R.string.ui__key_merge__pick, "key" to key.label),
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                                TextButton(onClick = { mergeMode = false; mergeMessage = null }) {
+                                    Text(stringRes(R.string.action__cancel))
+                                }
+                            }
                         }
-                        OutlinedButton(onClick = { update(key.code) { it.copy(moveBy = it.moveBy + 1) } }) {
-                            Text("▶")
+                    } else if (custom.mergeInto != null) {
+                        Text(
+                            text = stringRes(
+                                R.string.ui__key_merge__merged_into,
+                                "key" to key.label,
+                                "target" to (mergedIntoLabel ?: "?"),
+                            ),
+                        )
+                        OutlinedButton(onClick = { update(key.code) { it.copy(mergeInto = null) } }) {
+                            Text(stringRes(R.string.ui__key_merge__undo))
+                        }
+                    } else if (key.isLetter) {
+                        if (hasMergedKeys) {
+                            Text(
+                                text = stringRes(
+                                    R.string.ui__key_merge__has_merged,
+                                    "keys" to customizations.mergedInto(key.code)
+                                        .mapNotNull { labelsByCode[it] }.joinToString(" "),
+                                ),
+                            )
+                        } else {
+                            OutlinedButton(onClick = { mergeMode = true; mergeMessage = null }) {
+                                Text(stringRes(R.string.ui__key_merge__button))
+                            }
+                            Text(
+                                text = stringRes(R.string.ui__key_merge__help),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
                     }
                     ColorChooser(

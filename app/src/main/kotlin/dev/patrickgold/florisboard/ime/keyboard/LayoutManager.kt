@@ -286,10 +286,6 @@ class LayoutManager(context: Context) {
             }
         }
 
-        if (keyboardMode == KeyboardMode.CHARACTERS) {
-            applyKeyMoves(computedArrangement, prefs.keyboard.keyCustomizations.get())
-        }
-
         val array = Array(computedArrangement.size) { computedArrangement[it] }
         return TextKeyboard(
             arrangement = array,
@@ -411,26 +407,5 @@ class LayoutManager(context: Context) {
      */
     fun onDestroy() {
         ioScope.cancel()
-    }
-}
-
-/**
- * Applies the user defined key moves ([KeyCustomization.moveBy]) to the given [arrangement]. Keys are moved inside
- * their own row only. Keys whose code can not be determined without computing (e.g. selector keys) are left alone.
- */
-private fun applyKeyMoves(arrangement: ArrayList<Array<TextKey>>, customizations: KeyCustomizations) {
-    for ((moveCode, moveBy) in customizations.items.filter { it.moveBy != 0 }.map { it.code to it.moveBy }) {
-        for (r in arrangement.indices) {
-            val row = arrangement[r].toMutableList()
-            val index = row.indexOfFirst { key ->
-                val keyData = key.data as? KeyData
-                keyData != null && normalizeKeyCode(keyData.code) == moveCode
-            }
-            if (index < 0) continue
-            val key = row.removeAt(index)
-            row.add((index + moveBy).coerceIn(0, row.size), key)
-            arrangement[r] = Array(row.size) { row[it] }
-            break
-        }
     }
 }

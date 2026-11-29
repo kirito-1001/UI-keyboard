@@ -915,7 +915,7 @@
     <string name="settings__toolbar_buttons__hidden_group">الأزرار المخفية</string>
     <string name="settings__toolbar_buttons__reset">إعادة الضبط الافتراضي</string>
     <string name="settings__key_customization__title">تخصيص المفاتيح</string>
-    <string name="settings__key_customization__summary">إزالة المفاتيح ونقلها داخل صفها وتغيير ألوانها</string>
+    <string name="settings__key_customization__summary">إزالة المفاتيح ودمج الحروف في مفاتيح أخرى وتغيير ألوانها</string>
     <string name="settings__key_customization__hint">اضغط على مفتاح لتعديله. تنطبق التغييرات على لوحة الحروف للغة الحالية.</string>
     <string name="settings__key_customization__key">المفتاح</string>
     <string name="settings__key_customization__hide">إزالة هذا المفتاح</string>
@@ -1050,4 +1050,13 @@
     <string name="ui__emoji_size__title">حجم رموز الإيموجي</string>
     <string name="ui__emoji_size__summary">اختر حجم رموز الإيموجي في لوحة الإيموجي، وكلما كبر الحجم قل عدد الرموز في الصف الواحد.</string>
     <string name="ui__emoji_size__default">استخدام الخيار التلقائي</string>
+    <string name="ui__key_merge__button">دمج مع مفتاح آخر…</string>
+    <string name="ui__key_merge__help">ينقل هذا الحرف إلى القائمة المنبثقة لمفتاح تختاره، ويختفي من لوحة المفاتيح.</string>
+    <string name="ui__key_merge__pick">اضغط المفتاح الذي تريد نقل «{key}» إلى قائمته المنبثقة</string>
+    <string name="ui__key_merge__merged_into">«{key}» مدموج في «{target}»</string>
+    <string name="ui__key_merge__undo">إلغاء الدمج</string>
+    <string name="ui__key_merge__has_merged">الحروف المدمجة فيه: {keys}</string>
+    <string name="ui__key_merge__error_self">اختر مفتاحاً آخر</string>
+    <string name="ui__key_merge__error_not_letter">اختر مفتاح حرف</string>
+    <string name="ui__key_merge__error_target_merged">هذا المفتاح مدموج في مفتاح آخر، ألغِ دمجه أولاً</string>
 </resources>

@@ -21,6 +21,8 @@ import dev.patrickgold.florisboard.ime.keyboard.AbstractKeyData
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.Key
 import dev.patrickgold.florisboard.ime.keyboard.KeyData
+import dev.patrickgold.florisboard.ime.keyboard.KeyCustomizations
+import dev.patrickgold.florisboard.ime.keyboard.normalizeKeyCode
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
 import dev.patrickgold.florisboard.ime.keyboard.computeImageVector
 import dev.patrickgold.florisboard.ime.keyboard.computeLabel
@@ -46,7 +48,11 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
     // This should exclusively be set and used by the TextKeyboardLayout
     var computedDataOnDown: KeyData = TextKeyData.UNSPECIFIED
 
-    fun compute(evaluator: ComputingEvaluator) {
+    /**
+     * @param asMergeSource True when this key is only computed to read its letter and its long-press keys, because it
+     * was merged into another key by the user (it is not hidden then and it does not take merged keys itself).
+     */
+    fun compute(evaluator: ComputingEvaluator, asMergeSource: Boolean = false) {
         val keyboard = evaluator.keyboard as? TextKeyboard ?: return
         val keyboardMode = keyboard.mode
         // The comma key of the bottom row becomes the suggestions on/off key (the comma moves to the period key)
@@ -56,8 +62,9 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
             ) TextKeyData.SUGGESTIONS_TOGGLE else it
         }
         val prefs by FlorisPreferenceStore
-        val hiddenByUser = computed != null && keyboardMode == KeyboardMode.CHARACTERS &&
-            prefs.keyboard.keyCustomizations.get().isHidden(computed.code)
+        val hiddenByUser = computed != null && keyboardMode == KeyboardMode.CHARACTERS && !asMergeSource &&
+            (prefs.keyboard.keyCustomizations.get().isHidden(computed.code) ||
+                isMergedAway(computed.code, prefs.keyboard.keyCustomizations.get(), keyboard, evaluator))
 
         if (computed == null || hiddenByUser || !evaluator.evaluateVisible(computed)) {
             computedData = TextKeyData.UNSPECIFIED
@@ -160,6 +167,9 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
                 if (computed.type == KeyType.CHARACTER) {
                     addComputedHints(computed.code, evaluator, extendedPopups, extendedPopupsDefault)
                 }
+                if (!asMergeSource && keyboardMode == KeyboardMode.CHARACTERS && computed.type == KeyType.CHARACTER) {
+                    addMergedKeys(computed.code, keyboard, evaluator)
+                }
             }
             isEnabled = evaluator.evaluateEnabled(computed)
             isVisible = true
@@ -219,6 +229,64 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
             isPressed = state
             blockIfChanged()
         }
+    }
+
+    /** True if the key [code] was merged by the user into another key which exists on this keyboard. */
+    private fun isMergedAway(
+        code: Int,
+        customizations: KeyCustomizations,
+        keyboard: TextKeyboard,
+        evaluator: ComputingEvaluator,
+    ): Boolean {
+        val target = customizations.find(code)?.mergeInto ?: return false
+        // No chains: a key which is itself merged away or removed can not take other keys
+        if (customizations.find(target)?.mergeInto != null || customizations.isHidden(target)) return false
+        return keyboard.keys().asSequence().any { key ->
+            val data = key.data.compute(evaluator)
+            data != null && data.type == KeyType.CHARACTER && normalizeKeyCode(data.code) == target
+        }
+    }
+
+    /**
+     * Adds the keys which the user merged into this key to its long-press keys: the merged letter is the main
+     * long-press key, followed by its own long-press keys and symbols, then the former keys of this key.
+     */
+    private fun addMergedKeys(keyCode: Int, keyboard: TextKeyboard, evaluator: ComputingEvaluator) {
+        val prefs by FlorisPreferenceStore
+        val sources = prefs.keyboard.keyCustomizations.get().mergedInto(keyCode)
+        if (sources.isEmpty()) return
+        val letters = ArrayList<KeyData>()
+        val extras = ArrayList<KeyData>()
+        for (sourceCode in sources) {
+            val sourceKey = keyboard.keys().asSequence().firstOrNull { key ->
+                val data = key.data.compute(evaluator)
+                data != null && data.type == KeyType.CHARACTER && normalizeKeyCode(data.code) == sourceCode
+            } ?: continue
+            val temp = TextKey(sourceKey.data)
+            temp.computedSymbolHint = sourceKey.computedSymbolHint
+            temp.computedNumberHint = sourceKey.computedNumberHint
+            temp.compute(evaluator, asMergeSource = true)
+            val letter = temp.computedData
+            if (letter.code == KeyCode.UNSPECIFIED) continue
+            letters.add(letter)
+            temp.computedPopups.main?.let { extras.add(it) }
+            extras.addAll(temp.computedPopups.relevant)
+            temp.computedPopups.symbolHint?.let { extras.add(it) }
+            temp.computedPopups.numberHint?.let { extras.add(it) }
+        }
+        if (letters.isEmpty()) return
+        val oldMain = computedPopups.main
+        val oldRelevant = ArrayList(computedPopups.relevant)
+        val result = ArrayList<KeyData>()
+        val others = letters.drop(1) + extras + listOfNotNull(oldMain) + oldRelevant
+        for (data in others) {
+            if (data.code != letters[0].code && data.code != keyCode && result.none { it.code == data.code }) {
+                result.add(data)
+            }
+        }
+        computedPopups.main = letters[0]
+        computedPopups.relevant.clear()
+        computedPopups.relevant.addAll(result)
     }
 
     private fun addComputedHints(

@@ -1146,7 +1146,7 @@
     <string name="settings__toolbar_buttons__hidden_group">Hidden buttons</string>
     <string name="settings__toolbar_buttons__reset">Reset to default</string>
     <string name="settings__key_customization__title">Customize keys</string>
-    <string name="settings__key_customization__summary">Remove keys, move them inside their row and change their colors</string>
+    <string name="settings__key_customization__summary">Remove keys, merge letters into other keys and change their colors</string>
     <string name="settings__key_customization__hint">Tap a key to edit it. Changes apply to the letters keyboard of the current language.</string>
     <string name="settings__key_customization__key">Key</string>
     <string name="settings__key_customization__hide">Remove this key</string>
@@ -1282,4 +1282,13 @@
     <string name="ui__emoji_size__title">Emoji size</string>
     <string name="ui__emoji_size__summary">Choose the size of the emoji in the emoji panel. The bigger the size, the fewer emoji fit in a row.</string>
     <string name="ui__emoji_size__default">Use default</string>
+    <string name="ui__key_merge__button">Merge with another key…</string>
+    <string name="ui__key_merge__help">Moves this letter into the long-press menu of a key you choose. It disappears from the keyboard.</string>
+    <string name="ui__key_merge__pick">Tap the key whose long-press menu should get “{key}”</string>
+    <string name="ui__key_merge__merged_into">“{key}” is merged into “{target}”</string>
+    <string name="ui__key_merge__undo">Undo merge</string>
+    <string name="ui__key_merge__has_merged">Letters merged into this key: {keys}</string>
+    <string name="ui__key_merge__error_self">Choose a different key</string>
+    <string name="ui__key_merge__error_not_letter">Choose a letter key</string>
+    <string name="ui__key_merge__error_target_merged">This key is merged into another key. Undo its merge first.</string>
 </resources>
