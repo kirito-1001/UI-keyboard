@@ -44,8 +44,8 @@ enum class UiFeature(
  */
 @DrawableRes
 fun uiPictureIconRes(code: Int): Int? = when (code) {
-    dev.patrickgold.florisboard.ime.keyboard.KeyCode.IME_UI_MODE_MEDIA -> R.drawable.ui_icon_emoji
-    dev.patrickgold.florisboard.ime.keyboard.KeyCode.IME_UI_MODE_CLIPBOARD -> R.drawable.ui_icon_clipboard
-    dev.patrickgold.florisboard.ime.keyboard.KeyCode.VOICE_INPUT -> R.drawable.ui_icon_voice
+    dev.patrickgold.florisboard.ime.text.key.KeyCode.IME_UI_MODE_MEDIA -> R.drawable.ui_icon_emoji
+    dev.patrickgold.florisboard.ime.text.key.KeyCode.IME_UI_MODE_CLIPBOARD -> R.drawable.ui_icon_clipboard
+    dev.patrickgold.florisboard.ime.text.key.KeyCode.VOICE_INPUT -> R.drawable.ui_icon_voice
     else -> null
 }
