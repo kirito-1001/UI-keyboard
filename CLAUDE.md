@@ -128,6 +128,8 @@ Key merge (2026-11-29, untested, not compiled): Settings > Key customization: "M
 if the target key does not exist in a layout, or is itself merged/hidden, the source key stays visible: `TextKey.isMergedAway`). The merged letter becomes the main long-press key of the target, followed by its own popups and hint symbols/digits, then the target's former popups (`TextKey.addMergedKeys`,
 source computed with a temporary `TextKey` and `compute(evaluator, asMergeSource = true)`). No chains. "Move inside row" was removed (`moveBy` stays in the data class only so old saved settings load; `applyKeyMoves` is gone; `isDefault` ignores it).
 
+Khaled tested build 59919d9 on 2026-11-30 (includes the key merge, 1557635): builds and works well. A first run failed only because the KSP plugin could not be downloaded (temporary network issue); a re-run succeeded.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
