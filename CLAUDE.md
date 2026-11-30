@@ -134,6 +134,7 @@ source computed with a temporary `TextKey` and `compute(evaluator, asMergeSource
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
 - Cloud AI features for the keyboard were discussed and not chosen (he chose on-device suggestions).
 - Saved e-mail address suggestions in e-mail fields (with optional auto-save) were planned and then dropped by Khaled (2026-11-28, "not practical"). Nothing was built. Do not propose again unless he asks.
+- Egyptian-dialect words for the Arabic dictionary (arz Wikipedia / egyptian-dialogue / filtered YouTube-comments corpus) were discussed and dropped by Khaled (2026-11-30). Nothing was built. Do not propose again unless he asks.
 
 ## Git notes
 - A stop hook may warn that a branch has "unpushed commits and no remote branch" even after a successful push. Check
