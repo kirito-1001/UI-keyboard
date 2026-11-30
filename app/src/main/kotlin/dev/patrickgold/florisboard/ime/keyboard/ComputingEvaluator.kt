@@ -185,31 +185,31 @@ fun ComputingEvaluator.computeImageVector(data: KeyData): ImageVector? {
     val evaluator = this
     return when (data.code) {
         KeyCode.ARROW_LEFT -> {
-            Icons.AutoMirrored.Filled.KeyboardArrowLeft
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.ChevronLeft
         }
         KeyCode.ARROW_RIGHT -> {
-            Icons.AutoMirrored.Filled.KeyboardArrowRight
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.ChevronRight
         }
         KeyCode.ARROW_UP -> {
-            Icons.Default.KeyboardArrowUp
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.ChevronUp
         }
         KeyCode.ARROW_DOWN -> {
-            Icons.Default.KeyboardArrowDown
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.ChevronDown
         }
         KeyCode.CLIPBOARD_COPY -> {
-            Icons.Default.ContentCopy
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.Copy
         }
         KeyCode.CLIPBOARD_CUT -> {
-            Icons.Default.ContentCut
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.Cut
         }
         KeyCode.CLIPBOARD_PASTE -> {
-            Icons.Default.ContentPasteGo
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.PasteWavy
         }
         KeyCode.CLIPBOARD_SELECT_ALL -> {
-            Icons.Default.SelectAll
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.SelectAllFrame
         }
         KeyCode.CLIPBOARD_CLEAR_PRIMARY_CLIP -> {
-            Icons.Default.DeleteSweep
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.ClearClipboard
         }
         KeyCode.VOICE_INPUT -> {
             Icons.Default.KeyboardVoice
@@ -260,7 +260,7 @@ fun ComputingEvaluator.computeImageVector(data: KeyData): ImageVector? {
             Icons.Default.ColorLens
         }
         KeyCode.VAULT -> {
-            Icons.Default.CreditCard
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.Cards
         }
         KeyCode.SHIFT -> {
             when (evaluator.state.inputShiftState != InputShiftState.UNSHIFTED) {
@@ -280,10 +280,10 @@ fun ComputingEvaluator.computeImageVector(data: KeyData): ImageVector? {
             }
         }
         KeyCode.UNDO -> {
-            Icons.AutoMirrored.Filled.Undo
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.Undo
         }
         KeyCode.REDO -> {
-            Icons.AutoMirrored.Filled.Redo
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.Redo
         }
         KeyCode.TOGGLE_ACTIONS_OVERFLOW -> {
             Icons.Default.MoreHoriz

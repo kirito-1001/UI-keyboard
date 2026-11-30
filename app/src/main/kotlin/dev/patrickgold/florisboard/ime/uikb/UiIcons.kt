@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
@@ -324,5 +325,180 @@ object UiIcons {
                 }
             }
         }.build()
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Icon set (2026-11-30): thick, round-ended, soft-cornered icons drawn in a 24 x 24 viewport.
+    // ---------------------------------------------------------------------------------------------------------------
+
+    private fun icon(name: String, autoMirror: Boolean = false, block: ImageVector.Builder.() -> Unit): ImageVector {
+        return ImageVector.Builder(
+            name = name,
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+            autoMirror = autoMirror,
+        ).apply(block).build()
+    }
+
+    private fun ImageVector.Builder.strokePath(data: String) {
+        addPath(
+            pathData = addPathNodes(data),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2.4f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }
+
+    private fun ImageVector.Builder.fillPath(data: String, evenOdd: Boolean = false) {
+        addPath(
+            pathData = addPathNodes(data),
+            pathFillType = if (evenOdd) PathFillType.EvenOdd else PathFillType.NonZero,
+            fill = SolidColor(Color.Black),
+        )
+    }
+
+    /** Path data of a rounded rectangle. */
+    private fun rr(x: Float, y: Float, w: Float, h: Float, r: Float): String {
+        return "M${x + r},$y H${x + w - r} A$r,$r 0 0 1 ${x + w},${y + r} V${y + h - r} " +
+            "A$r,$r 0 0 1 ${x + w - r},${y + h} H${x + r} A$r,$r 0 0 1 $x,${y + h - r} V${y + r} " +
+            "A$r,$r 0 0 1 ${x + r},$y Z"
+    }
+
+    /** Copy: two rounded squares, one behind the other. */
+    val Copy: ImageVector by lazy {
+        icon("Copy") {
+            // Back square (an L shape, cut around the front square)
+            fillPath(
+                "M13,2 H18 A4,4 0 0 1 22,6 V11 A4,4 0 0 1 18,15 H16.8 V13 " +
+                    "A5.8,5.8 0 0 0 11,7.2 H9 V6 A4,4 0 0 1 13,2 Z"
+            )
+            // Front square
+            fillPath(
+                "M6,9 H11 A4,4 0 0 1 15,13 V18 A4,4 0 0 1 11,22 H6 A4,4 0 0 1 2,18 V13 A4,4 0 0 1 6,9 Z"
+            )
+        }
+    }
+
+    /** Search: a magnifier whose ring is open at the top right, with two short lines inside. */
+    val SearchLines: ImageVector by lazy {
+        icon("SearchLines") {
+            strokePath("M19,12 A7,7 0 1 1 16,6.3")
+            strokePath("M11,10 H17 M11,13.5 H15")
+            strokePath("M16.5,16.5 L20.5,20.5")
+        }
+    }
+
+    /** Eraser: a tilted eraser in two halves with a line under it. */
+    val Eraser: ImageVector by lazy {
+        icon("Eraser") {
+            group(rotate = -40f, pivotX = 12f, pivotY = 12f) {
+                fillPath(rr(3f, 8.5f, 8.2f, 8f, 2.5f))
+                fillPath(rr(12.8f, 8.5f, 8.2f, 8f, 2.5f))
+            }
+            strokePath("M13,21 H21")
+        }
+    }
+
+    /** Cancel: a filled circle with an X cut out of it. */
+    val CancelCircle: ImageVector by lazy {
+        icon("CancelCircle") {
+            fillPath(
+                "M12,2 A10,10 0 1 1 12,22 A10,10 0 1 1 12,2 Z " +
+                    "M8.2,9.7 L9.7,8.2 L12,10.5 L14.3,8.2 L15.8,9.7 L13.5,12 L15.8,14.3 L14.3,15.8 " +
+                    "L12,13.5 L9.7,15.8 L8.2,14.3 L10.5,12 Z",
+                evenOdd = true,
+            )
+        }
+    }
+
+    /** Paste: a sheet with wavy top and bottom edges and two lines cut out of it. */
+    val PasteWavy: ImageVector by lazy {
+        icon("PasteWavy") {
+            fillPath(
+                "M5,4.5 C7,6.1 9,2.9 12,4.5 C15,6.1 17,6.1 19,4.5 V19.5 C17,21.1 15,17.9 12,19.5 " +
+                    "C9,21.1 7,21.1 5,19.5 Z " +
+                    "M9,9.6 H15 V11.2 H9 Z M9,13 H15 V14.6 H9 Z",
+                evenOdd = true,
+            )
+        }
+    }
+
+    /** Cut: scissors. */
+    val Cut: ImageVector by lazy {
+        icon("Cut") {
+            strokePath("M6,3 L18,16 M18,3 L6,16")
+            strokePath("M9.5,18 A3,3 0 1 1 3.5,18 A3,3 0 1 1 9.5,18")
+            strokePath("M20.5,18 A3,3 0 1 1 14.5,18 A3,3 0 1 1 20.5,18")
+        }
+    }
+
+    /** Select all: a frame made of four soft corners with a filled square in the middle. */
+    val SelectAllFrame: ImageVector by lazy {
+        icon("SelectAllFrame") {
+            strokePath("M3,10 V8 A5,5 0 0 1 8,3 H10")
+            strokePath("M14,3 H16 A5,5 0 0 1 21,8 V10")
+            strokePath("M21,14 V16 A5,5 0 0 1 16,21 H14")
+            strokePath("M10,21 H8 A5,5 0 0 1 3,16 V14")
+            fillPath(rr(8f, 8f, 8f, 8f, 2.5f))
+        }
+    }
+
+    val ChevronUp: ImageVector by lazy { icon("ChevronUp") { strokePath("M6,15 L12,9 L18,15") } }
+    val ChevronDown: ImageVector by lazy { icon("ChevronDown") { strokePath("M6,9 L12,15 L18,9") } }
+    val ChevronLeft: ImageVector by lazy { icon("ChevronLeft", autoMirror = true) { strokePath("M15,6 L9,12 L15,18") } }
+    val ChevronRight: ImageVector by lazy { icon("ChevronRight", autoMirror = true) { strokePath("M9,6 L15,12 L9,18") } }
+
+    /** Undo: a filled rounded square with a curved arrow (pointing left) cut out of it. */
+    val Undo: ImageVector by lazy {
+        icon("Undo", autoMirror = true) {
+            fillPath(
+                rr(3f, 3f, 18f, 18f, 6f) + " " +
+                    "M9.75,9 H13.75 A4,4 0 0 1 13.75,17 H8.75 V15 H13.75 A2,2 0 0 0 13.75,11 H9.75 Z " +
+                    "M9.75,7 L6.25,10 L9.75,13 Z",
+                evenOdd = true,
+            )
+        }
+    }
+
+    /** Redo: the mirror image of [Undo]. */
+    val Redo: ImageVector by lazy {
+        icon("Redo", autoMirror = true) {
+            group(scaleX = -1f, pivotX = 12f, pivotY = 12f) {
+                fillPath(
+                    rr(3f, 3f, 18f, 18f, 6f) + " " +
+                        "M9.75,9 H13.75 A4,4 0 0 1 13.75,17 H8.75 V15 H13.75 A2,2 0 0 0 13.75,11 H9.75 Z " +
+                        "M9.75,7 L6.25,10 L9.75,13 Z",
+                    evenOdd = true,
+                )
+            }
+        }
+    }
+
+    /** Cards: a filled bank card split in two, with two dashes cut out of the lower half. */
+    val Cards: ImageVector by lazy {
+        icon("Cards") {
+            fillPath("M3,9.5 V9 A4,4 0 0 1 7,5 H17 A4,4 0 0 1 21,9 V9.5 Z")
+            fillPath(
+                "M3,11.5 H21 V15 A4,4 0 0 1 17,19 H7 A4,4 0 0 1 3,15 Z " +
+                    "M6,14.3 H10 V15.8 H6 Z M11.5,14.3 H14.5 V15.8 H11.5 Z",
+                evenOdd = true,
+            )
+        }
+    }
+
+    /** Clear clipboard: a bin with a wide lid and two dashes cut out of its body. */
+    val ClearClipboard: ImageVector by lazy {
+        icon("ClearClipboard") {
+            fillPath(rr(2.5f, 5.5f, 19f, 2.6f, 1.3f))
+            fillPath(rr(9f, 2.5f, 6f, 3.4f, 1.5f))
+            fillPath(
+                "M5.5,10 H18.5 V18 A3.5,3.5 0 0 1 15,21.5 H9 A3.5,3.5 0 0 1 5.5,18 Z " +
+                    "M9,13 H15 V14.6 H9 Z M10,16.4 H14 V18 H10 Z",
+                evenOdd = true,
+            )
+        }
     }
 }

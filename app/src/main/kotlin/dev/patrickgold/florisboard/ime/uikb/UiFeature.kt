@@ -37,3 +37,15 @@ enum class UiFeature(
     CLIPBOARD(R.string.ui__feature__clipboard, null, R.drawable.ui_icon_clipboard),
     VOICE(R.string.ui__feature__voice, null, R.drawable.ui_icon_voice),
 }
+
+/**
+ * The picture icon (PNG) of the logo-grid / toolbar actions that share their icon with the two customizable toolbar
+ * buttons (emoji, clipboard, voice input). Null for every other action.
+ */
+@DrawableRes
+fun uiPictureIconRes(code: Int): Int? = when (code) {
+    dev.patrickgold.florisboard.ime.keyboard.KeyCode.IME_UI_MODE_MEDIA -> R.drawable.ui_icon_emoji
+    dev.patrickgold.florisboard.ime.keyboard.KeyCode.IME_UI_MODE_CLIPBOARD -> R.drawable.ui_icon_clipboard
+    dev.patrickgold.florisboard.ime.keyboard.KeyCode.VOICE_INPUT -> R.drawable.ui_icon_voice
+    else -> null
+}

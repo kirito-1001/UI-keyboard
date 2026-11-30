@@ -197,7 +197,7 @@ private fun HomeScreenContent() = FlorisScreen {
                     onClick = { navController.navigate(Routes.Settings.Typing) },
                     ) }
                     HomeSheetItem(sheetBg, 5, 12) { HomePreference(
-                    icon = Icons.Default.CreditCard,
+                    icon = dev.patrickgold.florisboard.ime.uikb.UiIcons.Cards,
                     title = stringRes(R.string.ui__vault__title),
                     summary = stringRes(R.string.ui__home__summary__vault),
                     onClick = { navController.navigate(Routes.Settings.Vault) },

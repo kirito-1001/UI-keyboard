@@ -135,7 +135,16 @@ fun QuickActionButton(
                         val (imageVector, label) = remember(action, evaluator) {
                             evaluator.computeImageVector(action.data) to evaluator.computeLabel(action.data)
                         }
-                        if (imageVector != null) {
+                        val pictureRes = dev.patrickgold.florisboard.ime.uikb.uiPictureIconRes(action.data.code)
+                        if (pictureRes != null) {
+                            SnyggBox(
+                                elementName = "$elementName-icon",
+                                attributes = attributes,
+                                selector = selector,
+                            ) {
+                                SnyggIcon(painter = androidx.compose.ui.res.painterResource(pictureRes))
+                            }
+                        } else if (imageVector != null) {
                             SnyggBox(
                                 elementName = "$elementName-icon",
                                 attributes = attributes,

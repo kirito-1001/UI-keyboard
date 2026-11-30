@@ -225,7 +225,7 @@ fun ClipboardInputLayout(
                 enabled = !deviceLocked && historyEnabled && filteredHistory.all.isNotEmpty() && !isPopupSurfaceActive(),
             ) {
                 SnyggIcon(
-                    imageVector = Icons.Default.DeleteSweep,
+                    imageVector = dev.patrickgold.florisboard.ime.uikb.UiIcons.ClearClipboard,
                 )
             }
             SnyggIconButton(
@@ -537,7 +537,7 @@ fun ClipboardInputLayout(
                                 popupItem = null
                             }
                             PopupAction(
-                                icon = Icons.Outlined.ContentPasteGo,
+                                icon = dev.patrickgold.florisboard.ime.uikb.UiIcons.PasteWavy,
                                 text = stringRes(R.string.clip__paste_item),
                             ) {
                                 clipboardManager.pasteItem(popupItem!!)

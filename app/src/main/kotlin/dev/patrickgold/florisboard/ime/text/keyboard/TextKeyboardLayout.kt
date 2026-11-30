@@ -424,7 +424,7 @@ private fun TextKeyButton(
                         .align(Alignment.TopEnd)
                         .padding(top = 2.dp, end = 3.dp)
                         .size((11f + delta).coerceAtLeast(6f).dp),
-                    imageVector = Icons.Default.CreditCard,
+                    imageVector = dev.patrickgold.florisboard.ime.uikb.UiIcons.Cards,
                     contentDescription = null,
                 )
             }

@@ -164,7 +164,18 @@ private fun ToolbarButtonRow(
         } else {
             null
         }
-        if (imageVector != null) {
+        val pictureRes = if (action is QuickAction.InsertKey) {
+            dev.patrickgold.florisboard.ime.uikb.uiPictureIconRes(action.data.code)
+        } else {
+            null
+        }
+        if (pictureRes != null) {
+            Icon(
+                painter = androidx.compose.ui.res.painterResource(pictureRes),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+        } else if (imageVector != null) {
             Icon(imageVector = imageVector, contentDescription = null, modifier = Modifier.size(24.dp))
         } else {
             Text(text = "•", modifier = Modifier.size(24.dp))

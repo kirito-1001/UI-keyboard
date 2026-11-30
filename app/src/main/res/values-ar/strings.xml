@@ -926,7 +926,7 @@
     <string name="settings__key_customization__reset_all">إعادة ضبط كل المفاتيح</string>
     <string name="about__developer__title">المطوّر</string>
     <string name="pref__suggestion__text_size__label">حجم نص المقترحات</string>
-    <string name="ui__edit__select_all">جميع</string>
+    <string name="ui__edit__select_all">الكل</string>
     <string name="ui__edit__clear">مسح</string>
     <string name="ui__edit__select">اختيار</string>
     <string name="ui__edit__search">بحث</string>

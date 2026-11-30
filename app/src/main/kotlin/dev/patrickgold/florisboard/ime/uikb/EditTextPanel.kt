@@ -132,10 +132,10 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
             // Row 1: select-all | up | clear
             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 Key(TextKeyData.CLIPBOARD_SELECT_ALL, enabled = hasText) {
-                    UiKeyLabel(uiString(R.string.ui__edit__select_all), Icons.Default.SelectAll)
+                    UiKeyLabel(uiString(R.string.ui__edit__select_all), UiIcons.SelectAllFrame)
                 }
                 Key(TextKeyData.ARROW_UP) {
-                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = null)
+                    Icon(UiIcons.ChevronUp, contentDescription = null)
                 }
                 Tap(
                     onClick = {
@@ -146,20 +146,20 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
                     },
                     enabled = hasSelection,
                 ) {
-                    UiKeyLabel(uiString(R.string.ui__edit__clear), Icons.Default.Delete)
+                    UiKeyLabel(uiString(R.string.ui__edit__clear), UiIcons.Eraser)
                 }
             }
             // Row 2: left | select | right
             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 Key(TextKeyData.ARROW_LEFT) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
+                    Icon(UiIcons.ChevronLeft, contentDescription = null)
                 }
                 Key(TextKeyData.CLIPBOARD_SELECT) {
                     UiKeyLabel(uiString(R.string.ui__edit__select))
                     if (selectionModeOn) ActiveDot()
                 }
                 Key(TextKeyData.ARROW_RIGHT) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                    Icon(UiIcons.ChevronRight, contentDescription = null)
                 }
             }
             // Row 3: search | down | cancel
@@ -179,10 +179,10 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
                     },
                     enabled = hasSelection,
                 ) {
-                    UiKeyLabel(uiString(R.string.ui__edit__search), Icons.Default.Search)
+                    UiKeyLabel(uiString(R.string.ui__edit__search), UiIcons.SearchLines)
                 }
                 Key(TextKeyData.ARROW_DOWN) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
+                    Icon(UiIcons.ChevronDown, contentDescription = null)
                 }
                 Tap(
                     onClick = {
@@ -196,19 +196,19 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
                     },
                     enabled = hasSelection || selectionModeOn,
                 ) {
-                    UiKeyLabel(uiString(R.string.ui__edit__cancel), UiIcons.CircleX)
+                    UiKeyLabel(uiString(R.string.ui__edit__cancel), UiIcons.CancelCircle)
                 }
             }
             // Row 4: copy | cut | paste
             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 Key(TextKeyData.CLIPBOARD_COPY, enabled = hasSelection) {
-                    UiKeyLabel(uiString(R.string.ui__edit__copy), Icons.Default.ContentCopy)
+                    UiKeyLabel(uiString(R.string.ui__edit__copy), UiIcons.Copy)
                 }
                 Key(TextKeyData.CLIPBOARD_CUT, enabled = hasSelection) {
-                    UiKeyLabel(uiString(R.string.ui__edit__cut), Icons.Default.ContentCut)
+                    UiKeyLabel(uiString(R.string.ui__edit__cut), UiIcons.Cut)
                 }
                 Key(TextKeyData.CLIPBOARD_PASTE, enabled = canPaste) {
-                    UiKeyLabel(uiString(R.string.ui__edit__paste), UiIcons.PasteTornSheet)
+                    UiKeyLabel(uiString(R.string.ui__edit__paste), UiIcons.PasteWavy)
                 }
             }
         }

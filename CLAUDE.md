@@ -130,6 +130,12 @@ source computed with a temporary `TextKey` and `compute(evaluator, asMergeSource
 
 Khaled tested build 59919d9 on 2026-11-30 (includes the key merge, 1557635): builds and works well. A first run failed only because the KSP plugin could not be downloaded (temporary network issue); a re-run succeeded.
 
+New icon set (2026-12-01, untested, not compiled): icons Khaled sent as pictures were drawn in `ime/uikb/UiIcons.kt` (Copy, SearchLines, Eraser, CancelCircle, PasteWavy, Cut, SelectAllFrame, ChevronUp/Down/Left/Right, Undo, Redo, Cards, ClearClipboard; helpers `icon`, `strokePath`, `fillPath`, `rr`).
+Used app-wide: edit panel (`EditTextPanel.kt`, Arabic label "جميع" renamed to "الكل"), `computeImageVector` (logo grid, toolbar, Settings > Toolbar buttons, keys), clipboard panel (clear all, paste item), settings home (Cards), vault hint on the period key.
+Emoji / clipboard / voice actions in the logo grid and in Toolbar buttons settings now show the same PNG pictures as the two toolbar slots (`uiPictureIconRes` in `UiFeature.kt`, used by `QuickActionButton` and `ToolbarButtonsScreen`).
+Only icons Khaled sent were changed; still default (he has not sent them): language switch, settings, themes, incognito, auto-correct, forward delete, hide keyboard, shift, backspace/space/enter, voice-key in the old computeImageVector (replaced by the picture in the grid only).
+He may send more icons for those later.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
