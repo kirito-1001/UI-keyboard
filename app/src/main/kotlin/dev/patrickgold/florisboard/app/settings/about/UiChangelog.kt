@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "1557635",
+        ar = listOf(
+            "يمكنك الان دمج عدة حروف في مفتاح واحد في قائمة تخطيط لوحة المفاتيح.",
+        ),
+        en = listOf(
+            "You can now merge several letters into one key from the keyboard layout menu.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "121387b",
         ar = listOf(
             "تصميم جديد للإعدادات: بطاقات مجمّعة، وقوائم وسلايدرات تفتح تحت الخيار.",
