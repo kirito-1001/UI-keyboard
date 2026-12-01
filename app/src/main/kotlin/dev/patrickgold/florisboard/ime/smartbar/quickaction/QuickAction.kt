@@ -77,7 +77,7 @@ fun QuickAction.keyData(): KeyData {
 @Composable
 fun QuickAction.computeDisplayName(evaluator: ComputingEvaluator): String {
     return when (this) {
-        is QuickAction.InsertKey -> stringRes(when (data.code) {
+        is QuickAction.InsertKey -> dev.patrickgold.florisboard.ime.uikb.uiString(when (data.code) {
             KeyCode.ARROW_UP -> R.string.quick_action__arrow_up
             KeyCode.ARROW_DOWN -> R.string.quick_action__arrow_down
             KeyCode.ARROW_LEFT -> R.string.quick_action__arrow_left
@@ -116,7 +116,7 @@ fun QuickAction.computeDisplayName(evaluator: ComputingEvaluator): String {
 @Composable
 fun QuickAction.computeTooltip(evaluator: ComputingEvaluator): String {
     return when (this) {
-        is QuickAction.InsertKey -> stringRes(when (data.code) {
+        is QuickAction.InsertKey -> dev.patrickgold.florisboard.ime.uikb.uiString(when (data.code) {
             KeyCode.ARROW_UP -> R.string.quick_action__arrow_up__tooltip
             KeyCode.ARROW_DOWN -> R.string.quick_action__arrow_down__tooltip
             KeyCode.ARROW_LEFT -> R.string.quick_action__arrow_left__tooltip

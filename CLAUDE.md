@@ -136,6 +136,8 @@ Emoji / clipboard / voice actions in the logo grid and in Toolbar buttons settin
 Only icons Khaled sent were changed; still default (he has not sent them): language switch, settings, themes, incognito, auto-correct, forward delete, hide keyboard, shift, backspace/space/enter, voice-key in the old computeImageVector (replaced by the picture in the grid only).
 He may send more icons for those later.
 
+Logo-menu action names and tooltips (`QuickAction.computeDisplayName` / `computeTooltip`) now use `uiString` (the app's language from Settings > Languages/"settings language"), not the language being typed (2026-12-01, untested, not compiled).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
