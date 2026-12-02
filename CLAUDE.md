@@ -148,6 +148,8 @@ Khaled tested build 783b156 on 2026-12-02 (new icon set traced from his pictures
 - Saved e-mail address suggestions in e-mail fields (with optional auto-save) were planned and then dropped by Khaled (2026-11-28, "not practical"). Nothing was built. Do not propose again unless he asks.
 - Egyptian-dialect words for the Arabic dictionary (arz Wikipedia / egyptian-dialogue / filtered YouTube-comments corpus) were discussed and dropped by Khaled (2026-11-30). Nothing was built. Do not propose again unless he asks.
 
+- Translator (like Samsung's) was asked for again on 2026-12-02 and POSTPONED by Khaled (no code written). Plan if he revives it: on-device ML Kit translation, a "المترجم" section in the main Settings to download/delete language packs per language, a translate action in the logo grid (he will send the icon), a panel with from/to languages. Blocker discussed: it needs the INTERNET permission (the app has none today) just to download packs, which conflicts with the on-phone-only character and banking-app trust; decide at the end of development / before publishing.
+
 ## Git notes
 - A stop hook may warn that a branch has "unpushed commits and no remote branch" even after a successful push. Check
   with `git ls-remote --heads origin`; running `git fetch origin +BRANCH:refs/remotes/origin/BRANCH` fixes the warning.
