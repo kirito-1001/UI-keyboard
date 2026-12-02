@@ -138,6 +138,8 @@ He may send more icons for those later.
 
 Logo-menu action names and tooltips (`QuickAction.computeDisplayName` / `computeTooltip`) now use `uiString` (the app's language from Settings > Languages/"settings language"), not the language being typed (2026-12-01, untested, not compiled).
 
+Khaled tested build 783b156 on 2026-12-02 (new icon set traced from his pictures, logo-menu names in the app language): builds and works well.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
