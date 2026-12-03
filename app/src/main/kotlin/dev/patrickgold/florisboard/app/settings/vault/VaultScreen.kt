@@ -183,12 +183,16 @@ private fun VaultScreenBody() {
 
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // The three options at the top: unlock duration, automatic filling, fallback order
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Same look as the other settings: one group, big corners at the top and bottom, small ones between, 3dp gap
+        val groupCard = dev.patrickgold.jetpref.datastore.ui.LocalPrefCardColor.current ?: MaterialTheme.colorScheme.surface
+        val bigCorner = 23.dp
+        val smallCorner = 7.dp
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(bigCorner, bigCorner, smallCorner, smallCorner))
+                    .background(groupCard)
                     .clickable { showDuration = true }
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -211,12 +215,16 @@ private fun VaultScreenBody() {
             VaultSwitchRow(
                 title = stringRes(R.string.ui__vault__auto_fill),
                 summary = stringRes(R.string.ui__vault__auto_fill_summary),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner),
+                color = groupCard,
                 checked = autoFill,
                 onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultAutoFill.set(v) } },
             )
             VaultSwitchRow(
                 title = stringRes(R.string.ui__vault__fill_fallback),
                 summary = stringRes(R.string.ui__vault__fill_fallback_summary),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner, smallCorner, bigCorner, bigCorner),
+                color = groupCard,
                 checked = fillFallback,
                 onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultFillFallback.set(v) } },
             )
@@ -436,12 +444,19 @@ private fun VaultScreenBody() {
 }
 
 @Composable
-private fun VaultSwitchRow(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun VaultSwitchRow(
+    title: String,
+    summary: String,
+    shape: androidx.compose.ui.graphics.Shape,
+    color: androidx.compose.ui.graphics.Color,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .clip(shape)
+            .background(color)
             .clickable { onChange(!checked) }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
