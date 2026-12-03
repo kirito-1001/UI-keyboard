@@ -20,7 +20,13 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +60,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.patrickgold.florisboard.R
 import kotlinx.coroutines.launch
+import dev.patrickgold.florisboard.ime.uikb.UiIcons
 import dev.patrickgold.florisboard.ime.uikb.UiVault
 import dev.patrickgold.florisboard.ime.uikb.UiVaultAuthActivity
 import dev.patrickgold.florisboard.ime.uikb.VaultCard
@@ -121,6 +128,8 @@ private fun VaultScreenBody() {
     val lockPrefs by dev.patrickgold.florisboard.app.FlorisPreferenceStore
     val secondsPref = lockPrefs.smartbar.uiVaultLockSeconds
     val seconds by secondsPref.observeAsState()
+    val autoFill by lockPrefs.smartbar.uiVaultAutoFill.observeAsState()
+    val fillFallback by lockPrefs.smartbar.uiVaultFillFallback.observeAsState()
     var editCard by remember { mutableStateOf<VaultCard?>(null) }
     var editLogin by remember { mutableStateOf<VaultLogin?>(null) }
     var menuFor by remember { mutableStateOf<String?>(null) }
@@ -173,23 +182,62 @@ private fun VaultScreenBody() {
     }
 
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The three options at the top: unlock duration, automatic filling, fallback order
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showDuration = true }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringRes(R.string.ui__vault__lock_duration),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = seconds.toString() + " " + stringRes(R.string.ui__vault__seconds_short),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            VaultSwitchRow(
+                title = stringRes(R.string.ui__vault__auto_fill),
+                summary = stringRes(R.string.ui__vault__auto_fill_summary),
+                checked = autoFill,
+                onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultAutoFill.set(v) } },
+            )
+            VaultSwitchRow(
+                title = stringRes(R.string.ui__vault__fill_fallback),
+                summary = stringRes(R.string.ui__vault__fill_fallback_summary),
+                checked = fillFallback,
+                onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultFillFallback.set(v) } },
+            )
+        }
+        // Two tabs of the same size, each with its icon
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            if (tab == 0) {
-                Button(onClick = { tab = 0 }) { Text(stringRes(R.string.ui__vault__tab_cards)) }
-                OutlinedButton(onClick = { tab = 1 }) { Text(stringRes(R.string.ui__vault__tab_logins)) }
-            } else {
-                OutlinedButton(onClick = { tab = 0 }) { Text(stringRes(R.string.ui__vault__tab_cards)) }
-                Button(onClick = { tab = 1 }) { Text(stringRes(R.string.ui__vault__tab_logins)) }
-            }
-            // At the end of the row: the left side on a right-to-left screen
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
-            TextButton(onClick = { showDuration = true }) {
-                Text(stringRes(R.string.ui__vault__lock_duration) + ": " + seconds + " " + stringRes(R.string.ui__vault__seconds_short))
-            }
+            VaultTabButton(
+                text = stringRes(R.string.ui__vault__tab_cards),
+                icon = UiIcons.Cards,
+                selected = tab == 0,
+                modifier = Modifier.weight(1f),
+            ) { tab = 0 }
+            VaultTabButton(
+                text = stringRes(R.string.ui__vault__tab_logins),
+                icon = UiIcons.Key,
+                selected = tab == 1,
+                modifier = Modifier.weight(1f),
+            ) { tab = 1 }
         }
         if (UiVault.unreadable) {
             Text(
@@ -384,4 +432,43 @@ private fun VaultScreenBody() {
             },
         )
     }
+}
+
+@Composable
+private fun VaultSwitchRow(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun VaultTabButton(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(8.dp))
+        Text(text)
+    }
+    if (selected) Button(onClick = onClick, modifier = modifier, content = content)
+    else OutlinedButton(onClick = onClick, modifier = modifier, content = content)
 }

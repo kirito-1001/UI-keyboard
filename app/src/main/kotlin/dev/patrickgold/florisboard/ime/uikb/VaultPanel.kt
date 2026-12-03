@@ -61,6 +61,7 @@ fun VaultPanel(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val editorInstance by context.editorInstance()
     var tab by remember { mutableIntStateOf(0) }
+    val prefs by dev.patrickgold.florisboard.app.FlorisPreferenceStore
 
     // Closing the panel (or the keyboard) locks the data again
     DisposableEffect(Unit) {
@@ -87,8 +88,8 @@ fun VaultPanel(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TabButton(uiString(R.string.ui__vault__tab_cards), tab == 0, Modifier.weight(1f), label) { tab = 0 }
-                TabButton(uiString(R.string.ui__vault__tab_logins), tab == 1, Modifier.weight(1f), label) { tab = 1 }
+                TabButton(uiString(R.string.ui__vault__tab_cards), UiIcons.Cards, tab == 0, Modifier.weight(1f), label) { tab = 0 }
+                TabButton(uiString(R.string.ui__vault__tab_logins), UiIcons.Key, tab == 1, Modifier.weight(1f), label) { tab = 1 }
                 // Settings (opens the cards section) and back, as round buttons
                 RoundButton(UiIcons.Gear) {
                     dev.patrickgold.florisboard.FlorisImeService.launchSettings("ui://florisboard/settings/vault")
@@ -118,6 +119,22 @@ fun VaultPanel(modifier: Modifier = Modifier) {
                                     editorInstance.phantomSpace.setInactive()
                                     editorInstance.commitText(value)
                                 },
+                                onCardNumber = { id ->
+                                    val card = UiVault.data.cards.firstOrNull { it.id == id }
+                                    if (card != null) {
+                                        UiVault.lastInsertAt = android.os.SystemClock.uptimeMillis()
+                                        editorInstance.phantomSpace.setInactive()
+                                        editorInstance.commitText(card.number)
+                                        if (prefs.smartbar.uiVaultAutoFill.get()) {
+                                            UiCardFill.start(
+                                                info = editorInstance.activeInfo,
+                                                expiry = card.expiry,
+                                                holder = card.holder,
+                                                fallback = prefs.smartbar.uiVaultFillFallback.get(),
+                                            )
+                                        }
+                                    }
+                                },
                             )
                         }
                     }
@@ -130,6 +147,7 @@ fun VaultPanel(modifier: Modifier = Modifier) {
 @Composable
 private fun TabButton(
     text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     selected: Boolean,
     modifier: Modifier,
     label: @Composable (String, Boolean) -> Unit,
@@ -143,7 +161,15 @@ private fun TabButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        label(text, selected)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            androidx.compose.material3.Icon(
+                icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp),
+            )
+            label(text, selected)
+        }
     }
 }
 

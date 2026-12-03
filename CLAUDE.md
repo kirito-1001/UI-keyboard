@@ -140,6 +140,8 @@ Logo-menu action names and tooltips (`QuickAction.computeDisplayName` / `compute
 
 Khaled tested build 783b156 on 2026-12-02 (new icon set traced from his pictures, logo-menu names in the app language): builds and works well.
 
+Cards auto-fill (2026-12-03, untested, not compiled): tapping the card NUMBER in the keyboard cards panel types it, then `ime/uikb/UiCardFill.kt` sends IME action NEXT (after 350 ms, never submits) and, in each new field (hook in `FlorisImeService.onStartInputView`), types expiry / holder chosen from the field's hint/label/name; stops at CVV, password fields, unknown fields (unless fallback order switch is on), other app, 15 s timeout. Never starts from focus alone. Prefs `uiVaultAutoFill`, `uiVaultFillFallback` (default on). Settings > Cards now has a top card with unlock duration + the two switches; tabs have icons (`UiIcons.Cards`, new `UiIcons.Key` traced from his picture) and equal width in settings and in the keyboard panel. Success depends on the browser exposing field hints.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).

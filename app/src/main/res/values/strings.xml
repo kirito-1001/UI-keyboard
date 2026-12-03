@@ -1277,6 +1277,10 @@
     <string name="ui__vault__show">Show</string>
     <string name="ui__vault__hide">Hide</string>
     <string name="ui__vault__lock_duration">Unlock duration</string>
+    <string name="ui__vault__auto_fill">Fill the fields automatically when a card number is chosen</string>
+    <string name="ui__vault__auto_fill_summary">Types the number, then the expiry date, then the holder name into the next fields. It stops at any unknown field and at the security code field.</string>
+    <string name="ui__vault__fill_fallback">Fallback order for unknown fields</string>
+    <string name="ui__vault__fill_fallback_summary">Number, then expiry date, then name. Used only when a field does not say what it is.</string>
     <string name="ui__vault__seconds_short">s</string>
     <string name="ui__vault__lock_duration_help">After a fingerprint or lock check, no new check is asked for this many seconds (5 to 60).</string>
     <string name="ui__emoji_size__title">Emoji size</string>

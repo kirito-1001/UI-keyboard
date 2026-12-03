@@ -72,7 +72,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** One tappable value of a card or login. [value] is what is typed into the field, [shown] what is displayed. */
-class VaultFieldView(val caption: String, val shown: String, val value: String)
+class VaultFieldView(
+    val caption: String,
+    val shown: String,
+    val value: String,
+    /** True for the card number: tapping it can start the automatic filling of the next fields. */
+    val isCardNumber: Boolean = false,
+)
 
 /** A card or a login in a form both the keyboard panel and the settings screen can draw. */
 class VaultEntryView(
@@ -113,7 +119,7 @@ fun vaultCardViews(cards: List<VaultCard>): List<VaultEntryView> {
             hasImage = c.hasImage,
             fields = listOf(
                 VaultFieldView(capHolder, c.holder, c.holder),
-                VaultFieldView(capNumber, UiVault.maskedNumber(c.number), c.number),
+                VaultFieldView(capNumber, UiVault.maskedNumber(c.number), c.number, isCardNumber = true),
                 VaultFieldView(capExpiry, c.expiry, c.expiry),
             ).filter { it.value.isNotBlank() },
             brand = vaultCardBrand(c.number),
@@ -237,6 +243,7 @@ fun VaultEntryCard(
     label: @Composable (text: String, bold: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onField: ((String) -> Unit)? = null,
+    onCardNumber: ((String) -> Unit)? = null,
     headerEnd: @Composable () -> Unit = {},
 ) {
     val image = rememberVaultImage(entry.id, entry.hasImage)
@@ -327,7 +334,13 @@ fun VaultEntryCard(
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
                             .vaultCellBackground(blurred, cardPos, cardSize)
-                            .let { if (onField != null) it.clickable { onField(field.value) } else it }
+                            .let {
+                                if (onField != null) {
+                                    it.clickable {
+                                        if (field.isCardNumber && onCardNumber != null) onCardNumber(entry.id) else onField(field.value)
+                                    }
+                                } else it
+                            }
                             .padding(vertical = 6.dp, horizontal = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {

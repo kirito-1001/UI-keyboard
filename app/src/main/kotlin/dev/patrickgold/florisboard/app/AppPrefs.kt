@@ -711,6 +711,14 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "smartbar__ui_vault_lock_seconds",
             default = 20,
         )
+        val uiVaultAutoFill = boolean(
+            key = "smartbar__ui_vault_auto_fill",
+            default = true,
+        )
+        val uiVaultFillFallback = boolean(
+            key = "smartbar__ui_vault_fill_fallback",
+            default = true,
+        )
         val uiBuiltInVoice = boolean(
             key = "smartbar__ui_built_in_voice",
             default = true,

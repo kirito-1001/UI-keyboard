@@ -379,6 +379,7 @@ class FlorisImeService : LifecycleInputMethodService() {
             activeState.isSelectionMode = editorInfo.initialSelection.isSelectionMode
             editorInstance.handleStartInputView(editorInfo, isRestart = restarting)
         }
+        dev.patrickgold.florisboard.ime.uikb.UiCardFill.onNewField(editorInfo, editorInstance)
     }
 
     override fun onEvaluateInputViewShown(): Boolean {
