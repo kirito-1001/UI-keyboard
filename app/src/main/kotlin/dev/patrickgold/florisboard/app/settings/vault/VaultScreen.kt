@@ -130,6 +130,7 @@ private fun VaultScreenBody() {
     val seconds by secondsPref.observeAsState()
     val autoFill by lockPrefs.smartbar.uiVaultAutoFill.observeAsState()
     val fillFallback by lockPrefs.smartbar.uiVaultFillFallback.observeAsState()
+    val offerSave by lockPrefs.smartbar.uiVaultOfferSave.observeAsState()
     var editCard by remember { mutableStateOf<VaultCard?>(null) }
     var editLogin by remember { mutableStateOf<VaultLogin?>(null) }
     var menuFor by remember { mutableStateOf<String?>(null) }
@@ -223,10 +224,18 @@ private fun VaultScreenBody() {
             VaultSwitchRow(
                 title = stringRes(R.string.ui__vault__fill_fallback),
                 summary = stringRes(R.string.ui__vault__fill_fallback_summary),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner, smallCorner, bigCorner, bigCorner),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner),
                 color = groupCard,
                 checked = fillFallback,
                 onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultFillFallback.set(v) } },
+            )
+            VaultSwitchRow(
+                title = stringRes(R.string.ui__vault__offer_save),
+                summary = stringRes(R.string.ui__vault__offer_save_summary),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner, smallCorner, bigCorner, bigCorner),
+                color = groupCard,
+                checked = offerSave,
+                onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultOfferSave.set(v) } },
             )
         }
         // Two tabs of the same size, each with its icon

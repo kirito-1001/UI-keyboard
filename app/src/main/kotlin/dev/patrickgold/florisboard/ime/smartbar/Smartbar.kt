@@ -346,6 +346,10 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
             dev.patrickgold.florisboard.ime.uikb.UiVoiceBar()
             return@SnyggRow
         }
+        if (dev.patrickgold.florisboard.ime.uikb.UiLoginSave.phase != dev.patrickgold.florisboard.ime.uikb.UiLoginSave.Phase.NONE) {
+            dev.patrickgold.florisboard.ime.uikb.UiLoginSaveBar()
+            return@SnyggRow
+        }
         UiToolbar(
             middle = when {
                 shouldShowInlineSuggestionsUi -> inlineContent

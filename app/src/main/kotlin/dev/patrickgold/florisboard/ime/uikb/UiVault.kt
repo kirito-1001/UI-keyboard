@@ -159,6 +159,17 @@ object UiVault {
 
     /** Called by the auth screen after a successful check. */
     fun unlock(context: Context, target: String) {
+        if (target == "save") {
+            // Saving a login offered by the keyboard: the data is open only while it is compared and written
+            val wasOpen = imeUnlocked || settingsUnlocked
+            if (!wasOpen) load(context.applicationContext)
+            try {
+                UiLoginSave.onUnlocked(context.applicationContext)
+            } finally {
+                if (!wasOpen) clearIfClosed()
+            }
+            return
+        }
         if (!imeUnlocked && !settingsUnlocked) load(context.applicationContext)
         if (target == "ime") {
             imeUnlocked = true

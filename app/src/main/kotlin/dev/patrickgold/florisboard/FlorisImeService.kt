@@ -380,6 +380,9 @@ class FlorisImeService : LifecycleInputMethodService() {
             editorInstance.handleStartInputView(editorInfo, isRestart = restarting)
         }
         dev.patrickgold.florisboard.ime.uikb.UiCardFill.onNewField(editorInfo, editorInstance)
+        dev.patrickgold.florisboard.ime.uikb.UiLoginSave.onNewField(
+            this, editorInfo, activeState.isIncognitoMode,
+        )
     }
 
     override fun onEvaluateInputViewShown(): Boolean {
@@ -407,6 +410,7 @@ class FlorisImeService : LifecycleInputMethodService() {
                 composing = EditorRange.normalized(candidatesStart, candidatesEnd),
             )
         }
+        dev.patrickgold.florisboard.ime.uikb.UiLoginSave.onContent(editorInstance.activeContent.text)
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {

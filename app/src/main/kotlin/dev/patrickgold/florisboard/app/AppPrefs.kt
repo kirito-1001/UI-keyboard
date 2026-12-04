@@ -715,6 +715,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "smartbar__ui_vault_auto_fill",
             default = true,
         )
+        val uiVaultOfferSave = boolean(
+            key = "smartbar__ui_vault_offer_save",
+            default = true,
+        )
         val uiVaultFillFallback = boolean(
             key = "smartbar__ui_vault_fill_fallback",
             default = true,
