@@ -77,6 +77,7 @@ import org.florisboard.lib.snygg.ui.SnyggText
 
 private val VoiceGreen = Color(0xFF43D17A)
 private val VoiceGrey = Color(0xFF4A4D50)
+private val VoiceAmber = Color(0xFFE0A030)
 
 /**
  * The built-in voice typing: uses Android's speech recognizer and writes the spoken text into the field. It is
@@ -84,6 +85,13 @@ private val VoiceGrey = Color(0xFF4A4D50)
  */
 object UiVoice {
     enum class Mode { OFF, LISTENING, PAUSED }
+
+    /** What the recognizer is really doing while [mode] is LISTENING. */
+    enum class Phase { PREPARING, READY, HEARING }
+
+    /** PREPARING: between two phrases (speech is lost now); READY: the recognizer waits for speech; HEARING: speech detected. */
+    var phase by mutableStateOf(Phase.PREPARING)
+        private set
 
     var mode by mutableStateOf(Mode.OFF)
         private set
@@ -106,6 +114,11 @@ object UiVoice {
     private var busy = false
     private var lastEvent = 0L
     private var failures = 0
+
+    /** Text of a finished phrase that could not be written (no input connection at that moment). */
+    private var pending: String? = null
+    /** The short "speak now" tone is played only for the first ready state after the user started / continued. */
+    private var playReadyTone = false
 
     // Safety net: while the user wants listening, it must never stay silently stopped.
     private val watchdog = object : Runnable {
@@ -166,7 +179,13 @@ object UiVoice {
 
     /** Writes the phrase being spoken: replaces what was written for it before. */
     private fun writePhrase(text: String, final: Boolean) {
-        val ic = FlorisImeService.currentInputConnection() ?: return
+        val ic = FlorisImeService.currentInputConnection()
+        if (ic == null) {
+            // Keep a finished phrase; it is written as soon as the field is available again
+            if (final) pending = (pending ?: "") + "$text "
+            return
+        }
+        flushPending()
         ic.beginBatchEdit()
         // The keyboard may have marked the last word before the cursor as "composing"; committing text would then
         // replace that word as well. Releasing it first makes sure only our own phrase is replaced.
@@ -186,6 +205,21 @@ object UiVoice {
         partialLength = if (final) 0 else out.length
     }
 
+    private fun flushPending() {
+        val p = pending ?: return
+        val ic = FlorisImeService.currentInputConnection() ?: return
+        ic.commitText(p, 1)
+        pending = null
+    }
+
+    private fun playTone() {
+        runCatching {
+            val tone = android.media.ToneGenerator(AudioManager.STREAM_ALARM, 40)
+            tone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 70)
+            handler.postDelayed({ runCatching { tone.release() } }, 300)
+        }
+    }
+
     val isActive: Boolean get() = mode != Mode.OFF
 
     /** Starts listening, in the language of the active keyboard language. */
@@ -199,6 +233,8 @@ object UiVoice {
         mode = Mode.LISTENING
         messageRes = null
         failures = 0
+        pending = null
+        playReadyTone = true
         startListening(userInitiated = true)
         startWatchdog()
     }
@@ -216,6 +252,7 @@ object UiVoice {
                 mode = Mode.LISTENING
                 messageRes = null
                 failures = 0
+                playReadyTone = true
                 startListening(userInitiated = true)
                 startWatchdog()
             }
@@ -232,6 +269,8 @@ object UiVoice {
         busy = false
         unmuteSounds()
         partialLength = 0
+        pending = null
+        phase = Phase.PREPARING
         recognizer?.let {
             it.cancel()
             it.destroy()
@@ -290,14 +329,17 @@ object UiVoice {
             intent.putExtra("android.speech.extra.ADDITIONAL_LANGUAGES", arrayOf(other))
         }
         busy = true
+        phase = Phase.PREPARING
         lastEvent = android.os.SystemClock.uptimeMillis()
         r.startListening(intent)
     }
 
     /** Listens again after a phrase ended (the recognizer stops by itself after a silence). */
-    private fun restartSoon(delayMs: Long = 30) {
+    private fun restartSoon(delayMs: Long = 0) {
         busy = false
+        phase = Phase.PREPARING
         handler.postDelayed({
+            flushPending()
             if (mode == Mode.LISTENING && !busy) startListening()
         }, delayMs)
     }
@@ -307,11 +349,23 @@ object UiVoice {
     }
 
     private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) { lastEvent = android.os.SystemClock.uptimeMillis() }
-        override fun onBeginningOfSpeech() { lastEvent = android.os.SystemClock.uptimeMillis() }
+        override fun onReadyForSpeech(params: Bundle?) {
+            lastEvent = android.os.SystemClock.uptimeMillis()
+            if (mode == Mode.LISTENING) {
+                phase = Phase.READY
+                if (playReadyTone) {
+                    playReadyTone = false
+                    playTone()
+                }
+            }
+        }
+        override fun onBeginningOfSpeech() {
+            lastEvent = android.os.SystemClock.uptimeMillis()
+            if (mode == Mode.LISTENING) phase = Phase.HEARING
+        }
         override fun onRmsChanged(rmsdB: Float) { lastEvent = android.os.SystemClock.uptimeMillis() }
         override fun onBufferReceived(buffer: ByteArray?) {}
-        override fun onEndOfSpeech() {}
+        override fun onEndOfSpeech() { if (mode == Mode.LISTENING) phase = Phase.PREPARING }
         override fun onEvent(eventType: Int, params: Bundle?) {}
 
         override fun onPartialResults(partialResults: Bundle?) {
@@ -323,12 +377,13 @@ object UiVoice {
             lastEvent = android.os.SystemClock.uptimeMillis()
             failures = 0
             val text = firstResult(results)
+            // The next session is queued first (it runs right after this callback), so less speech is lost
+            restartSoon()
             if (text != null) {
                 writePhrase(text, final = true)
             } else {
                 partialLength = 0
             }
-            restartSoon()
         }
 
         override fun onError(error: Int) {
@@ -363,6 +418,9 @@ fun UiVoiceBar(modifier: Modifier = Modifier) {
         onDispose { UiVoice.exit() }
     }
     val listening = UiVoice.mode == UiVoice.Mode.LISTENING
+    val phase = UiVoice.phase
+    // Rings only while the recognizer is really ready / hearing; amber pill while it is getting ready
+    val ready = listening && phase != UiVoice.Phase.PREPARING
     val pillShape = RoundedCornerShape(50)
     val transition = rememberInfiniteTransition(label = "voice")
     val t1 by transition.animateFloat(
@@ -382,7 +440,14 @@ fun UiVoiceBar(modifier: Modifier = Modifier) {
         label = "ring2",
     )
     val status = UiVoice.messageRes?.let { stringResource(it) }
-        ?: stringResource(if (listening) R.string.ui__voice__listening else R.string.ui__voice__paused)
+        ?: stringResource(
+            when {
+                !listening -> R.string.ui__voice__paused
+                phase == UiVoice.Phase.HEARING -> R.string.ui__voice__hearing
+                phase == UiVoice.Phase.READY -> R.string.ui__voice__speak_now
+                else -> R.string.ui__voice__preparing
+            }
+        )
 
     // The bar is the same in every language: microphone on the left, the exit arrow on the right
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -395,7 +460,7 @@ fun UiVoiceBar(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(modifier = Modifier.width(84.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                if (listening) {
+                if (ready) {
                     for (t in listOf(t1, t2)) {
                         Box(
                             modifier = Modifier
@@ -413,7 +478,13 @@ fun UiVoiceBar(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(pillShape)
-                        .background(if (listening) VoiceGreen else VoiceGrey)
+                        .background(
+                            when {
+                                !listening -> VoiceGrey
+                                ready -> VoiceGreen
+                                else -> VoiceAmber
+                            }
+                        )
                         .clickable { UiVoice.toggle() },
                     contentAlignment = Alignment.Center,
                 ) {
