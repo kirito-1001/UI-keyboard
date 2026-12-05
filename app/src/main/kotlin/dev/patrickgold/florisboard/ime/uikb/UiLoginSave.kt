@@ -249,8 +249,9 @@ object UiLoginSave {
             return
         }
         val name = site.trim()
+        val key = siteKey(name)
         val existing = UiVault.data.logins.firstOrNull {
-            it.site.trim().equals(name, ignoreCase = true) && it.username == offerUser
+            it.username.trim().equals(offerUser, ignoreCase = true) && sameSite(siteKey(it.site), key)
         }
         try {
             when {
@@ -275,9 +276,32 @@ object UiLoginSave {
         } catch (e: Exception) {
             finish(R.string.ui__login__failed)
         }
+        showKeyboardSoon()
     }
 
     private val hideDone = Runnable { cancel() }
+
+    /** "https://www.Facebook.com/login" and "facebook" both become "facebook". */
+    private fun siteKey(site: String): String {
+        var s = site.trim().lowercase()
+        s = s.removePrefix("https://").removePrefix("http://").removePrefix("www.").removePrefix("m.")
+        s = s.substringBefore('/').substringBefore('.')
+        return s.filter { !it.isWhitespace() }
+    }
+
+    private fun sameSite(a: String, b: String): Boolean =
+        a.isNotEmpty() && b.isNotEmpty() && (a == b || a.startsWith(b) || b.startsWith(a))
+
+    /** After the fingerprint screen the keyboard is hidden: bring it back so the result / question is seen. */
+    private fun showKeyboardSoon() {
+        for (delay in longArrayOf(250, 900)) {
+            handler.postDelayed({
+                if (phase == Phase.UPDATE || phase == Phase.DONE) {
+                    runCatching { dev.patrickgold.florisboard.FlorisImeService.showKeyboard() }
+                }
+            }, delay)
+        }
+    }
 
     private fun finish(res: Int) {
         offerPass = ""

@@ -148,6 +148,8 @@ Offer to save logins (2026-12-05, untested, not compiled): `ime/uikb/UiLoginSave
 
 Login-save improvements (2026-12-05, untested, not compiled): user name fields may be text, number or phone (not only e-mail); a password field is also recognised by its hint/label/name ("password", "passwd", "pwd", "كلمة المرور", "كلمة السر") for browsers that do not flag it (Khaled's example: UC Browser); the bar is also offered when Enter is pressed inside a password field (`UiLoginSave.onEnter`, called from `KeyboardManager.handleEnter`) and when the input finishes after a password was typed (`onInputFinished`, from `FlorisImeService.onFinishInput`; the bar waits up to 60 s and shows when the keyboard opens again in the same app).
 
+Login-save update fix (2026-12-05, untested, not compiled): the "Update the saved password?" question did not appear because the saved entry was only matched by the exact site name; now user name (case-insensitive) + site compared loosely (`siteKey`: no scheme/www/m./path/domain ending, prefix match) and the keyboard is shown again after the fingerprint screen (`showKeyboardSoon`) so the update question / result is seen.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
