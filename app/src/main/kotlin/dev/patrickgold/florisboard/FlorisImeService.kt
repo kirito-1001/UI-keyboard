@@ -423,6 +423,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     override fun onFinishInput() {
         flogInfo { "(no args)" }
         super.onFinishInput()
+        dev.patrickgold.florisboard.ime.uikb.UiLoginSave.onInputFinished(this, activeState.isIncognitoMode)
         editorInstance.handleFinishInput()
         NlpInlineAutofill.clearInlineSuggestions()
     }

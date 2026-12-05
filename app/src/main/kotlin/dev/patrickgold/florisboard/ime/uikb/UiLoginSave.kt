@@ -116,10 +116,26 @@ object UiLoginSave {
         }
     }
 
-    private fun isPlainTextField(inputType: Int): Boolean {
-        return (inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT &&
-            (inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0 &&
-            !isPasswordType(inputType)
+    /** A single-line field a user name can be typed into: text, number or phone (not only e-mail addresses). */
+    private fun isUserNameField(inputType: Int): Boolean {
+        if (isPasswordType(inputType)) return false
+        return when (inputType and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_TEXT -> (inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0
+            InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE -> true
+            else -> false
+        }
+    }
+
+    /** Some apps / browsers do not flag a password field: its hint, label or name is checked as well. */
+    private fun looksLikePassword(info: EditorInfo): Boolean {
+        val text = buildString {
+            append(info.hintText ?: "").append(' ')
+            append(info.label ?: "").append(' ')
+            append(info.fieldName ?: "")
+        }.lowercase()
+        if (text.isBlank()) return false
+        return listOf("password", "passwd", "pwd", "كلمة المرور", "كلمة السر", "كلمه المرور", "كلمه السر")
+            .any { text.contains(it) }
     }
 
     private fun clearTracking() {
@@ -148,21 +164,34 @@ object UiLoginSave {
             if (phase != Phase.NONE && pkg != offerPackage) cancel()
         }
         val leftPassword = currentIsPassword && sig != currentSig
-        if (leftPassword && phase == Phase.NONE && trackUser.isNotBlank() && trackPass.isNotEmpty() &&
-            !incognito && prefOn() && pkg != null && pkg != context.packageName
-        ) {
-            offerPackage = pkg
-            offerUser = trackUser
-            offerPass = trackPass
-            confirmedUpdate = false
-            clearTracking()
-            handler.removeCallbacks(expireOffer)
-            handler.postDelayed(expireOffer, KEEP_MS)
-            phase = Phase.ASK
-        }
+        if (leftPassword) offer(context, pkg, incognito)
         currentSig = sig
-        currentIsPassword = isPasswordType(base.inputType)
-        currentIsPlain = isPlainTextField(base.inputType)
+        currentIsPassword = isPasswordType(base.inputType) || looksLikePassword(base)
+        currentIsPlain = isUserNameField(base.inputType) && !currentIsPassword
+    }
+
+    /** Shows the bar if a user name and a password were typed (the bar stays for a minute, even if the keyboard closes). */
+    private fun offer(context: Context, pkg: String?, incognito: Boolean) {
+        if (phase != Phase.NONE || trackUser.isBlank() || trackPass.isEmpty()) return
+        if (incognito || !prefOn() || pkg == null || pkg == context.packageName) return
+        offerPackage = pkg
+        offerUser = trackUser
+        offerPass = trackPass
+        confirmedUpdate = false
+        clearTracking()
+        handler.removeCallbacks(expireOffer)
+        handler.postDelayed(expireOffer, KEEP_MS)
+        phase = Phase.ASK
+    }
+
+    /** The enter key was pressed (the key still works as usual): inside a password field it means "log in". */
+    fun onEnter(context: Context, incognito: Boolean) {
+        if (currentIsPassword) offer(context, trackPackage, incognito)
+    }
+
+    /** The keyboard closed (for example after tapping a login button): offer now, the bar shows when it opens again. */
+    fun onInputFinished(context: Context, incognito: Boolean) {
+        if (currentIsPassword) offer(context, trackPackage, incognito)
     }
 
     /** Called by the service after the text of the current field changed ([text] is the field content). */

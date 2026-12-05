@@ -449,6 +449,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      */
     private fun handleEnter() {
         if (dev.patrickgold.florisboard.ime.uikb.UiLoginSave.captureEnter(appContext)) return
+        dev.patrickgold.florisboard.ime.uikb.UiLoginSave.onEnter(appContext, activeState.isIncognitoMode)
         val info = editorInstance.activeInfo
         val isShiftPressed = inputEventDispatcher.isPressed(KeyCode.SHIFT)
         if (editorInstance.tryPerformEnterCommitRaw()) {
