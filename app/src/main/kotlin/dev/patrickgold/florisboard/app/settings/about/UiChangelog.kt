@@ -53,6 +53,21 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "8c44d16",
+        ar = listOf(
+            "حفظ بيانات الدخول في المحفظة: بعد كتابة اسم المستخدم (إيميل أو رقم جوال أو أي اسم) وكلمة المرور، يسألك الكيبورد إن كنت تريد حفظها.",
+            "عند الموافقة تكتب اسم الموقع، ثم تؤكد بالبصمة، فتُحفظ مشفّرة في \"مفاتيح المرور\" داخل المحفظة.",
+            "إن كان الحساب محفوظًا بكلمة مرور مختلفة، يسألك الكيبورد إن كنت تريد تحديثها.",
+            "يمكنك إيقاف الميزة من إعدادات المحفظة، ولا تعمل في وضع التخفي.",
+        ),
+        en = listOf(
+            "Saving logins to the wallet: after you type a user name (an e-mail, a phone number or any name) and a password, the keyboard asks whether to save them.",
+            "If you agree, you type the site name and confirm with the fingerprint, and the login is saved encrypted in \"Passkeys\" inside the wallet.",
+            "If the account is already saved with a different password, the keyboard asks whether to update it.",
+            "You can switch the feature off in the wallet settings, and it never works in incognito mode.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "1557635",
         ar = listOf(
             "يمكنك الان دمج عدة حروف في مفتاح واحد في قائمة تخطيط لوحة المفاتيح.",
