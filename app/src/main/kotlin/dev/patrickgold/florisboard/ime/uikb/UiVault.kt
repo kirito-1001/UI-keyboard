@@ -258,6 +258,26 @@ object UiVault {
         }
     }
 
+    /**
+     * Reads the saved logins WITHOUT opening the wallet (no fingerprint, nothing is kept or shown): used only by the
+     * keyboard to find out whether a typed login is already saved. The key is not tied to the fingerprint.
+     * Returns null if there is no file or it cannot be read.
+     */
+    fun peekLogins(context: Context): List<VaultLogin>? {
+        val f = file(context.applicationContext)
+        if (!f.exists()) return emptyList()
+        return try {
+            val bytes = f.readBytes()
+            val iv = bytes.copyOfRange(0, 12)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+            val plain = cipher.doFinal(bytes, 12, bytes.size - 12)
+            json.decodeFromString(VaultData.serializer(), String(plain, Charsets.UTF_8)).logins
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     private fun save(context: Context, newData: VaultData) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())

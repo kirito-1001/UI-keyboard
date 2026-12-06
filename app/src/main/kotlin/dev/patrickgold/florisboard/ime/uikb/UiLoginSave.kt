@@ -80,6 +80,8 @@ object UiLoginSave {
         private set
 
     private const val KEEP_MS = 60_000L
+    /** While the site name is typed / the answer is waited for. */
+    private const val NAME_KEEP_MS = 180_000L
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -90,6 +92,8 @@ object UiLoginSave {
     private var currentIsPassword = false
     private var currentIsPlain = false
     private var currentSig = ""
+    /** False in incognito mode, in this app and when the feature is off: nothing is watched then. */
+    private var allowed = false
 
     // The offered login (kept while the bar is shown)
     private var offerPackage: String? = null
@@ -163,6 +167,15 @@ object UiLoginSave {
             currentSig = ""
             if (phase != Phase.NONE && pkg != offerPackage) cancel()
         }
+        allowed = !incognito && prefOn() && pkg != null && pkg != context.packageName
+        if (!allowed) {
+            // Nothing is watched or kept (a bar that is already open stays until it is answered or expires)
+            clearTracking()
+            currentSig = sig
+            currentIsPassword = false
+            currentIsPlain = false
+            return
+        }
         val leftPassword = currentIsPassword && sig != currentSig
         if (leftPassword) offer(context, pkg, incognito)
         currentSig = sig
@@ -174,6 +187,12 @@ object UiLoginSave {
     private fun offer(context: Context, pkg: String?, incognito: Boolean) {
         if (phase != Phase.NONE || trackUser.isBlank() || trackPass.isEmpty()) return
         if (incognito || !prefOn() || pkg == null || pkg == context.packageName) return
+        // Already saved (same user name and same password)? Then nothing is asked. No fingerprint is needed to compare.
+        val saved = UiVault.peekLogins(context)
+        if (saved != null && saved.any { it.username.trim().equals(trackUser, ignoreCase = true) && it.password == trackPass }) {
+            clearTracking()
+            return
+        }
         offerPackage = pkg
         offerUser = trackUser
         offerPass = trackPass
@@ -196,7 +215,7 @@ object UiLoginSave {
 
     /** Called by the service after the text of the current field changed ([text] is the field content). */
     fun onContent(text: String) {
-        if (phase != Phase.NONE) return
+        if (!allowed || phase != Phase.NONE) return
         if (currentIsPassword) {
             trackPass = text
         } else if (currentIsPlain && trackPass.isEmpty() && text.length <= 120) {
@@ -227,13 +246,40 @@ object UiLoginSave {
         if (phase != Phase.ASK) return
         site = defaultName(context, offerPackage)
         phase = Phase.NAME
+        restartOfferTimer(NAME_KEEP_MS)
+    }
+
+    private fun restartOfferTimer(ms: Long) {
+        handler.removeCallbacks(expireOffer)
+        handler.postDelayed(expireOffer, ms)
+    }
+
+    private fun findExisting(saved: List<VaultLogin>?): VaultLogin? {
+        val key = siteKey(site.trim())
+        return saved?.firstOrNull {
+            it.username.trim().equals(offerUser, ignoreCase = true) && sameSite(siteKey(it.site), key)
+        }
     }
 
     /** "OK" after the site name (or "Update"): asks for the fingerprint, then writes. */
     fun confirm(context: Context) {
         if (phase == Phase.NAME && site.isBlank()) return
+        if (phase == Phase.NAME) {
+            // Compared without the fingerprint; the fingerprint is only asked when something is really written
+            val existing = findExisting(UiVault.peekLogins(context))
+            if (existing != null) {
+                if (existing.password == offerPass) {
+                    finish(R.string.ui__login__exists)
+                } else {
+                    phase = Phase.UPDATE
+                    restartOfferTimer(NAME_KEEP_MS)
+                }
+                return
+            }
+        }
         if (phase == Phase.UPDATE) confirmedUpdate = true
         phase = Phase.SAVING
+        restartOfferTimer(NAME_KEEP_MS)
         if (UiVault.checkedRecently()) {
             UiVault.unlock(context.applicationContext, "save")
         } else {

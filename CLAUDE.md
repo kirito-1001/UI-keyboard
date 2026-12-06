@@ -150,6 +150,8 @@ Login-save improvements (2026-12-05, untested, not compiled): user name fields m
 
 Login-save update fix (2026-12-05, untested, not compiled): the "Update the saved password?" question did not appear because the saved entry was only matched by the exact site name; now user name (case-insensitive) + site compared loosely (`siteKey`: no scheme/www/m./path/domain ending, prefix match) and the keyboard is shown again after the fingerprint screen (`showKeyboardSoon`) so the update question / result is seen.
 
+Review fixes (2026-12-06, untested, not compiled): (1) `UiCardFill` no longer uses the fallback order in a field whose hint is known but not a card field (`Kind.OTHER` stops the filling; fallback only when the field announces nothing). (2) `UiLoginSave` watches nothing in incognito mode, in the keyboard's own app and when the switch is off (`allowed`). (3) The bar timer restarts at "Save" / "OK" (3 min while naming; `NAME_KEEP_MS`). (4) Khaled's request: the fingerprint is only asked when something is really written. `UiVault.peekLogins` decrypts the saved logins in memory without opening the wallet (the Keystore key is not tied to the fingerprint): a login with the same user name + password is never offered; after the site name, same site+user+password = "Already saved" and same site+user with another password = "Update?" are decided without the fingerprint.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).

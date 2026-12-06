@@ -35,7 +35,7 @@ import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
  * a short timeout. The security code is never stored, so it is always typed by the user.
  */
 object UiCardFill {
-    private enum class Kind { NUMBER, EXPIRY, NAME, CVV, UNKNOWN }
+    private enum class Kind { NUMBER, EXPIRY, NAME, CVV, OTHER, UNKNOWN }
 
     private const val TIMEOUT_MS = 15_000L
     private const val NEXT_DELAY_MS = 350L
@@ -158,7 +158,8 @@ object UiCardFill {
             has("expir", "mm/yy", "mm / yy", "mm/aa", "mm-yy", "valid", "exp", "انتهاء", "صلاحية") -> Kind.EXPIRY
             has("name", "holder", "owner", "اسم", "صاحب") -> Kind.NAME
             has("number", "card", "رقم", "بطاقة") -> Kind.NUMBER
-            else -> Kind.UNKNOWN
+            // The field announces something else (e-mail, phone, ZIP...): nothing is typed there
+            else -> Kind.OTHER
         }
     }
 }
