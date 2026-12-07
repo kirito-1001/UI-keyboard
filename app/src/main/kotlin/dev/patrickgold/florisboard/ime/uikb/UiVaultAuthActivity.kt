@@ -42,6 +42,7 @@ class UiVaultAuthActivity : FragmentActivity() {
         if (BiometricManager.from(this).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
             Toast.makeText(this, R.string.ui__vault__no_lock, Toast.LENGTH_LONG).show()
             UiVault.pendingPanel = false
+            if (target == "save") UiLoginSave.onAuthCancelled()
             setResult(Activity.RESULT_CANCELED)
             finish()
             return
@@ -56,6 +57,7 @@ class UiVaultAuthActivity : FragmentActivity() {
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 UiVault.pendingPanel = false
+                if (target == "save") UiLoginSave.onAuthCancelled()
                 setResult(Activity.RESULT_CANCELED)
                 finish()
             }

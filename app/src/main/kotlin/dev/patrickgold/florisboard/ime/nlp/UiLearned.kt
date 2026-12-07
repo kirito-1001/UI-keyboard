@@ -156,9 +156,18 @@ object UiLearned {
         saveIfDue()
     }
 
+    /**
+     * Keeps the [keep] best entries: the lowest counts go first, and among equal counts the oldest ones (most entries
+     * have the count 1, so a count threshold alone would remove nothing and the list would grow without limit).
+     */
     private fun prune(map: HashMap<String, Entry>, keep: Int) {
-        val threshold = map.values.map { it.count }.sorted()[map.size - keep]
-        map.entries.removeAll { it.value.count < threshold }
+        val remove = map.size - keep
+        if (remove <= 0) return
+        val victims = map.entries
+            .sortedWith(compareBy<Map.Entry<String, Entry>>({ it.value.count }, { it.value.time }))
+            .take(remove)
+            .map { it.key }
+        for (k in victims) map.remove(k)
     }
 
     /** Learned words starting with [prefix] (compared in normalized form), most used first. */

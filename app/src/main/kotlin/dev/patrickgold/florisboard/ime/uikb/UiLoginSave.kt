@@ -327,6 +327,13 @@ object UiLoginSave {
 
     private val hideDone = Runnable { cancel() }
 
+    /** The fingerprint check was cancelled or is not possible: back to the question, nothing was written. */
+    fun onAuthCancelled() {
+        if (phase != Phase.SAVING) return
+        phase = if (confirmedUpdate) Phase.UPDATE else Phase.NAME
+        showKeyboardSoon()
+    }
+
     /** "https://www.Facebook.com/login" and "facebook" both become "facebook". */
     private fun siteKey(site: String): String {
         var s = site.trim().lowercase()
@@ -342,7 +349,7 @@ object UiLoginSave {
     private fun showKeyboardSoon() {
         for (delay in longArrayOf(250, 900)) {
             handler.postDelayed({
-                if (phase == Phase.UPDATE || phase == Phase.DONE) {
+                if (phase != Phase.NONE) {
                     runCatching { dev.patrickgold.florisboard.FlorisImeService.showKeyboard() }
                 }
             }, delay)
