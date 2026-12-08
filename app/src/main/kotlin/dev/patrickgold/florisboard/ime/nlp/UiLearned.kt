@@ -30,7 +30,10 @@ object UiLearned {
     private const val SAVE_EVERY_MS = 10_000L
 
     /** How often something was used and when it was used last (minutes since 1970), so recent use ranks higher. */
-    private class Entry(var count: Int, var time: Long)
+    private class Entry(var count: Int, var time: Long) {
+        /** The normalized form of the word (computed once; only used for entries of the words list). */
+        var norm: String? = null
+    }
 
     private class Data {
         val words = HashMap<String, Entry>()
@@ -40,6 +43,17 @@ object UiLearned {
     }
 
     private fun nowMinutes() = System.currentTimeMillis() / 60_000L
+
+    /** The normalized form of [word], kept in its entry so it is not computed again for every typed letter. */
+    private fun normOf(word: String, e: Entry, language: String): String =
+        e.norm ?: UiDictionary.normalize(word, language).also { e.norm = it }
+
+    /** Writes the file in the background, one write after the other (so the typing is never held up by the disk). */
+    @Volatile private var writeFailed = false
+
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "ui-learned-writer").apply { isDaemon = true }
+    }
 
     /**
      * Ranking value: the count, up to three times higher for something used just now, falling back to the plain count
@@ -96,22 +110,36 @@ object UiLearned {
     private fun saveIfDue(force: Boolean = false) {
         val f = file ?: return
         val now = System.currentTimeMillis()
+        // A background write that failed: try again (no lock is taken by the writer, so waiting for it cannot block)
+        if (writeFailed) { writeFailed = false; dirty = true }
         if (!dirty || (!force && now - lastSave < SAVE_EVERY_MS)) return
-        runCatching {
-            val tmp = File(f.parentFile, "$FILE_NAME.tmp")
-            tmp.bufferedWriter(Charsets.UTF_8).use { w ->
-                for ((lang, d) in data) {
-                    for (word in d.blocked) w.write("$lang\t$word\n")
-                    for ((word, e) in d.words) w.write("$lang\t$word\t${e.count}@${e.time}\n")
-                    for ((pair, e) in d.pairs) w.write("$lang\t${pair.replace('\u0000', '\t')}\t${e.count}@${e.time}\n")
-                    for ((triple, e) in d.triples) {
-                        w.write("$lang\t${triple.replace('\u0000', '\t')}\t${e.count}@${e.time}\n")
-                    }
-                }
+        // The text is prepared here (memory only); the slow part, the disk, is done on a background thread
+        val text = StringBuilder()
+        for ((lang, d) in data) {
+            for (word in d.blocked) text.append(lang).append('\t').append(word).append('\n')
+            for ((word, e) in d.words) text.append(lang).append('\t').append(word).append('\t').append(e.count).append('@').append(e.time).append('\n')
+            for ((pair, e) in d.pairs) {
+                text.append(lang).append('\t').append(pair.replace('\u0000', '\t')).append('\t').append(e.count).append('@').append(e.time).append('\n')
             }
-            tmp.renameTo(f)
-            dirty = false
-            lastSave = now
+            for ((triple, e) in d.triples) {
+                text.append(lang).append('\t').append(triple.replace('\u0000', '\t')).append('\t').append(e.count).append('@').append(e.time).append('\n')
+            }
+        }
+        dirty = false
+        lastSave = now
+        val write = Runnable {
+            val ok = runCatching {
+                val tmp = File(f.parentFile, "$FILE_NAME.tmp")
+                tmp.writeText(text.toString(), Charsets.UTF_8)
+                if (!tmp.renameTo(f)) error("rename failed")
+            }.isSuccess
+            if (!ok) writeFailed = true
+        }
+        if (force) {
+            // The keyboard is going away or a word was removed: the file must be written before we return
+            runCatching { writer.submit(write).get() }
+        } else {
+            writer.execute(write)
         }
     }
 
@@ -178,7 +206,7 @@ object UiLearned {
         val key = UiDictionary.normalize(prefix, language)
         if (key.isEmpty()) return emptyList()
         return d.words.entries
-            .filter { UiDictionary.normalize(it.key, language).startsWith(key) && it.key != prefix }
+            .filter { normOf(it.key, it.value, language).startsWith(key) && it.key != prefix }
             .sortedByDescending { score(it.value) }
             .take(limit)
             .map { it.key to it.value.count }
@@ -194,7 +222,7 @@ object UiLearned {
         val d = data[language] ?: return false
         val key = UiDictionary.normalize(word, language)
         if (key.isEmpty()) return false
-        return d.words.entries.any { it.value.count >= 2 && UiDictionary.normalize(it.key, language) == key }
+        return d.words.entries.any { it.value.count >= 2 && normOf(it.key, it.value, language) == key }
     }
 
     /** Words that were typed after [previous], optionally only those starting with [prefix], most used first. */
@@ -270,6 +298,8 @@ object UiLearned {
         ensureLoaded(context)
         data.clear()
         dirty = false
-        runCatching { file?.delete() }
+        // After any write that is still waiting (the writer runs one task after the other)
+        val f = file
+        writer.execute { runCatching { f?.delete() } }
     }
 }
