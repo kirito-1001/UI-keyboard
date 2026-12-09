@@ -25,7 +25,7 @@ with Khaled. He has only a phone, no computer and no programming experience, so 
 - The workflow downloads the FrequencyWords lists and builds the bundled word lists with `tools/build_dict.py` and
   `tools/build_pairs.py` into `app/src/main/assets/ime/dict/` (`ar.txt`, `en.txt`, `*_pairs.txt`, `*_triples.txt`).
   Those files are generated at build time and are not committed.
-- Min SDK 26 (Android 8.0). Application id is `com.k.uikeyboard` on branch `new-app-id` (on `main` still `dev.patrickgold.florisboard` until Khaled confirms the backup works and the branch is merged); `namespace` and the Kotlin packages stay `dev.patrickgold.florisboard`; the app name is "UI Keyboard".
+- Min SDK 26 (Android 8.0). Application id is `com.k.uikeyboard` (merged into `main` on 2026-12-09 at Khaled's request; the old `dev.patrickgold.florisboard` app is a separate install); `namespace` and the Kotlin packages stay `dev.patrickgold.florisboard`; the app name is "UI Keyboard".
 
 ## Where the custom code is
 | What | Where |
@@ -161,7 +161,7 @@ Performance fix (2026-12-09, untested, not compiled): `UiLearned` caches the nor
 Wallet backup + login bar colors (2026-12-09, untested, not compiled): Settings > Wallet has a "Backup" group (export / import). `UiVault.createBackup` / `importBackup`: file `.uikb` = "UIKB1" + salt(16) + iv(12) + AES-GCM(JSON `VaultBackup`: cards, logins, images as base64); key = PBKDF2WithHmacSHA256 (210000 iterations) from a password chosen by the user (min 6 chars, typed twice); pictures are included. Import only ADDS (skips same card number+expiry, same site+user+password); wrong password or foreign file -> error text. UI in `VaultScreen.kt` (SAF CreateDocument / OpenDocument, `UiVault.pickerOpen` keeps the settings from locking meanwhile). The login-save bar (`UiLoginSaveBar`) now has fixed colors: white site field with dark text, green (0xFF2FB36A) / grey (0xFF6B6F73) buttons with white text (it was unreadable in light themes).
 Application id change (done 2026-12-09 on branch `new-app-id`, NOT on main; the Build APK workflow can be run on that branch; only `applicationId`, RestoreScreen warning check and obtainium ids changed) is a SEPARATE commit (new id `com.k.uikeyboard`, chosen by Khaled 2026-12-09) so that the old app (without backup) can be replaced by a build that has the backup first: order = build the backup commit, install it over the old app, export the wallet, then build the id commit and import.
 
-Khaled tested build a4253f4 on 2026-12-09 (wallet backup, readable login-save bar, UiLearned performance fix): "everything works smoothly". Next: he exports the wallet, then builds branch `new-app-id` (id `com.k.uikeyboard`), imports the wallet there and reports; only then merge the branch into main.
+Khaled tested build a4253f4 on 2026-12-09 (wallet backup, readable login-save bar, UiLearned performance fix): "everything works smoothly". The branch `new-app-id` was then merged into `main` at his request (2026-12-09); builds from main now install as the separate app `com.k.uikeyboard`. He still has to import his wallet backup there.
 
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
