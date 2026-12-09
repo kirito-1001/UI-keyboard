@@ -53,6 +53,19 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "adce5e8",
+        ar = listOf(
+            "معاينة المفاتيح في صفحة تخصيص المفاتيح صارت لوحة المفاتيح الفعلية بنفس المقاسات والثيم والخط، وهي ثابتة في الأعلى.",
+            "المفاتيح المخفية والمدموجة تظهر في المعاينة بشكل باهت مع خط عليها، وتبقى قابلة للاختيار.",
+            "الجزء السفلي فقط (أدوات التعديل) هو الذي يتحرك عند التمرير.",
+        ),
+        en = listOf(
+            "The key preview in Key customization is now the real keyboard (same sizes, theme and font), fixed at the top.",
+            "Removed and merged keys are shown dimmed with a line through them and can still be selected.",
+            "Only the lower part (the editing tools) scrolls.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "35a4e01",
         ar = listOf(
             "نسخة احتياطية مشفّرة للمحفظة: تصدير واستيراد البطاقات وبيانات الدخول والصور بملف واحد محميّ بكلمة سر تختارها.",
