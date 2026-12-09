@@ -51,6 +51,7 @@ data class UiChangelogEntry(
     val en: List<String>,
 )
 
+val UiChangelogEntries = listOf(
     UiChangelogEntry(
         version = "35a4e01",
         ar = listOf(
