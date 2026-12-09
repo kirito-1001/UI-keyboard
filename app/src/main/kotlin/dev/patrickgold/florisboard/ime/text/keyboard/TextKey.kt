@@ -63,6 +63,7 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
         }
         val prefs by FlorisPreferenceStore
         val hiddenByUser = computed != null && keyboardMode == KeyboardMode.CHARACTERS && !asMergeSource &&
+            evaluator !is dev.patrickgold.florisboard.ime.uikb.ShowsAllKeys &&
             (prefs.keyboard.keyCustomizations.get().isHidden(computed.code) ||
                 isMergedAway(computed.code, prefs.keyboard.keyCustomizations.get(), keyboard, evaluator))
 

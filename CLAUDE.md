@@ -165,6 +165,8 @@ Khaled tested build a4253f4 on 2026-12-09 (wallet backup, readable login-save ba
 
 Smartbar settings cleanup (2026-12-09, untested): the three options that had no effect with `UiToolbar` (flip toggles, auto expand/collapse, extended actions placement) are hidden from `SmartbarScreen.kt` (prefs kept); the group now only holds "suggestion display mode" and is titled "Suggestions" / "الاقتراحات".
 
+Key customization preview (2026-12-09, untested, not compiled): `KeyCustomizationScreen.kt` now shows the REAL keyboard drawing (`TextKeyboardLayout(isPreview = true)` inside `FlorisImeTheme` / `ProvideKeyboardRowBaseHeight` / window `SnyggBox` / `ProvideKeyboardFont`) fixed at the top; only the lower part (reset all + editing tools) scrolls (`scrollable = false`, inner `verticalScroll`). The test field of the screen was removed (`previewFieldVisible = false`). Its own keyboard comes from `layoutManager.computeKeyboardAsync` (a fresh object, not the live one) and `UiPreviewEvaluator` (`ime/uikb/UiKeyPreview.kt`, marker `ShowsAllKeys`): `TextKey.compute` does not hide removed/merged keys for it, so they are shown; a Canvas overlay dims them with a line, draws the selection border and maps taps (`touchBounds`) to keys. Keys are identified by their computed data (comma key = suggestions key).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).

@@ -16,6 +16,30 @@
 
 package dev.patrickgold.florisboard.app.settings.keyboard
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import dev.patrickgold.florisboard.app.settings.theme.ProvideKeyboardFont
+import dev.patrickgold.florisboard.ime.keyboard.KeyCustomizations
+import dev.patrickgold.florisboard.ime.keyboard.ProvideKeyboardRowBaseHeight
+import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
+import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboardLayout
+import dev.patrickgold.florisboard.ime.theme.FlorisImeTheme
+import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
+import dev.patrickgold.florisboard.ime.uikb.UiPreviewEvaluator
+import dev.patrickgold.florisboard.ime.uikb.UiThemeBackgroundImage
+import org.florisboard.lib.snygg.ui.SnyggBox
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,6 +98,12 @@ import org.florisboard.lib.compose.stringRes
 /** A key which can be customized: its normalized code and the label shown in the editor. */
 private data class EditableKey(val code: Int, val label: String, val isLetter: Boolean = false)
 
+/** The keyboard shown in the preview: the real keys (all of them, also removed and merged ones) with their editable data. */
+private class PreviewState(
+    val evaluator: UiPreviewEvaluator,
+    val keys: List<Pair<TextKey, EditableKey>>,
+)
+
 private fun friendlyLabel(code: Int, label: String): String = when (code) {
     KeyCode.SHIFT -> "⇧"
     KeyCode.DELETE -> "⌫"
@@ -100,7 +130,9 @@ private val ColorPresets: List<Int> = listOf(
 @Composable
 fun KeyCustomizationScreen() = FlorisScreen {
     title = stringRes(R.string.settings__key_customization__title)
-    previewFieldVisible = true
+    // The preview at the top is the real keyboard drawing, so the typing test field is not needed here
+    previewFieldVisible = false
+    scrollable = false
 
     val context = LocalContext.current
     val keyboardManager by context.keyboardManager()
@@ -110,7 +142,7 @@ fun KeyCustomizationScreen() = FlorisScreen {
     val customizations by store.keyboard.keyCustomizations.observeAsState()
     val activeSubtype by subtypeManager.activeSubtypeFlow.collectAsState()
 
-    var rows by remember { mutableStateOf<List<List<EditableKey?>>>(emptyList()) }
+    var preview by remember { mutableStateOf<PreviewState?>(null) }
     var selected by remember { mutableStateOf<EditableKey?>(null) }
     // True while the user picks the key which should get the long-press letter of the selected key
     var mergeMode by remember { mutableStateOf(false) }
@@ -119,21 +151,33 @@ fun KeyCustomizationScreen() = FlorisScreen {
     LaunchedEffect(activeSubtype, customizations) {
         val keyboard = keyboardManager.layoutManager
             .computeKeyboardAsync(KeyboardMode.CHARACTERS, activeSubtype).await()
-        rows = keyboard.arrangement.map { row ->
-            row.map { key ->
-                val data = key.data as? KeyData
-                if (data == null || data.code == KeyCode.UNSPECIFIED) {
-                    null
-                } else {
-                    EditableKey(
+        // A separate evaluator which shows every key (also the removed and merged ones); the real keyboard is untouched
+        val evaluator = UiPreviewEvaluator(
+            version = System.nanoTime().toInt(),
+            keyboard = keyboard,
+            subtype = activeSubtype,
+            appContext = context.applicationContext,
+        )
+        for (key in keyboard.keys()) {
+            key.compute(evaluator)
+            key.computeLabelsAndDrawables(evaluator)
+        }
+        val list = ArrayList<Pair<TextKey, EditableKey>>()
+        for (row in keyboard.arrangement) {
+            for (key in row) {
+                // The computed data is what the real keyboard uses (for example the comma key is the suggestions key)
+                val data: KeyData = key.computedData
+                if (data.code != KeyCode.UNSPECIFIED) {
+                    list += key to EditableKey(
                         code = normalizeKeyCode(data.code),
-                        label = friendlyLabel(data.code, data.label),
+                        label = friendlyLabel(data.code, key.label ?: data.label),
                         isLetter = data.type == KeyType.CHARACTER && data.code > 0 &&
                             Character.isLetter(data.code),
                     )
                 }
             }
         }
+        preview = PreviewState(evaluator, list)
     }
 
     fun update(code: Int, transform: (KeyCustomization) -> KeyCustomization) {
@@ -144,97 +188,39 @@ fun KeyCustomizationScreen() = FlorisScreen {
     val errorNotLetter = stringRes(R.string.ui__key_merge__error_not_letter)
     val errorTargetMerged = stringRes(R.string.ui__key_merge__error_target_merged)
 
-    content {
-        // All keys of a row share the width of the screen, so nothing is cut off and no scrolling is needed
-        val maxKeys = rows.maxOfOrNull { row -> row.count { it != null } } ?: 1
-        val labelsByCode = rows.flatten().filterNotNull().associate { it.code to it.label }
-        for (row in rows) {
-            val keys = row.filterNotNull()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                for (key in keys) {
-                    val custom = customizations.find(key.code)
-                    val isSelected = selected == key
-                    // The key being edited is also shaded, so it is easy to see which key is selected
-                    val background = custom?.background?.let { Color(it) }
-                        ?: if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    val foreground = custom?.foreground?.let { Color(it) }
-                        ?: MaterialTheme.colorScheme.onSurfaceVariant
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 46.dp)
-                            .clickable {
-                                val source = selected
-                                if (mergeMode && source != null) {
-                                    // Choosing the key which gets the letter of the selected key
-                                    val problem = when {
-                                        key.code == source.code -> errorSelf
-                                        !key.isLetter -> errorNotLetter
-                                        customizations.find(key.code)?.mergeInto != null -> errorTargetMerged
-                                        else -> null
-                                    }
-                                    if (problem != null) {
-                                        mergeMessage = problem
-                                    } else {
-                                        update(source.code) { it.copy(mergeInto = key.code, hidden = false) }
-                                        mergeMode = false
-                                        mergeMessage = null
-                                    }
-                                } else {
-                                    selected = key
-                                    mergeMode = false
-                                    mergeMessage = null
-                                }
-                            },
-                        shape = RoundedCornerShape(8.dp),
-                        color = background,
-                        // The key being edited is highlighted with a thick colored border
-                        border = if (isSelected) {
-                            BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
-                        } else {
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        },
-                    ) {
-                        val mergedAway = custom?.mergeInto != null
-                        val mergedHere = customizations.mergedInto(key.code)
-                            .mapNotNull { labelsByCode[it] }
-                            .joinToString("")
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = key.label,
-                                fontSize = 15.sp,
-                                maxLines = 1,
-                                color = if (custom?.hidden == true || mergedAway) foreground.copy(alpha = 0.4f) else foreground,
-                                textDecoration = if (custom?.hidden == true || mergedAway) TextDecoration.LineThrough else null,
-                                textAlign = TextAlign.Center,
-                            )
-                            // The letters merged into this key are shown as a small hint in its corner
-                            if (mergedHere.isNotEmpty()) {
-                                Text(
-                                    text = mergedHere,
-                                    fontSize = 9.sp,
-                                    maxLines = 1,
-                                    color = foreground.copy(alpha = 0.7f),
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(start = 3.dp, top = 1.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-                // Shorter rows keep the same key width as the longest row
-                if (keys.size < maxKeys) {
-                    Spacer(modifier = Modifier.weight((maxKeys - keys.size).toFloat()))
-                }
+    // A tap on a key of the preview: select it for editing, or (while merging) choose the key which gets the letter
+    fun onKeyTap(key: EditableKey) {
+        val source = selected
+        if (mergeMode && source != null) {
+            val problem = when {
+                key.code == source.code -> errorSelf
+                !key.isLetter -> errorNotLetter
+                customizations.find(key.code)?.mergeInto != null -> errorTargetMerged
+                else -> null
             }
+            if (problem != null) {
+                mergeMessage = problem
+            } else {
+                update(source.code) { it.copy(mergeInto = key.code, hidden = false) }
+                mergeMode = false
+                mergeMessage = null
+            }
+        } else {
+            selected = key
+            mergeMode = false
+            mergeMessage = null
         }
+    }
+
+    content {
+        val labelsByCode = preview?.keys?.associate { it.second.code to it.second.label } ?: emptyMap()
+        Column(modifier = Modifier.fillMaxSize()) {
+        // Fixed at the top: the real keyboard drawing (same sizes, spacing, theme and font)
+        preview?.let { state ->
+            KeyboardPreview(state, customizations, selected, ::onKeyTap)
+        }
+        // Only this lower part scrolls
+        Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
 
         OutlinedButton(
             onClick = { scope.launch { store.keyboard.keyCustomizations.set(customizations.copy(items = emptyList())) } },
@@ -345,8 +331,75 @@ fun KeyCustomizationScreen() = FlorisScreen {
                 }
             }
         }
+        }
+        }
     }
 
+}
+
+/**
+ * The real keyboard (the same drawing code, so the same key sizes, spacing, theme, font and key colors), not touchable
+ * for typing. Keys removed or merged by the user are shown dimmed with a line through them. A tap selects a key.
+ */
+@Composable
+private fun KeyboardPreview(
+    state: PreviewState,
+    customizations: KeyCustomizations,
+    selected: EditableKey?,
+    onTap: (EditableKey) -> Unit,
+) {
+    // Read outside of the keyboard theme, which has its own default colors
+    val primary = MaterialTheme.colorScheme.primary
+    val tapState = rememberUpdatedState(onTap)
+    FlorisImeTheme {
+        ProvideKeyboardRowBaseHeight {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                SnyggBox(
+                    elementName = FlorisImeUi.Window.elementName,
+                    modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+                    allowClip = false,
+                ) {
+                    UiThemeBackgroundImage(Modifier.matchParentSize())
+                    ProvideKeyboardFont {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            TextKeyboardLayout(evaluator = state.evaluator, isPreview = true)
+                            Canvas(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .pointerInput(state) {
+                                        detectTapGestures { offset ->
+                                            state.keys.firstOrNull { it.first.touchBounds.contains(offset.x, offset.y) }
+                                                ?.let { tapState.value(it.second) }
+                                        }
+                                    },
+                            ) {
+                                val corner = CornerRadius(8.dp.toPx())
+                                for ((key, editable) in state.keys) {
+                                    val b = key.visibleBounds
+                                    val topLeft = Offset(b.left, b.top)
+                                    val size = Size(b.width, b.height)
+                                    val custom = customizations.find(editable.code)
+                                    if (custom?.hidden == true || custom?.mergeInto != null) {
+                                        drawRoundRect(Color.Black.copy(alpha = 0.5f), topLeft, size, corner)
+                                        val y = b.top + b.height / 2f
+                                        drawLine(
+                                            Color.White,
+                                            Offset(b.left + b.width * 0.2f, y),
+                                            Offset(b.right - b.width * 0.2f, y),
+                                            strokeWidth = 2.dp.toPx(),
+                                        )
+                                    }
+                                    if (editable == selected) {
+                                        drawRoundRect(primary, topLeft, size, corner, style = Stroke(3.dp.toPx()))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
