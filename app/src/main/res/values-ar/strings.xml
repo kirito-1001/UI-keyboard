@@ -1079,4 +1079,21 @@
     <string name="ui__key_merge__error_self">اختر مفتاحاً آخر</string>
     <string name="ui__key_merge__error_not_letter">اختر مفتاح حرف</string>
     <string name="ui__key_merge__error_target_merged">هذا المفتاح مدموج في مفتاح آخر، ألغِ دمجه أولاً</string>
+    <string name="ui__backup__title">النسخة الاحتياطية</string>
+    <string name="ui__backup__export">تصدير نسخة احتياطية</string>
+    <string name="ui__backup__export_summary">ملف مشفّر بكلمة سر تختارها</string>
+    <string name="ui__backup__import">استيراد نسخة احتياطية</string>
+    <string name="ui__backup__import_summary">يضيف ما في الملف إلى المحفظة</string>
+    <string name="ui__backup__password">كلمة السر</string>
+    <string name="ui__backup__password_again">أعد كتابة كلمة السر</string>
+    <string name="ui__backup__export_note">اختر كلمة سر قوية. إذا نسيتها لا يمكن فتح الملف.</string>
+    <string name="ui__backup__save_file">حفظ الملف…</string>
+    <string name="ui__backup__import_btn">استيراد</string>
+    <string name="ui__backup__close">حسنًا</string>
+    <string name="ui__backup__mismatch">كلمتا السر غير متطابقتين</string>
+    <string name="ui__backup__too_short">استخدم 6 أحرف على الأقل</string>
+    <string name="ui__backup__exported">تم حفظ ملف النسخة الاحتياطية</string>
+    <string name="ui__backup__export_failed">تعذّر حفظ الملف</string>
+    <string name="ui__backup__wrong">كلمة السر خاطئة، أو الملف ليس نسخة احتياطية</string>
+    <string name="ui__backup__done">تمت الإضافة: {cards} بطاقة، {logins} بيانات دخول. المكرر تم تجاهله.</string>
 </resources>

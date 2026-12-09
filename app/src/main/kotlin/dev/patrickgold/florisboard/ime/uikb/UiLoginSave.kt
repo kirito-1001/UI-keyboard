@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
@@ -406,8 +408,8 @@ object UiLoginSave {
     }
 }
 
-private val BarGreen = Color(0xFF43D17A)
-private val BarGrey = Color(0xFF4A4D50)
+private val BarGreen = Color(0xFF2FB36A)
+private val BarGrey = Color(0xFF6B6F73)
 
 /** The bar shown in the place of the toolbar while a login can be saved. */
 @Composable
@@ -439,13 +441,15 @@ fun UiLoginSaveBar(modifier: Modifier = Modifier) {
                     .weight(1f)
                     .fillMaxHeight()
                     .clip(pill)
-                    .background(Color(0xFF1C1C1E))
+                    .background(Color.White)
                     .border(2.dp, BarGreen, pill)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                val shown = if (UiLoginSave.site.isEmpty()) uiString(R.string.ui__login__site_hint) else UiLoginSave.site + "|"
-                SnyggText(elementName = FlorisImeUi.SmartbarCandidateWordText.elementName, text = shown)
+                // Fixed colors (not the theme's): the field is always white, so the text must always be dark
+                val empty = UiLoginSave.site.isEmpty()
+                val shown = if (empty) uiString(R.string.ui__login__site_hint) else UiLoginSave.site + "|"
+                Text(text = shown, color = if (empty) Color(0xFF888888) else Color(0xFF111111), fontSize = 16.sp, maxLines = 1)
             }
         } else {
             Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
@@ -458,7 +462,7 @@ fun UiLoginSaveBar(modifier: Modifier = Modifier) {
         }
         when (phase) {
             UiLoginSave.Phase.ASK -> {
-                BarButton(uiString(R.string.ui__login__save), BarGreen.copy(alpha = 0.6f), 68.dp) { UiLoginSave.accept(context) }
+                BarButton(uiString(R.string.ui__login__save), BarGreen, 68.dp) { UiLoginSave.accept(context) }
                 BarButton(uiString(R.string.ui__login__no), BarGrey, 52.dp) { UiLoginSave.cancel() }
             }
             UiLoginSave.Phase.NAME -> {
@@ -466,7 +470,7 @@ fun UiLoginSaveBar(modifier: Modifier = Modifier) {
                 BarButton(uiString(R.string.ui__login__no), BarGrey, 52.dp) { UiLoginSave.cancel() }
             }
             UiLoginSave.Phase.UPDATE -> {
-                BarButton(uiString(R.string.ui__login__update_btn), BarGreen.copy(alpha = 0.6f), 74.dp) { UiLoginSave.confirm(context) }
+                BarButton(uiString(R.string.ui__login__update_btn), BarGreen, 74.dp) { UiLoginSave.confirm(context) }
                 BarButton(uiString(R.string.ui__login__no), BarGrey, 52.dp) { UiLoginSave.cancel() }
             }
             UiLoginSave.Phase.SAVING -> {
@@ -488,6 +492,7 @@ private fun BarButton(text: String, color: Color, width: androidx.compose.ui.uni
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        SnyggText(elementName = FlorisImeUi.SmartbarCandidateWordText.elementName, text = text)
+        // White text on the colored button, whatever the theme is
+        Text(text = text, color = Color.White, fontSize = 16.sp, maxLines = 1)
     }
 }

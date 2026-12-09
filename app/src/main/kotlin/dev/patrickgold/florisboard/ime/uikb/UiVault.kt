@@ -32,6 +32,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.security.KeyStore
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -54,6 +58,14 @@ data class VaultLogin(
     val username: String = "",
     val password: String = "",
     val hasImage: Boolean = false,
+)
+
+/** The content of a backup file: the wallet data plus the pictures (base64 JPEG by entry id). */
+@Serializable
+data class VaultBackup(
+    val cards: List<VaultCard> = emptyList(),
+    val logins: List<VaultLogin> = emptyList(),
+    val images: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -361,6 +373,114 @@ object UiVault {
     }
 
     fun removeImageFile(context: Context, id: String) = deleteImageFile(context, id)
+
+    // ---- Backup (export / import with a password) ----
+
+    private val BACKUP_MAGIC = "UIKB1".toByteArray(Charsets.US_ASCII)
+    private const val BACKUP_ITERATIONS = 210_000
+
+    private fun backupKey(password: CharArray, salt: ByteArray): SecretKeySpec {
+        val spec = PBEKeySpec(password, salt, BACKUP_ITERATIONS, 256)
+        val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        spec.clearPassword()
+        return SecretKeySpec(bytes, "AES")
+    }
+
+    /**
+     * Builds the encrypted backup file content: "UIKB1" + salt (16) + iv (12) + AES-GCM(JSON of [VaultBackup]).
+     * The key comes from the password (PBKDF2), so the file can be opened on any phone with the same password.
+     * Only call while the wallet is open ([settingsUnlocked]); slow, call it off the main thread.
+     */
+    fun createBackup(context: Context, password: CharArray): ByteArray {
+        val app = context.applicationContext
+        val images = HashMap<String, String>()
+        val ids = data.cards.filter { it.hasImage }.map { it.id } + data.logins.filter { it.hasImage }.map { it.id }
+        for (id in ids) {
+            val f = imageFile(app, id)
+            if (f.exists()) images[id] = android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP)
+        }
+        val plain = json.encodeToString(VaultBackup.serializer(), VaultBackup(data.cards, data.logins, images))
+            .toByteArray(Charsets.UTF_8)
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, backupKey(password, salt))
+        val encrypted = cipher.doFinal(plain)
+        return BACKUP_MAGIC + salt + cipher.iv + encrypted
+    }
+
+    /** Result of an import: how many entries were added. */
+    data class ImportResult(val cards: Int, val logins: Int)
+
+    private fun writeImageBase64(context: Context, id: String, base64: String): Boolean {
+        return runCatching {
+            val f = imageFile(context, id)
+            f.parentFile?.mkdirs()
+            f.writeBytes(android.util.Base64.decode(base64, android.util.Base64.NO_WRAP))
+            true
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Opens a backup file and ADDS its entries to the wallet (nothing is removed or replaced). An entry is skipped if the
+     * wallet already has the same card (number + expiry) or the same login (site + user name + password). Returns null if
+     * the password is wrong or the file is not a backup. Only call while the wallet is open; slow, call it off the main thread.
+     */
+    fun importBackup(context: Context, bytes: ByteArray, password: CharArray): ImportResult? {
+        val app = context.applicationContext
+        val backup = try {
+            if (bytes.size < BACKUP_MAGIC.size + 16 + 12 + 16) return null
+            if (!bytes.copyOfRange(0, BACKUP_MAGIC.size).contentEquals(BACKUP_MAGIC)) return null
+            var pos = BACKUP_MAGIC.size
+            val salt = bytes.copyOfRange(pos, pos + 16)
+            pos += 16
+            val iv = bytes.copyOfRange(pos, pos + 12)
+            pos += 12
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, backupKey(password, salt), GCMParameterSpec(128, iv))
+            val plain = cipher.doFinal(bytes, pos, bytes.size - pos)
+            json.decodeFromString(VaultBackup.serializer(), String(plain, Charsets.UTF_8))
+        } catch (e: Exception) {
+            return null
+        }
+        val usedIds = (data.cards.map { it.id } + data.logins.map { it.id }).toMutableSet()
+        fun digits(v: String) = v.filter { it.isDigit() }
+        fun site(v: String) = v.trim().lowercase()
+
+        val cards = ArrayList<VaultCard>(data.cards)
+        var addedCards = 0
+        for (c in backup.cards) {
+            val dup = cards.any {
+                if (digits(c.number).isNotEmpty()) digits(it.number) == digits(c.number) && it.expiry.trim() == c.expiry.trim()
+                else it.id == c.id
+            }
+            if (dup) continue
+            val id = if (c.id in usedIds) newId() else c.id
+            usedIds += id
+            val image = if (c.hasImage) backup.images[c.id] else null
+            val hasImage = image != null && writeImageBase64(app, id, image)
+            cards += c.copy(id = id, hasImage = hasImage)
+            addedCards++
+        }
+
+        val logins = ArrayList<VaultLogin>(data.logins)
+        var addedLogins = 0
+        for (l in backup.logins) {
+            val dup = logins.any { site(it.site) == site(l.site) && it.username == l.username && it.password == l.password }
+            if (dup) continue
+            val id = if (l.id in usedIds) newId() else l.id
+            usedIds += id
+            val image = if (l.hasImage) backup.images[l.id] else null
+            val hasImage = image != null && writeImageBase64(app, id, image)
+            logins += l.copy(id = id, hasImage = hasImage)
+            addedLogins++
+        }
+
+        if (addedCards > 0 || addedLogins > 0) {
+            save(app, data.copy(cards = cards, logins = logins))
+            imageVersion++
+        }
+        return ImportResult(addedCards, addedLogins)
+    }
 
     // ---- Display helpers ----
 

@@ -1311,4 +1311,21 @@
     <string name="ui__key_merge__error_self">Choose a different key</string>
     <string name="ui__key_merge__error_not_letter">Choose a letter key</string>
     <string name="ui__key_merge__error_target_merged">This key is merged into another key. Undo its merge first.</string>
+    <string name="ui__backup__title">Backup</string>
+    <string name="ui__backup__export">Export a backup</string>
+    <string name="ui__backup__export_summary">An encrypted file with a password you choose</string>
+    <string name="ui__backup__import">Import a backup</string>
+    <string name="ui__backup__import_summary">Adds what is in the file to the wallet</string>
+    <string name="ui__backup__password">Password</string>
+    <string name="ui__backup__password_again">Repeat the password</string>
+    <string name="ui__backup__export_note">Choose a strong password. If you forget it, the file cannot be opened.</string>
+    <string name="ui__backup__save_file">Save file…</string>
+    <string name="ui__backup__import_btn">Import</string>
+    <string name="ui__backup__close">OK</string>
+    <string name="ui__backup__mismatch">The passwords do not match</string>
+    <string name="ui__backup__too_short">Use at least 6 characters</string>
+    <string name="ui__backup__exported">The backup file was saved</string>
+    <string name="ui__backup__export_failed">Could not save the file</string>
+    <string name="ui__backup__wrong">Wrong password, or this is not a backup file</string>
+    <string name="ui__backup__done">Added: {cards} cards, {logins} logins. Duplicates were skipped.</string>
 </resources>

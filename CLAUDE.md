@@ -25,7 +25,7 @@ with Khaled. He has only a phone, no computer and no programming experience, so 
 - The workflow downloads the FrequencyWords lists and builds the bundled word lists with `tools/build_dict.py` and
   `tools/build_pairs.py` into `app/src/main/assets/ime/dict/` (`ar.txt`, `en.txt`, `*_pairs.txt`, `*_triples.txt`).
   Those files are generated at build time and are not committed.
-- Min SDK 26 (Android 8.0). Application id is still `dev.patrickgold.florisboard`; the app name is "UI Keyboard".
+- Min SDK 26 (Android 8.0). Application id is `dev.patrickgold.florisboard` until the id commit (see "Done so far"; target `com.k.uikeyboard`); the app name is "UI Keyboard".
 
 ## Where the custom code is
 | What | Where |
@@ -157,6 +157,9 @@ Full review (2026-12-07, untested, not compiled): read the code written since th
 Khaled tested on 2026-12-09 (builds up to about e726b81): cards auto-fill, voice typing states and login save work well. Decisions: change the application id (new id not chosen yet; a new id installs as a separate app and does not carry the old wallet data, so wallet backup first); encrypted wallet backup (export/import with a password) - agree design and look first, no code yet; no wallet lock on screen-off (unlock duration is enough); he will send a screenshot of the login-save bar in a light theme (its colors are hard-coded dark, fix afterwards). Al Rajhi (OneSpan) blocks untrusted keyboards: no workaround, use the system keyboard for that app; test again after a Play Store release.
 
 Performance fix (2026-12-09, untested, not compiled): `UiLearned` caches the normalized form of each learned word (`Entry.norm`, `normOf`) and writes the file on a single background thread (`writer`; synchronous only when `force`; a failed write sets `writeFailed` so the next save retries; the writer never takes the object lock, so waiting for it under the lock is safe).
+
+Wallet backup + login bar colors (2026-12-09, untested, not compiled): Settings > Wallet has a "Backup" group (export / import). `UiVault.createBackup` / `importBackup`: file `.uikb` = "UIKB1" + salt(16) + iv(12) + AES-GCM(JSON `VaultBackup`: cards, logins, images as base64); key = PBKDF2WithHmacSHA256 (210000 iterations) from a password chosen by the user (min 6 chars, typed twice); pictures are included. Import only ADDS (skips same card number+expiry, same site+user+password); wrong password or foreign file -> error text. UI in `VaultScreen.kt` (SAF CreateDocument / OpenDocument, `UiVault.pickerOpen` keeps the settings from locking meanwhile). The login-save bar (`UiLoginSaveBar`) now has fixed colors: white site field with dark text, green (0xFF2FB36A) / grey (0xFF6B6F73) buttons with white text (it was unreadable in light themes).
+Application id change is done in a SEPARATE later commit (new id `com.k.uikeyboard`, chosen by Khaled 2026-12-09) so that the old app (without backup) can be replaced by a build that has the backup first: order = build the backup commit, install it over the old app, export the wallet, then build the id commit and import.
 
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
