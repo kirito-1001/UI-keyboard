@@ -316,7 +316,7 @@
     <string name="pref__smartbar__enabled__label" comment="Preference title">تفعيل الشريط الذكي</string>
     <string name="pref__smartbar__enabled__summary" comment="Preference summary">سوف يظهر أعلى لوحة المفاتيح</string>
     <string name="pref__smartbar__layout__label" comment="Preference title">التخطيط</string>
-    <string name="pref__smartbar__group_layout_specific__label" comment="Preference group title">خيارات التخطيط المخصص</string>
+    <string name="pref__smartbar__group_layout_specific__label" comment="Preference group title">الاقتراحات</string>
     <string name="pref__smartbar__flip_toggles__label" comment="Preference title">تبديل ازرار التنقل</string>
     <string name="pref__smartbar__flip_toggles__summary" comment="Preference summary">زر تبديل صف المهام</string>
     <string name="pref__smartbar__shared_actions_auto_expand_collapse__label" comment="Preference title">توسيع/طي تلقائي</string>

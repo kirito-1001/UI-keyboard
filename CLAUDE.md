@@ -163,6 +163,8 @@ Application id change (done 2026-12-09 on branch `new-app-id`, NOT on main; the 
 
 Khaled tested build a4253f4 on 2026-12-09 (wallet backup, readable login-save bar, UiLearned performance fix): "everything works smoothly". The branch `new-app-id` was then merged into `main` at his request (2026-12-09); builds from main now install as the separate app `com.k.uikeyboard`. He still has to import his wallet backup there.
 
+Smartbar settings cleanup (2026-12-09, untested): the three options that had no effect with `UiToolbar` (flip toggles, auto expand/collapse, extended actions placement) are hidden from `SmartbarScreen.kt` (prefs kept); the group now only holds "suggestion display mode" and is titled "Suggestions" / "الاقتراحات".
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
