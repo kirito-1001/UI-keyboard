@@ -51,7 +51,19 @@ data class UiChangelogEntry(
     val en: List<String>,
 )
 
-val UiChangelogEntries = listOf(
+    UiChangelogEntry(
+        version = "35a4e01",
+        ar = listOf(
+            "نسخة احتياطية مشفّرة للمحفظة: تصدير واستيراد البطاقات وبيانات الدخول والصور بملف واحد محميّ بكلمة سر تختارها.",
+            "الاستيراد يضيف فقط ما ليس موجودًا، ولا يحذف شيئًا.",
+            "شريط حفظ بيانات الدخول صار واضحًا في الثيمات الفاتحة والداكنة.",
+        ),
+        en = listOf(
+            "Encrypted wallet backup: export and import cards, logins and pictures in one file protected by a password you choose.",
+            "Import only adds what is missing and never removes anything.",
+            "The save-login bar is now readable in light and dark themes.",
+        ),
+    ),
     UiChangelogEntry(
         version = "8c44d16",
         ar = listOf(
