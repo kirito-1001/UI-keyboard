@@ -53,6 +53,21 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "8abefe2",
+        ar = listOf(
+            "في تخصيص المفاتيح: تحت اسم المفتاح المختار صف مربعات صغيرة لعناصر قائمته المنبثقة (أربعة ظاهرة والباقي بالسحب جانبيًا) ثم مربع كبير للمفتاح نفسه.",
+            "اضغط مطولًا على عنصر واسحبه إلى المستطيل المنقط ليخرج من مفتاحه ويبقى محفوظًا فيه، ثم اسحبه من هناك إلى مفتاح آخر. زر ✕ يحذفه نهائيًا.",
+            "الحروف المدموجة تظهر بعلامة صغيرة ولا تُسحب (تُلغى بزر إلغاء الدمج). التعديل يُحفظ لكل مفتاح فيسري في كل لغة فيها هذا المفتاح.",
+            "أُزيلت خلفية لوحة المفاتيح من المعاينة، ونُقل زر إعادة ضبط كل المفاتيح إلى نهاية الصفحة، وحُذف الحرف بجوار \"المفتاح:\".",
+        ),
+        en = listOf(
+            "Key customization: under the selected key there is a row of small squares for its long-press items (four visible, the rest by swiping sideways) and a big square for the key itself.",
+            "Long-press an item and drag it into the dashed rectangle: it leaves its key and stays saved there, then drag it from there into another key. The ✕ deletes it for good.",
+            "Merged letters show a small mark and can not be dragged (use undo merge). The change is stored per key, so it applies in every language that has the key.",
+            "The keyboard window background was removed from the preview, Reset all keys moved to the end of the page, and the letter next to \"Key:\" was removed.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "adce5e8",
         ar = listOf(
             "معاينة المفاتيح في صفحة تخصيص المفاتيح صارت لوحة المفاتيح الفعلية بنفس المقاسات والثيم والخط، وهي ثابتة في الأعلى.",
