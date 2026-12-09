@@ -28,6 +28,13 @@ fun normalizeKeyCode(code: Int): Int {
     return if (code > 0) Character.toLowerCase(code) else code
 }
 
+/** A character which the user moved into a long-press menu: its key code and the label shown on it. */
+@Serializable
+data class PopupItem(
+    val code: Int,
+    val label: String,
+)
+
 /**
  * A user customization of a single key, identified by its (normalized) key code.
  *
@@ -37,6 +44,8 @@ fun normalizeKeyCode(code: Int): Int {
  * @property mergeInto Code of the key whose long-press menu gets this key (this key disappears from the keyboard), or null.
  * @property background Custom background color as ARGB int, or null to use the theme color.
  * @property foreground Custom label/icon color as ARGB int, or null to use the theme color.
+ * @property removedPopups Codes of long-press items which the user took out of this key's long-press menu.
+ * @property addedPopups Items which the user put into this key's long-press menu (after the normal ones).
  */
 @Serializable
 data class KeyCustomization(
@@ -46,14 +55,22 @@ data class KeyCustomization(
     val background: Int? = null,
     val foreground: Int? = null,
     val mergeInto: Int? = null,
+    val removedPopups: List<Int> = emptyList(),
+    val addedPopups: List<PopupItem> = emptyList(),
 ) {
     val isDefault: Boolean
-        get() = !hidden && background == null && foreground == null && mergeInto == null
+        get() = !hidden && background == null && foreground == null && mergeInto == null &&
+            removedPopups.isEmpty() && addedPopups.isEmpty()
 }
 
+/**
+ * @property items The customizations of single keys.
+ * @property tray Long-press items which the user took out of a key and keeps until he puts them into another key.
+ */
 @Serializable
 data class KeyCustomizations(
     val items: List<KeyCustomization> = emptyList(),
+    val tray: List<PopupItem> = emptyList(),
 ) {
     fun find(code: Int): KeyCustomization? {
         val normalized = normalizeKeyCode(code)
@@ -77,7 +94,7 @@ data class KeyCustomizations(
         val current = find(normalized) ?: KeyCustomization(normalized)
         val updated = transform(current).copy(code = normalized)
         val others = items.filter { it.code != normalized }
-        return KeyCustomizations(if (updated.isDefault) others else others + updated)
+        return copy(items = if (updated.isDefault) others else others + updated)
     }
 
     companion object {

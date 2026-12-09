@@ -1328,4 +1328,6 @@
     <string name="ui__backup__export_failed">Could not save the file</string>
     <string name="ui__backup__wrong">Wrong password, or this is not a backup file</string>
     <string name="ui__backup__done">Added: {cards} cards, {logins} logins. Duplicates were skipped.</string>
+    <string name="ui__popup_edit__drop_hint">You can drag items here...</string>
+    <string name="ui__popup_edit__empty">This key has no long-press items</string>
 </resources>

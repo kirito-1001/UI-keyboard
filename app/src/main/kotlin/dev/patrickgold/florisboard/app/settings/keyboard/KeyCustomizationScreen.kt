@@ -17,6 +17,23 @@
 package dev.patrickgold.florisboard.app.settings.keyboard
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import dev.patrickgold.florisboard.ime.keyboard.PopupItem
+import kotlin.math.roundToInt
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -36,10 +53,7 @@ import dev.patrickgold.florisboard.ime.keyboard.ProvideKeyboardRowBaseHeight
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboardLayout
 import dev.patrickgold.florisboard.ime.theme.FlorisImeTheme
-import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.uikb.UiPreviewEvaluator
-import dev.patrickgold.florisboard.ime.uikb.UiThemeBackgroundImage
-import org.florisboard.lib.snygg.ui.SnyggBox
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -103,6 +117,76 @@ private class PreviewState(
     val evaluator: UiPreviewEvaluator,
     val keys: List<Pair<TextKey, EditableKey>>,
 )
+
+/** A long-press item shown in the editor. Locked items (merged letters, special keys) can not be moved. */
+private data class PopupEntry(val item: PopupItem, val locked: Boolean, val merged: Boolean)
+
+/** An item which is being dragged, [position] is in window coordinates. [fromTray] is true when it comes from the tray. */
+private data class DragState(val item: PopupItem, val fromTray: Boolean, val position: Offset)
+
+/**
+ * A small square for a long-press item. A long press starts dragging it ([onDragStart] with the window position,
+ * [onDrag] while moving, [onDragEnd] with true when the gesture was cancelled).
+ */
+@Composable
+private fun PopupSquare(
+    label: String,
+    size: Dp,
+    merged: Boolean,
+    faded: Boolean,
+    dragEnabled: Boolean,
+    onDragStart: (Offset) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onDragEnd: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val startCallback by rememberUpdatedState(onDragStart)
+    val dragCallback by rememberUpdatedState(onDrag)
+    val endCallback by rememberUpdatedState(onDragEnd)
+    Box(
+        modifier = modifier
+            .size(size)
+            .alpha(if (faded) 0.35f else 1f)
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            .pointerInput(dragEnabled) {
+                if (dragEnabled) {
+                    var position = Offset.Zero
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { local ->
+                            position = origin + local
+                            startCallback(position)
+                        },
+                        onDrag = { change, amount ->
+                            change.consume()
+                            position += amount
+                            dragCallback(position)
+                        },
+                        onDragEnd = { endCallback(false) },
+                        onDragCancel = { endCallback(true) },
+                    )
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            fontSize = 22.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        if (merged) {
+            // Small mark: this letter was merged into the key, it is removed with "undo merge" only
+            Text(
+                text = "🔗",
+                fontSize = 10.sp,
+                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp),
+            )
+        }
+    }
+}
 
 private fun friendlyLabel(code: Int, label: String): String = when (code) {
     KeyCode.SHIFT -> "⇧"
@@ -218,8 +302,25 @@ fun KeyCustomizationScreen() = FlorisScreen {
         }
     }
 
+    // Moving long-press items: the item which is being dragged (position in window coordinates) and the areas
+    // which accept a drop
+    var drag by remember { mutableStateOf<DragState?>(null) }
+    var trayBounds by remember { mutableStateOf<Rect?>(null) }
+    var rowBounds by remember { mutableStateOf<Rect?>(null) }
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+
+    fun save(next: KeyCustomizations) {
+        scope.launch { store.keyboard.keyCustomizations.set(next) }
+    }
+
     content {
         val labelsByCode = preview?.keys?.associate { it.second.code to it.second.label } ?: emptyMap()
+        val density = LocalDensity.current
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { rootOrigin = it.positionInRoot() },
+        ) {
         Column(modifier = Modifier.fillMaxSize()) {
         // Fixed at the top: the real keyboard drawing (same sizes, spacing, theme and font)
         preview?.let { state ->
@@ -227,15 +328,6 @@ fun KeyCustomizationScreen() = FlorisScreen {
         }
         // Only this lower part scrolls
         Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-
-        OutlinedButton(
-            onClick = { scope.launch { store.keyboard.keyCustomizations.set(customizations.copy(items = emptyList())) } },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-        ) {
-            Text(text = stringRes(R.string.settings__key_customization__reset_all))
-        }
 
         // Editing tools for the selected key, shown below the keyboard
         val key = selected
@@ -249,84 +341,278 @@ fun KeyCustomizationScreen() = FlorisScreen {
             val custom = customizations.find(key.code) ?: KeyCustomization(key.code)
             val mergedIntoLabel = custom.mergeInto?.let { labelsByCode[it] }
             val hasMergedKeys = customizations.mergedInto(key.code).isNotEmpty()
+            val mergedLetters = customizations.mergedInto(key.code)
+            val hintConfiguration = store.keyboard.keyHintConfiguration()
+            // The long-press items of the selected key as the real keyboard shows them (merged letters included)
+            val entries: List<PopupEntry> = remember(key.code, preview, custom.removedPopups, custom.addedPopups, mergedLetters) {
+                val state = preview
+                val source = state?.keys?.firstOrNull { it.second.code == key.code }?.first
+                if (state == null || source == null) {
+                    emptyList<PopupEntry>()
+                } else {
+                    val temp = TextKey(source.data)
+                    temp.computedSymbolHint = source.computedSymbolHint
+                    temp.computedNumberHint = source.computedNumberHint
+                    temp.compute(state.evaluator, popupEdits = false)
+                    val base = temp.computedPopups.getPopupKeys(hintConfiguration).toList()
+                        .filter { it.code != KeyCode.UNSPECIFIED }
+                        .distinctBy { it.code }
+                    val shown = base.filter { it.code !in custom.removedPopups }.map {
+                        val label = it.label.ifBlank { if (it.code > 0) String(Character.toChars(it.code)) else "" }
+                        val merged = normalizeKeyCode(it.code) in mergedLetters
+                        PopupEntry(PopupItem(it.code, label), locked = it.code <= 0 || merged, merged = merged)
+                    }
+                    shown + custom.addedPopups.filter { added -> base.none { it.code == added.code } }
+                        .map { PopupEntry(it, locked = false, merged = false) }
+                }
+            }
+            val dragging = drag
+            val hoverRow = dragging != null && dragging.fromTray && rowBounds?.contains(dragging.position) == true
+            val hoverTray = dragging != null && !dragging.fromTray && trayBounds?.contains(dragging.position) == true
+
+            fun moveToTray(item: PopupItem) {
+                val current = customizations.find(key.code) ?: KeyCustomization(key.code)
+                val changed = if (current.addedPopups.any { it.code == item.code }) {
+                    current.copy(addedPopups = current.addedPopups.filter { it.code != item.code })
+                } else {
+                    current.copy(removedPopups = (current.removedPopups + item.code).distinct())
+                }
+                val next = customizations.update(key.code) { changed }
+                save(next.copy(tray = next.tray.filter { it.code != item.code } + item))
+            }
+
+            fun moveToKey(item: PopupItem) {
+                // Already in the menu of this key: nothing to do, the item stays in the tray
+                if (entries.any { it.item.code == item.code }) return
+                val current = customizations.find(key.code) ?: KeyCustomization(key.code)
+                val changed = if (item.code in current.removedPopups) {
+                    current.copy(removedPopups = current.removedPopups.filter { it != item.code })
+                } else {
+                    current.copy(addedPopups = current.addedPopups + item)
+                }
+                val next = customizations.update(key.code) { changed }
+                save(next.copy(tray = next.tray.filter { it.code != item.code }))
+            }
+
+            fun endDrag(cancelled: Boolean) {
+                val d = drag
+                drag = null
+                if (d == null || cancelled) return
+                if (!d.fromTray && trayBounds?.contains(d.position) == true) {
+                    moveToTray(d.item)
+                } else if (d.fromTray && rowBounds?.contains(d.position) == true) {
+                    moveToKey(d.item)
+                }
+            }
+
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = "${stringRes(R.string.settings__key_customization__key)}: ${key.label}",
+                    text = "${stringRes(R.string.settings__key_customization__key)}:",
                     style = MaterialTheme.typography.titleMedium,
                 )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth(),
+                // The long-press items of the key: four visible, the others by swiping sideways
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val squareSize = ((maxWidth - 24.dp) / 4).coerceAtMost(72.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = squareSize + 8.dp)
+                            .onGloballyPositioned { rowBounds = it.boundsInRoot() }
+                            .border(
+                                width = if (hoverRow) 2.dp else 1.dp,
+                                color = if (hoverRow) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant,
+                                shape = RoundedCornerShape(14.dp),
+                            )
+                            .padding(4.dp),
+                        contentAlignment = Alignment.CenterStart,
                     ) {
-                        Text(
-                            text = stringRes(R.string.settings__key_customization__hide),
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(
-                            checked = custom.hidden,
-                            onCheckedChange = { checked -> update(key.code) { it.copy(hidden = checked) } },
-                        )
-                    }
-                    if (mergeMode) {
-                        // Waiting for the user to tap the key which should get the letter of the selected key
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                                Text(
-                                    text = mergeMessage
-                                        ?: stringRes(R.string.ui__key_merge__pick, "key" to key.label),
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                )
-                                TextButton(onClick = { mergeMode = false; mergeMessage = null }) {
-                                    Text(stringRes(R.string.action__cancel))
+                        if (entries.isEmpty()) {
+                            Text(
+                                text = stringRes(R.string.ui__popup_edit__empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center,
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                for (entry in entries) {
+                                    PopupSquare(
+                                        label = entry.item.label,
+                                        size = squareSize,
+                                        merged = entry.merged,
+                                        faded = dragging != null && !dragging.fromTray && dragging.item.code == entry.item.code,
+                                        dragEnabled = !entry.locked,
+                                        onDragStart = { pos -> drag = DragState(entry.item, false, pos) },
+                                        onDrag = { pos -> drag = drag?.copy(position = pos) },
+                                        onDragEnd = { cancelled -> endDrag(cancelled) },
+                                    )
                                 }
                             }
                         }
-                    } else if (custom.mergeInto != null) {
-                        Text(
-                            text = stringRes(
-                                R.string.ui__key_merge__merged_into,
-                                "key" to key.label,
-                                "target" to (mergedIntoLabel ?: "?"),
-                            ),
-                        )
-                        OutlinedButton(onClick = { update(key.code) { it.copy(mergeInto = null) } }) {
-                            Text(stringRes(R.string.ui__key_merge__undo))
-                        }
-                    } else if (key.isLetter) {
-                        if (hasMergedKeys) {
-                            Text(
-                                text = stringRes(
-                                    R.string.ui__key_merge__has_merged,
-                                    "keys" to customizations.mergedInto(key.code)
-                                        .mapNotNull { labelsByCode[it] }.joinToString(" "),
+                    }
+                }
+                // The key itself
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .background(
+                            custom.background?.let { Color(it) } ?: MaterialTheme.colorScheme.surfaceVariant,
+                            RoundedCornerShape(14.dp),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = key.label,
+                        fontSize = 28.sp,
+                        color = custom.foreground?.let { Color(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                // The tray: items taken out of a key wait here until they are dropped into another key
+                val trayColor = if (hoverTray) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outline
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(60.dp)
+                        .onGloballyPositioned { trayBounds = it.boundsInRoot() }
+                        .drawBehind {
+                            val width = (if (hoverTray) 2.dp else 1.dp).toPx()
+                            drawRoundRect(
+                                color = trayColor,
+                                topLeft = Offset(width / 2f, width / 2f),
+                                size = Size(size.width - width, size.height - width),
+                                cornerRadius = CornerRadius(14.dp.toPx()),
+                                style = Stroke(
+                                    width = width,
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 12f)),
                                 ),
                             )
-                        } else {
-                            OutlinedButton(onClick = { mergeMode = true; mergeMessage = null }) {
-                                Text(stringRes(R.string.ui__key_merge__button))
+                        }
+                        .padding(8.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (customizations.tray.isEmpty()) {
+                        Text(
+                            text = stringRes(R.string.ui__popup_edit__drop_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            for (item in customizations.tray) {
+                                Box(modifier = Modifier.size(44.dp)) {
+                                    PopupSquare(
+                                        label = item.label,
+                                        size = 40.dp,
+                                        merged = false,
+                                        faded = dragging != null && dragging.fromTray && dragging.item.code == item.code,
+                                        dragEnabled = true,
+                                        modifier = Modifier.align(Alignment.BottomStart),
+                                        onDragStart = { pos -> drag = DragState(item, true, pos) },
+                                        onDrag = { pos -> drag = drag?.copy(position = pos) },
+                                        onDragEnd = { cancelled -> endDrag(cancelled) },
+                                    )
+                                    // Delete the item for good
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(20.dp)
+                                            .background(MaterialTheme.colorScheme.error, CircleShape)
+                                            .clickable {
+                                                save(customizations.copy(tray = customizations.tray.filter { it != item }))
+                                            },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text("✕", fontSize = 11.sp, color = MaterialTheme.colorScheme.onError)
+                                    }
+                                }
                             }
-                            Text(
-                                text = stringRes(R.string.ui__key_merge__help),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
                         }
                     }
-                    ColorChooser(
-                        label = stringRes(R.string.settings__key_customization__background),
-                        current = custom.background,
-                        onChange = { color -> update(key.code) { it.copy(background = color) } },
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringRes(R.string.settings__key_customization__hide),
+                        modifier = Modifier.weight(1f),
                     )
-                    ColorChooser(
-                        label = stringRes(R.string.settings__key_customization__text_color),
-                        current = custom.foreground,
-                        onChange = { color -> update(key.code) { it.copy(foreground = color) } },
+                    Switch(
+                        checked = custom.hidden,
+                        onCheckedChange = { checked -> update(key.code) { it.copy(hidden = checked) } },
                     )
+                }
+                if (mergeMode) {
+                    // Waiting for the user to tap the key which should get the letter of the selected key
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(
+                                text = mergeMessage
+                                    ?: stringRes(R.string.ui__key_merge__pick, "key" to key.label),
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                            TextButton(onClick = { mergeMode = false; mergeMessage = null }) {
+                                Text(stringRes(R.string.action__cancel))
+                            }
+                        }
+                    }
+                } else if (custom.mergeInto != null) {
+                    Text(
+                        text = stringRes(
+                            R.string.ui__key_merge__merged_into,
+                            "key" to key.label,
+                            "target" to (mergedIntoLabel ?: "?"),
+                        ),
+                    )
+                    OutlinedButton(onClick = { update(key.code) { it.copy(mergeInto = null) } }) {
+                        Text(stringRes(R.string.ui__key_merge__undo))
+                    }
+                } else if (key.isLetter) {
+                    if (hasMergedKeys) {
+                        Text(
+                            text = stringRes(
+                                R.string.ui__key_merge__has_merged,
+                                "keys" to customizations.mergedInto(key.code)
+                                    .mapNotNull { labelsByCode[it] }.joinToString(" "),
+                            ),
+                        )
+                    } else {
+                        OutlinedButton(onClick = { mergeMode = true; mergeMessage = null }) {
+                            Text(stringRes(R.string.ui__key_merge__button))
+                        }
+                        Text(
+                            text = stringRes(R.string.ui__key_merge__help),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                ColorChooser(
+                    label = stringRes(R.string.settings__key_customization__background),
+                    current = custom.background,
+                    onChange = { color -> update(key.code) { it.copy(background = color) } },
+                )
+                ColorChooser(
+                    label = stringRes(R.string.settings__key_customization__text_color),
+                    current = custom.foreground,
+                    onChange = { color -> update(key.code) { it.copy(foreground = color) } },
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { update(key.code) { KeyCustomization(it.code) } }) {
                         Text(stringRes(R.string.settings__key_customization__reset_key))
@@ -337,6 +623,37 @@ fun KeyCustomizationScreen() = FlorisScreen {
                 }
             }
         }
+
+        // At the end of the page
+        OutlinedButton(
+            onClick = { save(KeyCustomizations()) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        ) {
+            Text(text = stringRes(R.string.settings__key_customization__reset_all))
+        }
+        }
+        }
+        // The item which is being dragged follows the finger
+        drag?.let { d ->
+            Box(
+                modifier = Modifier
+                    .offset {
+                        val half = with(density) { 28.dp.toPx() }
+                        IntOffset(
+                            (d.position.x - rootOrigin.x - half).roundToInt(),
+                            (d.position.y - rootOrigin.y - half).roundToInt(),
+                        )
+                    }
+                    .size(56.dp)
+                    .alpha(0.92f)
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp))
+                    .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(d.item.label, fontSize = 24.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
         }
         }
     }
@@ -360,12 +677,8 @@ private fun KeyboardPreview(
     FlorisImeTheme {
         ProvideKeyboardRowBaseHeight {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                SnyggBox(
-                    elementName = FlorisImeUi.Window.elementName,
-                    modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-                    allowClip = false,
-                ) {
-                    UiThemeBackgroundImage(Modifier.matchParentSize())
+                // No keyboard window background here: the keys sit on the color of the page
+                Box(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
                     ProvideKeyboardFont {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             TextKeyboardLayout(evaluator = state.evaluator, isPreview = true)

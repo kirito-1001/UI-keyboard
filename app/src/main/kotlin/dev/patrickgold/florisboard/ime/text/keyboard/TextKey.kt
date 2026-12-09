@@ -51,8 +51,10 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
     /**
      * @param asMergeSource True when this key is only computed to read its letter and its long-press keys, because it
      * was merged into another key by the user (it is not hidden then and it does not take merged keys itself).
+     * @param popupEdits False to leave out the long-press items which the user removed or added (the key editor
+     * needs the original menu to show what can be moved).
      */
-    fun compute(evaluator: ComputingEvaluator, asMergeSource: Boolean = false) {
+    fun compute(evaluator: ComputingEvaluator, asMergeSource: Boolean = false, popupEdits: Boolean = true) {
         val keyboard = evaluator.keyboard as? TextKeyboard ?: return
         val keyboardMode = keyboard.mode
         // The comma key of the bottom row becomes the suggestions on/off key (the comma moves to the period key)
@@ -171,6 +173,9 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
                 if (!asMergeSource && keyboardMode == KeyboardMode.CHARACTERS && computed.type == KeyType.CHARACTER) {
                     addMergedKeys(computed.code, keyboard, evaluator)
                 }
+                if (popupEdits && keyboardMode == KeyboardMode.CHARACTERS && computed.type == KeyType.CHARACTER) {
+                    applyPopupEdits(computed.code, evaluator)
+                }
             }
             isEnabled = evaluator.evaluateEnabled(computed)
             isVisible = true
@@ -288,6 +293,33 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
         computedPopups.main = letters[0]
         computedPopups.relevant.clear()
         computedPopups.relevant.addAll(result)
+    }
+
+    /**
+     * Applies the long-press items which the user took out of this key or put into it (Settings > Key customization).
+     * Removed items disappear from the menu (also a hint), added items follow the other ones.
+     */
+    private fun applyPopupEdits(keyCode: Int, evaluator: ComputingEvaluator) {
+        val prefs by FlorisPreferenceStore
+        val custom = prefs.keyboard.keyCustomizations.get().find(keyCode) ?: return
+        if (custom.removedPopups.isEmpty() && custom.addedPopups.isEmpty()) return
+        val removed = custom.removedPopups.toSet()
+        if (removed.isNotEmpty()) {
+            if (computedPopups.main?.let { it.code in removed } == true) computedPopups.main = null
+            computedPopups.relevant.removeAll { it.code in removed }
+            if (computedPopups.symbolHint?.let { it.code in removed } == true) computedPopups.symbolHint = null
+            if (computedPopups.numberHint?.let { it.code in removed } == true) computedPopups.numberHint = null
+        }
+        for (item in custom.addedPopups) {
+            val exists = computedPopups.main?.code == item.code ||
+                computedPopups.symbolHint?.code == item.code ||
+                computedPopups.numberHint?.code == item.code ||
+                computedPopups.relevant.any { it.code == item.code }
+            if (exists) continue
+            val data = TextKeyData(type = KeyType.CHARACTER, code = item.code, label = item.label).compute(evaluator)
+                ?: continue
+            computedPopups.relevant.add(data)
+        }
     }
 
     private fun addComputedHints(
