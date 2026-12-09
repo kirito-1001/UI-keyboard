@@ -148,36 +148,42 @@ fun KeyCustomizationScreen() = FlorisScreen {
     var mergeMode by remember { mutableStateOf(false) }
     var mergeMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(activeSubtype, customizations) {
-        val keyboard = keyboardManager.layoutManager
-            .computeKeyboardAsync(KeyboardMode.CHARACTERS, activeSubtype).await()
-        // A separate evaluator which shows every key (also the removed and merged ones); the real keyboard is untouched
-        val evaluator = UiPreviewEvaluator(
-            version = System.nanoTime().toInt(),
-            keyboard = keyboard,
-            subtype = activeSubtype,
-            appContext = context.applicationContext,
-        )
-        for (key in keyboard.keys()) {
-            key.compute(evaluator)
-            key.computeLabelsAndDrawables(evaluator)
-        }
-        val list = ArrayList<Pair<TextKey, EditableKey>>()
-        for (row in keyboard.arrangement) {
-            for (key in row) {
-                // The computed data is what the real keyboard uses (for example the comma key is the suggestions key)
-                val data: KeyData = key.computedData
-                if (data.code != KeyCode.UNSPECIFIED) {
-                    list += key to EditableKey(
-                        code = normalizeKeyCode(data.code),
-                        label = friendlyLabel(data.code, key.label ?: data.label),
-                        isLetter = data.type == KeyType.CHARACTER && data.code > 0 &&
-                            Character.isLetter(data.code),
-                    )
+    // Built once per language (not on every change: key colors and the removed / merged marks are read live), and on a
+    // background thread, so opening the screen stays smooth
+    LaunchedEffect(activeSubtype) {
+        val appContext = context.applicationContext
+        val built = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val keyboard = keyboardManager.layoutManager
+                .computeKeyboardAsync(KeyboardMode.CHARACTERS, activeSubtype).await()
+            // A separate evaluator which shows every key (also the removed and merged ones); the real keyboard is untouched
+            val evaluator = UiPreviewEvaluator(
+                version = System.nanoTime().toInt(),
+                keyboard = keyboard,
+                subtype = activeSubtype,
+                appContext = appContext,
+            )
+            for (key in keyboard.keys()) {
+                key.compute(evaluator)
+                key.computeLabelsAndDrawables(evaluator)
+            }
+            val list = ArrayList<Pair<TextKey, EditableKey>>()
+            for (row in keyboard.arrangement) {
+                for (key in row) {
+                    // The computed data is what the real keyboard uses (for example the comma key is the suggestions key)
+                    val data: KeyData = key.computedData
+                    if (data.code != KeyCode.UNSPECIFIED) {
+                        list += key to EditableKey(
+                            code = normalizeKeyCode(data.code),
+                            label = friendlyLabel(data.code, key.label ?: data.label),
+                            isLetter = data.type == KeyType.CHARACTER && data.code > 0 &&
+                                Character.isLetter(data.code),
+                        )
+                    }
                 }
             }
+            PreviewState(evaluator, list)
         }
-        preview = PreviewState(evaluator, list)
+        preview = built
     }
 
     fun update(code: Int, transform: (KeyCustomization) -> KeyCustomization) {
