@@ -854,6 +854,26 @@ private fun KeyboardPreview(
                                             strokeWidth = 2.dp.toPx(),
                                         )
                                     }
+                                    val edited = (custom != null && !custom.isDefault) || customizations.mergedInto(editable.code).isNotEmpty()
+                                    if (edited) {
+                                        // Small gear in the bottom-left corner: this key was changed by the user
+                                        val r = 7.dp.toPx()
+                                        val c = Offset(b.left + 3.dp.toPx() + r, b.bottom - 3.dp.toPx() - r)
+                                        drawCircle(Color(0xFF2E7D32), r, c)
+                                        drawCircle(Color.White, r, c, style = Stroke(1.dp.toPx()))
+                                        drawCircle(Color.White, r * 0.38f, c, style = Stroke(r * 0.22f))
+                                        for (i in 0 until 8) {
+                                            val ang = i * Math.PI / 4.0
+                                            val dx = Math.cos(ang).toFloat()
+                                            val dy = Math.sin(ang).toFloat()
+                                            drawLine(
+                                                Color.White,
+                                                Offset(c.x + dx * r * 0.45f, c.y + dy * r * 0.45f),
+                                                Offset(c.x + dx * r * 0.7f, c.y + dy * r * 0.7f),
+                                                strokeWidth = r * 0.26f,
+                                            )
+                                        }
+                                    }
                                     if (editable == selected) {
                                         drawRoundRect(primary, topLeft, size, corner, style = Stroke(3.dp.toPx()))
                                     }
