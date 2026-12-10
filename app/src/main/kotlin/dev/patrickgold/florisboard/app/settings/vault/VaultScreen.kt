@@ -388,8 +388,9 @@ private fun VaultScreenBody() {
     editCard?.let { card ->
         var title by remember(card.id) { mutableStateOf(card.title) }
         var holder by remember(card.id) { mutableStateOf(card.holder) }
-        var number by remember(card.id) { mutableStateOf(card.number) }
-        var expiry by remember(card.id) { mutableStateOf(card.expiry) }
+        var number by remember(card.id) { mutableStateOf(vaultDigitsOnly(card.number, 19)) }
+        var expMonth by remember(card.id) { mutableStateOf(vaultSplitExpiry(card.expiry).first) }
+        var expYear by remember(card.id) { mutableStateOf(vaultSplitExpiry(card.expiry).second) }
         val exists = UiVault.data.cards.any { it.id == card.id }
         AlertDialog(
             onDismissRequest = { editCard = null },
@@ -400,18 +401,39 @@ private fun VaultScreenBody() {
                     OutlinedTextField(title, { title = it }, label = { Text(stringRes(R.string.ui__vault__card_title)) }, singleLine = true)
                     OutlinedTextField(holder, { holder = it }, label = { Text(stringRes(R.string.ui__vault__card_holder)) }, singleLine = true)
                     OutlinedTextField(
-                        number, { number = it },
+                        number, { number = vaultDigitsOnly(it, 19) },
                         label = { Text(stringRes(R.string.ui__vault__card_number)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
-                    OutlinedTextField(expiry, { expiry = it }, label = { Text(stringRes(R.string.ui__vault__card_expiry)) }, singleLine = true)
+                    Text(stringRes(R.string.ui__vault__card_expiry), style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            expMonth,
+                            { v ->
+                                val d = vaultDigitsOnly(v, 2)
+                                val n = d.toIntOrNull() ?: 0
+                                if (d.isEmpty() || (n <= 12 && !(d.length == 2 && n == 0))) expMonth = d
+                            },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text(stringRes(R.string.ui__vault__card_month)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        )
+                        OutlinedTextField(
+                            expYear, { expYear = vaultDigitsOnly(it, 2) },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text(stringRes(R.string.ui__vault__card_year)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        )
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     runCatching {
-                        UiVault.upsertCard(context, card.copy(title = title.trim(), holder = holder.trim(), number = number.trim(), expiry = expiry.trim()))
+                        UiVault.upsertCard(context, card.copy(title = title.trim(), holder = holder.trim(), number = number.trim(), expiry = vaultJoinExpiry(expMonth, expYear)))
                     }
                     editCard = null
                 }) { Text(stringRes(R.string.ui__vault__save)) }
@@ -692,4 +714,36 @@ private fun VaultTabButton(
     }
     if (selected) Button(onClick = onClick, modifier = modifier, content = content)
     else OutlinedButton(onClick = onClick, modifier = modifier, content = content)
+}
+
+/** Keeps only digits (Arabic-Indic digits become western ones) and limits the length. */
+private fun vaultDigitsOnly(text: String, max: Int): String {
+    val sb = StringBuilder()
+    for (ch in text) {
+        val d = Character.digit(ch, 10)
+        if (d >= 0) sb.append(('0' + d))
+        if (sb.length >= max) break
+    }
+    return sb.toString()
+}
+
+/** Splits a stored expiry such as "12/27" (or "12/2027") into month and 2-digit year. */
+private fun vaultSplitExpiry(expiry: String): Pair<String, String> {
+    val e = expiry.trim()
+    if (e.isEmpty()) return "" to ""
+    val slash = e.indexOf('/')
+    if (slash >= 0) {
+        val m = vaultDigitsOnly(e.substring(0, slash), 2)
+        val y = vaultDigitsOnly(e.substring(slash + 1), 4).takeLast(2)
+        return m to y
+    }
+    val d = vaultDigitsOnly(e, 6)
+    return if (d.length >= 4) d.take(2) to d.takeLast(2) else d.take(2) to ""
+}
+
+/** Builds the stored "MM/YY" text; empty when both parts are empty. */
+private fun vaultJoinExpiry(month: String, year: String): String {
+    if (month.isEmpty() && year.isEmpty()) return ""
+    val m = if (month.isEmpty()) "" else month.padStart(2, '0')
+    return "$m/$year"
 }

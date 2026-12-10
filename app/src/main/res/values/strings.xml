@@ -1273,6 +1273,8 @@
     <string name="ui__vault__card_holder">Cardholder name</string>
     <string name="ui__vault__card_number">Card number</string>
     <string name="ui__vault__card_expiry">Expiry date</string>
+    <string name="ui__vault__card_month">Month</string>
+    <string name="ui__vault__card_year">Year</string>
     <string name="ui__vault__site">Site name</string>
     <string name="ui__vault__save">Save</string>
     <string name="ui__vault__cancel">Cancel</string>
