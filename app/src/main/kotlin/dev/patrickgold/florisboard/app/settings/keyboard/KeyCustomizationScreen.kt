@@ -519,7 +519,10 @@ fun KeyCustomizationScreen() = FlorisScreen {
                             )
                         } else {
                             Row(
-                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                // Four squares (4 x 40dp + 3 gaps) are visible, the rest by swiping sideways
+                                modifier = Modifier
+                                    .widthIn(max = 4 * 40.dp + 3 * 6.dp)
+                                    .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 for (entry in entries) {
@@ -634,6 +637,9 @@ fun KeyCustomizationScreen() = FlorisScreen {
         }
         // The item which is being dragged follows the finger
         drag?.let { d ->
+            // Left-to-right: in a right-to-left layout the box would start at the right edge and the offset
+            // (measured from the left edge of the window) would put it far away from the finger
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box(
                 modifier = Modifier
                     .absoluteOffset {
@@ -651,6 +657,7 @@ fun KeyCustomizationScreen() = FlorisScreen {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(d.item.label, fontSize = 18.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
             }
         }
         }
