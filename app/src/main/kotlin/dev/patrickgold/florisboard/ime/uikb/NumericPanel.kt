@@ -59,7 +59,7 @@ internal fun localizedDigit(digit: Int, language: String): String {
  * The numeric pad which replaces the key area.
  *
  * Visual layout (left to right): a scrolling column of symbols, a 3x4 digit grid and the right column with
- * backspace, back, space and enter. The digit grid is read right to left, so `1` is in the top right corner.
+ * backspace, back, space and enter. The digit grid is read left to right, so `1` is in the top left corner.
  */
 @Composable
 fun NumericPanel(modifier: Modifier = Modifier) {
@@ -108,7 +108,7 @@ fun NumericPanel(modifier: Modifier = Modifier) {
                 }
             }
         }
-        // Middle: digits. Reading order is right to left, so each row is laid out mirrored.
+        // Middle: digits, left to right like a phone pad (1 2 3 / 4 5 6 / 7 8 9).
         Column(modifier = Modifier.weight(3f).fillMaxHeight()) {
             val rows = listOf(
                 listOf(1, 2, 3),
@@ -117,7 +117,7 @@ fun NumericPanel(modifier: Modifier = Modifier) {
             )
             for (row in rows) {
                 Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    for (digit in row.reversed()) {
+                    for (digit in row) {
                         DigitKey(localizedDigit(digit, language))
                     }
                 }
