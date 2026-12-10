@@ -171,6 +171,8 @@ Key customization popup editor (2026-12-10, commit 8abefe2, untested, not compil
 long press an item and drag: key -> tray (item leaves its key) and tray -> key row (added to the key); tray items have a red x to delete. Reset all keys is at the end of the page and also clears the tray. The preview keyboard has no window background any more.
 Data: `KeyCustomization.removedPopups` (codes) / `addedPopups` (`PopupItem(code,label)`), `KeyCustomizations.tray`; applied in `TextKey.applyPopupEdits` (after merged keys; `compute(..., popupEdits = false)` gives the original menu to the editor). Items with code <= 0 (e.g. the cards shortcut on the period key) and merged letters are not draggable; removing a hint (symbol/digit) also hides its hint label.
 
+Popup editor layout fix (2026-12-10, commit 46324cd, untested, not compiled): tray directly under the keyboard (first item of the selected-key section), then "Key:", the row of 40dp item squares (wraps its content, drop target together with the key preview below it), then `BigKeyPreview`: the real key drawing (`SnyggBox(FlorisImeUi.Key)`, key shape override, color override, font) with `LocalDensity` scaled by 1.6 so size, corners and text are 60% bigger. The dragged item uses `absoluteOffset` (plain `offset` mirrored the horizontal movement in RTL).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).

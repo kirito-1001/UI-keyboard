@@ -53,6 +53,19 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "46324cd",
+        ar = listOf(
+            "في تخصيص المفاتيح: المستطيل المنقط صار تحت لوحة المفاتيح مباشرة، وتحته اسم المفتاح ثم صف المربعات الصغيرة (40dp) فوق معاينة الحرف.",
+            "معاينة الحرف تُرسم مثل المفتاح الفعلي (الحجم والثيم والزوايا والخط والألوان) وأكبر منه بنسبة 60%.",
+            "إصلاح اتجاه السحب: العنصر المسحوب صار يتبع الإصبع يمينًا ويسارًا في الواجهة العربية.",
+        ),
+        en = listOf(
+            "Key customization: the dashed tray is now directly under the keyboard, followed by the key name, the row of small squares (40dp) and the key preview.",
+            "The key preview is drawn like the real key (size, theme, corners, font, colors) and 60% bigger.",
+            "Fixed the drag direction: the dragged item follows the finger left and right in the Arabic layout.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "8abefe2",
         ar = listOf(
             "في تخصيص المفاتيح: تحت اسم المفتاح المختار صف مربعات صغيرة لعناصر قائمته المنبثقة (أربعة ظاهرة والباقي بالسحب جانبيًا) ثم مربع كبير للمفتاح نفسه.",
