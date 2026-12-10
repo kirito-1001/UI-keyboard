@@ -335,7 +335,10 @@ private fun TextKeyButton(
         key.visibleBounds.size.toDpSize()
     }
     val customizationPrefs by FlorisPreferenceStore
-    val keyCustomizations by customizationPrefs.keyboard.keyCustomizations.observeAsState()
+    val savedKeyCustomizations by customizationPrefs.keyboard.keyCustomizations.observeAsState()
+    // The settings preview shows the changes which are not saved yet
+    val keyCustomizations = (evaluator as? dev.patrickgold.florisboard.ime.uikb.UiPreviewEvaluator)
+        ?.customizationsOverride ?: savedKeyCustomizations
     val suggestionsOn by customizationPrefs.suggestion.enabled.observeAsState()
     val uiThemeIndex by customizationPrefs.theme.uiThemeIndex.observeAsState()
     val uiThemeImage by customizationPrefs.theme.uiThemeImagePath.observeAsState()

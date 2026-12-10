@@ -1330,4 +1330,8 @@
     <string name="ui__backup__done">Added: {cards} cards, {logins} logins. Duplicates were skipped.</string>
     <string name="ui__popup_edit__drop_hint">You can drag items here...</string>
     <string name="ui__popup_edit__empty">This key has no long-press items</string>
+    <string name="ui__keys__save">Save</string>
+    <string name="ui__keys__leave_title">Unsaved changes</string>
+    <string name="ui__keys__leave_text">Save the changes to the keys?</string>
+    <string name="ui__keys__discard">Discard</string>
 </resources>

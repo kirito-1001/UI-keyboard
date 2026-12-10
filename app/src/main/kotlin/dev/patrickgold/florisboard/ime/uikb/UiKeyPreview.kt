@@ -17,6 +17,10 @@
 package dev.patrickgold.florisboard.ime.uikb
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.patrickgold.florisboard.ime.keyboard.KeyCustomizations
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.DefaultComputingEvaluator
@@ -40,6 +44,12 @@ class UiPreviewEvaluator(
     private val appContext: Context,
 ) : ComputingEvaluator by DefaultComputingEvaluator, ShowsAllKeys {
     override val state: KeyboardState = KeyboardState.new()
+
+    /**
+     * The key customizations which are being edited and not saved yet. While set, the preview uses them instead of
+     * the saved ones (colors, long-press items, merged letters).
+     */
+    var customizationsOverride: KeyCustomizations? by mutableStateOf(null)
 
     override fun context(): Context = appContext
 }

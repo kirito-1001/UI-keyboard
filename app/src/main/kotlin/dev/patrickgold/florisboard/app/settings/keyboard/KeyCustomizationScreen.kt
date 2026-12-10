@@ -17,6 +17,18 @@
 package dev.patrickgold.florisboard.app.settings.keyboard
 
 import androidx.compose.foundation.Canvas
+import org.florisboard.lib.compose.autoMirrorForRtl
+import org.florisboard.lib.compose.FlorisIconButton
+import dev.patrickgold.florisboard.app.LocalNavController
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.runtime.SideEffect
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.Icons
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.height
@@ -232,7 +244,13 @@ fun KeyCustomizationScreen() = FlorisScreen {
     val subtypeManager by context.subtypeManager()
     val store by FlorisPreferenceStore
     val scope = rememberCoroutineScope()
-    val customizations by store.keyboard.keyCustomizations.observeAsState()
+    val savedCustomizations by store.keyboard.keyCustomizations.observeAsState()
+    val navController = LocalNavController.current
+    // The changes are kept here until the user presses Save
+    var draft by remember { mutableStateOf<KeyCustomizations?>(null) }
+    val customizations: KeyCustomizations = draft ?: savedCustomizations
+    val hasChanges = draft != null && draft != savedCustomizations
+    var showLeaveDialog by remember { mutableStateOf(false) }
     val activeSubtype by subtypeManager.activeSubtypeFlow.collectAsState()
 
     var preview by remember { mutableStateOf<PreviewState?>(null) }
@@ -280,8 +298,55 @@ fun KeyCustomizationScreen() = FlorisScreen {
     }
 
     fun update(code: Int, transform: (KeyCustomization) -> KeyCustomization) {
-        scope.launch { store.keyboard.keyCustomizations.set(customizations.update(code, transform)) }
+        draft = customizations.update(code, transform)
     }
+
+    /** Writes the draft into the settings; [then] runs afterwards. */
+    fun commit(then: () -> Unit = {}) {
+        val toSave = draft
+        if (toSave == null) {
+            then()
+            return
+        }
+        scope.launch {
+            store.keyboard.keyCustomizations.set(toSave)
+            draft = null
+            then()
+        }
+    }
+
+    fun goBack() {
+        if (hasChanges) showLeaveDialog = true else navController.popBackStack()
+    }
+
+    // The preview shows the draft before it is saved
+    SideEffect { preview?.evaluator?.customizationsOverride = customizations }
+
+    navigationIcon {
+        FlorisIconButton(
+            onClick = { goBack() },
+            modifier = Modifier.autoMirrorForRtl(),
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+        )
+    }
+
+    actions {
+        val saveColor = if (hasChanges) Color(0xFF43D17A) else MaterialTheme.colorScheme.surfaceVariant
+        val saveTextColor = if (hasChanges) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .clip(RoundedCornerShape(50))
+                .background(saveColor)
+                .clickable(enabled = hasChanges) { commit() }
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = stringRes(R.string.ui__keys__save), color = saveTextColor)
+        }
+    }
+
+    BackHandler(enabled = hasChanges) { showLeaveDialog = true }
 
     val errorSelf = stringRes(R.string.ui__key_merge__error_self)
     val errorNotLetter = stringRes(R.string.ui__key_merge__error_not_letter)
@@ -318,8 +383,8 @@ fun KeyCustomizationScreen() = FlorisScreen {
     var rowBounds by remember { mutableStateOf<Rect?>(null) }
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
 
-    fun save(next: KeyCustomizations) {
-        scope.launch { store.keyboard.keyCustomizations.set(next) }
+    fun edit(next: KeyCustomizations) {
+        draft = next
     }
 
     content {
@@ -387,7 +452,7 @@ fun KeyCustomizationScreen() = FlorisScreen {
                     current.copy(removedPopups = (current.removedPopups + item.code).distinct())
                 }
                 val next = customizations.update(key.code) { changed }
-                save(next.copy(tray = next.tray.filter { it.code != item.code } + item))
+                edit(next.copy(tray = next.tray.filter { it.code != item.code } + item))
             }
 
             fun moveToKey(item: PopupItem) {
@@ -400,7 +465,7 @@ fun KeyCustomizationScreen() = FlorisScreen {
                     current.copy(addedPopups = current.addedPopups + item)
                 }
                 val next = customizations.update(key.code) { changed }
-                save(next.copy(tray = next.tray.filter { it.code != item.code }))
+                edit(next.copy(tray = next.tray.filter { it.code != item.code }))
             }
 
             fun endDrag(cancelled: Boolean) {
@@ -475,7 +540,7 @@ fun KeyCustomizationScreen() = FlorisScreen {
                                             .size(20.dp)
                                             .background(MaterialTheme.colorScheme.error, CircleShape)
                                             .clickable {
-                                                save(customizations.copy(tray = customizations.tray.filter { it != item }))
+                                                edit(customizations.copy(tray = customizations.tray.filter { it != item }))
                                             },
                                         contentAlignment = Alignment.Center,
                                     ) {
@@ -498,47 +563,78 @@ fun KeyCustomizationScreen() = FlorisScreen {
                         .onGloballyPositioned { rowBounds = it.boundsInRoot() },
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .border(
-                                width = if (hoverRow) 2.dp else 1.dp,
-                                color = if (hoverRow) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant,
-                                shape = RoundedCornerShape(12.dp),
+                    // Arrows on both sides tell that there are more items; they point outwards and only show on the
+                    // side where more items wait. (Fixed left-to-right so that they never mirror.)
+                    val itemsScroll = rememberScrollState()
+                    val itemsDirection = LocalLayoutDirection.current
+                    val moreItems = entries.size > 4
+                    val moreOnLeft = if (itemsDirection == LayoutDirection.Rtl) itemsScroll.canScrollForward
+                    else itemsScroll.canScrollBackward
+                    val moreOnRight = if (itemsDirection == LayoutDirection.Rtl) itemsScroll.canScrollBackward
+                    else itemsScroll.canScrollForward
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (moreItems) {
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowLeft,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp).alpha(if (moreOnLeft) 1f else 0f),
                             )
-                            .padding(4.dp)
-                            .heightIn(min = 40.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (entries.isEmpty()) {
-                            Text(
-                                text = stringRes(R.string.ui__popup_edit__empty),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp),
-                            )
-                        } else {
-                            Row(
-                                // Four squares (4 x 40dp + 3 gaps) are visible, the rest by swiping sideways
-                                modifier = Modifier
-                                    .widthIn(max = 40.dp * 4 + 6.dp * 3)
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                for (entry in entries) {
-                                    PopupSquare(
-                                        label = entry.item.label,
-                                        size = 40.dp,
-                                        merged = entry.merged,
-                                        faded = dragging != null && !dragging.fromTray && dragging.item.code == entry.item.code,
-                                        dragEnabled = !entry.locked,
-                                        onDragStart = { pos -> drag = DragState(entry.item, false, pos) },
-                                        onDrag = { pos -> drag = drag?.copy(position = pos) },
-                                        onDragEnd = { cancelled -> endDrag(cancelled) },
-                                    )
+                        }
+                        CompositionLocalProvider(LocalLayoutDirection provides itemsDirection) {
+                        Box(
+                            modifier = Modifier
+                                .border(
+                                    width = if (hoverRow) 2.dp else 1.dp,
+                                    color = if (hoverRow) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant,
+                                    shape = RoundedCornerShape(12.dp),
+                                )
+                                .padding(4.dp)
+                                .heightIn(min = 40.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (entries.isEmpty()) {
+                                Text(
+                                    text = stringRes(R.string.ui__popup_edit__empty),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp),
+                                )
+                            } else {
+                                Row(
+                                    // Four squares (4 x 40dp + 3 gaps) are visible, the rest by swiping sideways
+                                    modifier = Modifier
+                                        .widthIn(max = 40.dp * 4 + 6.dp * 3)
+                                        .horizontalScroll(itemsScroll),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    for (entry in entries) {
+                                        PopupSquare(
+                                            label = entry.item.label,
+                                            size = 40.dp,
+                                            merged = entry.merged,
+                                            faded = dragging != null && !dragging.fromTray && dragging.item.code == entry.item.code,
+                                            dragEnabled = !entry.locked,
+                                            onDragStart = { pos -> drag = DragState(entry.item, false, pos) },
+                                            onDrag = { pos -> drag = drag?.copy(position = pos) },
+                                            onDragEnd = { cancelled -> endDrag(cancelled) },
+                                        )
+                                    }
                                 }
                             }
                         }
+                        }
+                        if (moreItems) {
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp).alpha(if (moreOnRight) 1f else 0f),
+                            )
+                        }
+                    }
                     }
                     // The key itself: drawn like the real key (same size, theme, corners, font and colors), 60% bigger
                     preview?.let { state -> BigKeyPreview(state, key.code, custom) }
@@ -626,7 +722,7 @@ fun KeyCustomizationScreen() = FlorisScreen {
 
         // At the end of the page
         OutlinedButton(
-            onClick = { save(KeyCustomizations()) },
+            onClick = { edit(KeyCustomizations()) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
@@ -635,13 +731,36 @@ fun KeyCustomizationScreen() = FlorisScreen {
         }
         }
         }
-        // The item which is being dragged follows the finger
+        if (showLeaveDialog) {
+            AlertDialog(
+                onDismissRequest = { showLeaveDialog = false },
+                title = { Text(stringRes(R.string.ui__keys__leave_title)) },
+                text = { Text(stringRes(R.string.ui__keys__leave_text)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showLeaveDialog = false
+                        commit { navController.popBackStack() }
+                    }) { Text(stringRes(R.string.ui__keys__save)) }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = {
+                            showLeaveDialog = false
+                            draft = null
+                            navController.popBackStack()
+                        }) { Text(stringRes(R.string.ui__keys__discard)) }
+                        TextButton(onClick = { showLeaveDialog = false }) { Text(stringRes(R.string.action__cancel)) }
+                    }
+                },
+            )
+        }
+        // The item which is being dragged follows the finger. It is anchored to the physical top-left corner of
+        // the window (AbsoluteAlignment): in the right-to-left layout the normal start is the right edge, which
+        // put it far from the finger.
         drag?.let { d ->
-            // Left-to-right: in a right-to-left layout the box would start at the right edge and the offset
-            // (measured from the left edge of the window) would put it far away from the finger
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box(
                 modifier = Modifier
+                    .align(AbsoluteAlignment.TopLeft)
                     .absoluteOffset {
                         // absoluteOffset: the layout is right-to-left in Arabic and offset would mirror the movement
                         val half = with(density) { 20.dp.toPx() }
@@ -657,7 +776,6 @@ fun KeyCustomizationScreen() = FlorisScreen {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(d.item.label, fontSize = 18.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
             }
         }
         }

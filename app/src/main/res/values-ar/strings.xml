@@ -1098,4 +1098,8 @@
     <string name="ui__backup__done">تمت الإضافة: {cards} بطاقة، {logins} بيانات دخول. المكرر تم تجاهله.</string>
     <string name="ui__popup_edit__drop_hint">يمكنك أن تسحب إلى هنا...</string>
     <string name="ui__popup_edit__empty">لا توجد عناصر في القائمة المنبثقة لهذا المفتاح</string>
+    <string name="ui__keys__save">حفظ</string>
+    <string name="ui__keys__leave_title">تغييرات غير محفوظة</string>
+    <string name="ui__keys__leave_text">هل تريد حفظ تغييرات المفاتيح؟</string>
+    <string name="ui__keys__discard">تجاهل</string>
 </resources>

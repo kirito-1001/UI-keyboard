@@ -66,8 +66,8 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
         val prefs by FlorisPreferenceStore
         val hiddenByUser = computed != null && keyboardMode == KeyboardMode.CHARACTERS && !asMergeSource &&
             evaluator !is dev.patrickgold.florisboard.ime.uikb.ShowsAllKeys &&
-            (prefs.keyboard.keyCustomizations.get().isHidden(computed.code) ||
-                isMergedAway(computed.code, prefs.keyboard.keyCustomizations.get(), keyboard, evaluator))
+            (customizationsOf(evaluator).isHidden(computed.code) ||
+                isMergedAway(computed.code, customizationsOf(evaluator), keyboard, evaluator))
 
         if (computed == null || hiddenByUser || !evaluator.evaluateVisible(computed)) {
             computedData = TextKeyData.UNSPECIFIED
@@ -258,8 +258,7 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
      * long-press key, followed by its own long-press keys and symbols, then the former keys of this key.
      */
     private fun addMergedKeys(keyCode: Int, keyboard: TextKeyboard, evaluator: ComputingEvaluator) {
-        val prefs by FlorisPreferenceStore
-        val sources = prefs.keyboard.keyCustomizations.get().mergedInto(keyCode)
+        val sources = customizationsOf(evaluator).mergedInto(keyCode)
         if (sources.isEmpty()) return
         val letters = ArrayList<KeyData>()
         val extras = ArrayList<KeyData>()
@@ -295,13 +294,19 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
         computedPopups.relevant.addAll(result)
     }
 
+    /** The key customizations to use: the unsaved ones of the settings preview, otherwise the saved ones. */
+    private fun customizationsOf(evaluator: ComputingEvaluator): KeyCustomizations {
+        (evaluator as? dev.patrickgold.florisboard.ime.uikb.UiPreviewEvaluator)?.customizationsOverride?.let { return it }
+        val prefs by FlorisPreferenceStore
+        return prefs.keyboard.keyCustomizations.get()
+    }
+
     /**
      * Applies the long-press items which the user took out of this key or put into it (Settings > Key customization).
      * Removed items disappear from the menu (also a hint), added items follow the other ones.
      */
     private fun applyPopupEdits(keyCode: Int, evaluator: ComputingEvaluator) {
-        val prefs by FlorisPreferenceStore
-        val custom = prefs.keyboard.keyCustomizations.get().find(keyCode) ?: return
+        val custom = customizationsOf(evaluator).find(keyCode) ?: return
         if (custom.removedPopups.isEmpty() && custom.addedPopups.isEmpty()) return
         val removed = custom.removedPopups.toSet()
         if (removed.isNotEmpty()) {
