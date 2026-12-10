@@ -183,6 +183,8 @@ Key customization first-open fix (2026-12-10, commit 0a0ed82, untested, not comp
 
 Wallet card dialog (2026-12-10, commit 7c862ba, untested, not compiled): `VaultScreen.kt` add/edit card dialog - expiry is two fields (month, year; hints from `ui__vault__card_month/year`) stored as before in `MM/YY`; card number (max 19), month (max 2, 01..12) and year (max 2) accept digits only (Arabic-Indic digits converted; helpers `vaultDigitsOnly/vaultSplitExpiry/vaultJoinExpiry`). Khaled has not yet confirmed 107a361 (first-open fix).
 
+Key customization gear marks (2026-12-11, commit 0b84c3b, untested, not compiled): the preview Canvas in `KeyCustomizationScreen.kt` draws a small green gear (bottom-left of the key) on every key with a non-default customization (popup edits, hidden, merged, colors) and on keys that received a merged letter (`mergedInto`); preview only, shows the draft. Khaled tested 7c862ba and earlier on 2026-12-10: "everything works well" (incl. first-open fix and card dialog).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).

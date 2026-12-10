@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "0b84c3b",
+        ar = listOf(
+            "تخصيص المفاتيح: تظهر أيقونة ترس صغيرة في الركن السفلي الأيسر من كل زر تم تعديله (رموز مضافة أو محذوفة، إخفاء، دمج، ألوان) وكذلك الزر الذي دُمج فيه حرف، لتعرف الأزرار المعدّلة.",
+        ),
+        en = listOf(
+            "Key customization: a small gear appears in the bottom-left corner of every key the user changed (added or removed popup items, hidden, merged, colors) and of a key that received a merged letter.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "7c862ba",
         ar = listOf(
             "نافذة إضافة بطاقة: تاريخ الانتهاء صار حقلين (شهر وسنة) بتلميح في كل حقل، ورقم البطاقة والشهر والسنة تقبل الأرقام فقط (الشهر لا يتجاوز 12).",
