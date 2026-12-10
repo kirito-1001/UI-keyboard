@@ -53,6 +53,21 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "b8b7e54",
+        ar = listOf(
+            "تخصيص المفاتيح: زر حفظ على شكل حبة في أعلى اليسار. التعديلات تبقى في مسودة ولا تُحفظ إلا بالضغط عليه، والمعاينة تعرض المسودة فورًا.",
+            "عند الرجوع مع تغييرات غير محفوظة يظهر سؤال: حفظ أو تجاهل أو إلغاء.",
+            "أسهم على جانبي صف عناصر القائمة المنبثقة تشير إلى وجود عناصر أخرى (تظهر عند وجود أكثر من 4 عناصر).",
+            "إصلاح موضع العنصر المسحوب ليكون تحت الإصبع مباشرة.",
+        ),
+        en = listOf(
+            "Key customization: a pill-shaped Save button at the top left. Changes stay in a draft until it is pressed, and the preview shows the draft at once.",
+            "Going back with unsaved changes asks: Save, Discard or Cancel.",
+            "Arrows on both sides of the long-press items row show that there are more items (shown when there are more than 4).",
+            "Fixed the position of the dragged item so that it is right under the finger.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "a6d0eb7",
         ar = listOf(
             "لوحة الأرقام (رقمي): ترتيب الأرقام صار 1 2 3 / 4 5 6 / 7 8 9 من اليسار إلى اليمين، والصف الأخير كما هو.",

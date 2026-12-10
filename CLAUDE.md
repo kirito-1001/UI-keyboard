@@ -177,6 +177,8 @@ Popup editor fixes (2026-12-10, commit 9f5fa89, untested, not compiled): the ite
 
 Numeric pad digit order (2026-12-10, commit a6d0eb7, untested, not compiled): `NumericPanel.kt` digit rows are no longer reversed: left to right 1 2 3 / 4 5 6 / 7 8 9 (Khaled's request); the last row (# 0 *) is unchanged.
 
+Key customization draft + save (2026-12-10, commit b8b7e54, untested, not compiled): `KeyCustomizationScreen.kt` keeps all edits in `draft` (`KeyCustomizations`) and writes the pref only when the pill Save button (top bar `actions`) is pressed; `hasChanges` = draft != saved; back arrow / `BackHandler` with changes ask Save / Discard / Cancel (strings `ui__keys__*`). The preview shows the draft: `UiPreviewEvaluator.customizationsOverride` (state) is read by `TextKey.customizationsOf(evaluator)` (hidden/merged/popup edits) and by `TextKeyButton` (colors); the live keyboard never sees it. Arrows (`Icons.Filled.KeyboardArrowLeft/Right`, forced LTR so they do not mirror) on both sides of the items row when more than 4 items, visible only on the side that has more items. The dragged-item ghost uses `Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset` (the earlier LTR provider inside the ghost did not help: the PARENT Box placed it at the right edge in RTL).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
