@@ -986,7 +986,7 @@
     <string name="ui__home__summary__clipboard">السجل واللصق السريع</string>
     <string name="ui__home__summary__media">الإيموجي والتاريخ</string>
     <string name="ui__home__summary__ext">إدارة الملحقات المثبتة</string>
-    <string name="ui__home__summary__other">النسخ الاحتياطي وإعدادات متقدمة</string>
+    <string name="ui__home__summary__other">إعدادات متقدمة</string>
     <string name="ui__home__summary__about">الإصدار وسجل التغييرات والتراخيص</string>
     <string name="ui__hint_size__title">حجم تلميحات الرموز</string>
     <string name="ui__hint_size__size">الحجم</string>
@@ -1098,6 +1098,13 @@
     <string name="ui__backup__export_failed">تعذّر حفظ الملف</string>
     <string name="ui__backup__wrong">كلمة السر خاطئة، أو الملف ليس نسخة احتياطية</string>
     <string name="ui__backup__done">تمت الإضافة: {cards} بطاقة، {logins} بيانات دخول. المكرر تم تجاهله.</string>
+    <string name="ui__home__summary__backup">نسخ الإعدادات والثيمات والمحفظة واستعادتها</string>
+    <string name="ui__backup__create_summary">ملف واحد فيه كل شيء، محمي بكلمة سر</string>
+    <string name="ui__backup__wallet">المحفظة (البطاقات ومفاتيح المرور)</string>
+    <string name="ui__backup__wallet_restore">المحفظة (تُضاف فقط)</string>
+    <string name="ui__backup__password_title">كلمة سر النسخة</string>
+    <string name="ui__backup__password_note">كلمة السر تحمي الملف كله. إن نسيتها لا يمكن فتح الملف.</string>
+    <string name="ui__backup__file_title">الملف</string>
     <string name="ui__popup_edit__drop_hint">يمكنك أن تسحب إلى هنا...</string>
     <string name="ui__popup_edit__empty">لا توجد عناصر في القائمة المنبثقة لهذا المفتاح</string>
     <string name="ui__keys__save">حفظ</string>

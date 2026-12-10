@@ -160,42 +160,6 @@ private fun VaultScreenBody() {
         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
-    // Backup: export (password first, then the place of the file) and import (file first, then the password)
-    var exportDialog by remember { mutableStateOf(false) }
-    var exportPass by remember { mutableStateOf("") }
-    var importUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var importResult by remember { mutableStateOf<UiVault.ImportResult?>(null) }
-    var backupBusy by remember { mutableStateOf(false) }
-    var importWrong by remember { mutableStateOf(false) }
-    val msgExported = stringRes(R.string.ui__backup__exported)
-    val msgExportFailed = stringRes(R.string.ui__backup__export_failed)
-    val createLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        UiVault.pickerOpen = false
-        val pass = exportPass
-        exportPass = ""
-        if (uri != null && pass.isNotEmpty()) {
-            backupBusy = true
-            scope.launch {
-                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    runCatching {
-                        val bytes = UiVault.createBackup(context, pass.toCharArray())
-                        val out = context.contentResolver.openOutputStream(uri, "wt") ?: error("no stream")
-                        out.use { it.write(bytes) }
-                    }.isSuccess
-                }
-                backupBusy = false
-                android.widget.Toast.makeText(context, if (ok) msgExported else msgExportFailed, android.widget.Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-    val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        UiVault.pickerOpen = false
-        if (uri != null) {
-            importWrong = false
-            importUri = uri
-        }
-    }
-
     if (!UiVault.settingsUnlocked) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -273,30 +237,6 @@ private fun VaultScreenBody() {
                 checked = offerSave,
                 onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultOfferSave.set(v) } },
             )
-        }
-        // Backup: export and import
-        Text(
-            text = stringRes(R.string.ui__backup__title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 8.dp),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            VaultActionRow(
-                title = stringRes(R.string.ui__backup__export),
-                summary = stringRes(R.string.ui__backup__export_summary),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(bigCorner, bigCorner, smallCorner, smallCorner),
-                color = groupCard,
-            ) { exportPass = ""; exportDialog = true }
-            VaultActionRow(
-                title = stringRes(R.string.ui__backup__import),
-                summary = stringRes(R.string.ui__backup__import_summary),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner, smallCorner, bigCorner, bigCorner),
-                color = groupCard,
-            ) {
-                UiVault.pickerOpen = true
-                runCatching { openLauncher.launch(arrayOf("*/*")) }.onFailure { UiVault.pickerOpen = false }
-            }
         }
         // Two tabs of the same size, each with its icon
         Row(
@@ -497,115 +437,6 @@ private fun VaultScreenBody() {
                     }
                     TextButton(onClick = { editLogin = null }) { Text(stringRes(R.string.ui__vault__cancel)) }
                 }
-            },
-        )
-    }
-
-    if (exportDialog) {
-        var pass1 by remember { mutableStateOf("") }
-        var pass2 by remember { mutableStateOf("") }
-        val tooShort = pass1.length < 6
-        val mismatch = pass1 != pass2
-        AlertDialog(
-            onDismissRequest = { exportDialog = false },
-            properties = androidx.compose.ui.window.DialogProperties(securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn),
-            title = { Text(stringRes(R.string.ui__backup__export)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringRes(R.string.ui__backup__export_note), style = MaterialTheme.typography.bodyMedium)
-                    OutlinedTextField(
-                        pass1, { pass1 = it },
-                        label = { Text(stringRes(R.string.ui__backup__password)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                    )
-                    OutlinedTextField(
-                        pass2, { pass2 = it },
-                        label = { Text(stringRes(R.string.ui__backup__password_again)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                    )
-                    if (pass1.isNotEmpty() && tooShort) {
-                        Text(stringRes(R.string.ui__backup__too_short), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    } else if (pass2.isNotEmpty() && mismatch) {
-                        Text(stringRes(R.string.ui__backup__mismatch), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !tooShort && !mismatch && !backupBusy,
-                    onClick = {
-                        exportPass = pass1
-                        exportDialog = false
-                        UiVault.pickerOpen = true
-                        runCatching { createLauncher.launch("uikeyboard-wallet.uikb") }.onFailure { UiVault.pickerOpen = false; exportPass = "" }
-                    },
-                ) { Text(stringRes(R.string.ui__backup__save_file)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { exportDialog = false }) { Text(stringRes(R.string.ui__vault__cancel)) }
-            },
-        )
-    }
-
-    importUri?.let { uri ->
-        var pass by remember(uri) { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { if (!backupBusy) importUri = null },
-            properties = androidx.compose.ui.window.DialogProperties(securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn),
-            title = { Text(stringRes(R.string.ui__backup__import)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        pass, { pass = it; importWrong = false },
-                        label = { Text(stringRes(R.string.ui__backup__password)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                    )
-                    if (importWrong) {
-                        Text(stringRes(R.string.ui__backup__wrong), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = pass.isNotEmpty() && !backupBusy,
-                    onClick = {
-                        backupBusy = true
-                        scope.launch {
-                            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                runCatching {
-                                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-                                    UiVault.importBackup(context, bytes, pass.toCharArray())
-                                }.getOrNull()
-                            }
-                            backupBusy = false
-                            if (result == null) {
-                                importWrong = true
-                            } else {
-                                importUri = null
-                                importResult = result
-                            }
-                        }
-                    },
-                ) { Text(stringRes(R.string.ui__backup__import_btn)) }
-            },
-            dismissButton = {
-                TextButton(enabled = !backupBusy, onClick = { importUri = null }) { Text(stringRes(R.string.ui__vault__cancel)) }
-            },
-        )
-    }
-
-    importResult?.let { r ->
-        AlertDialog(
-            onDismissRequest = { importResult = null },
-            title = { Text(stringRes(R.string.ui__backup__import)) },
-            text = {
-                Text(stringRes(R.string.ui__backup__done, "cards" to r.cards, "logins" to r.logins))
-            },
-            confirmButton = {
-                TextButton(onClick = { importResult = null }) { Text(stringRes(R.string.ui__backup__close)) }
             },
         )
     }

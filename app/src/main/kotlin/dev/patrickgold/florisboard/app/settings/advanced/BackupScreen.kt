@@ -55,6 +55,10 @@ import dev.patrickgold.florisboard.lib.devtools.flogError
 import dev.patrickgold.florisboard.lib.ext.ExtensionManager
 import dev.patrickgold.florisboard.lib.io.FileRegistry
 import dev.patrickgold.florisboard.lib.io.ZipUtils
+import dev.patrickgold.florisboard.ime.uikb.UiVault
+import dev.patrickgold.florisboard.ime.uikb.VaultBackup
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import dev.patrickgold.jetpref.datastore.runtime.AndroidAppDataStorage
 import dev.patrickgold.jetpref.datastore.runtime.FileBasedStorage
 import dev.patrickgold.jetpref.material.ui.JetPrefListItem
@@ -79,9 +83,15 @@ object Backup {
     const val CLIPBOARD_TEXT_ITEMS_JSON_NAME = "clipboard_text_items.json"
     const val CLIPBOARD_IMAGES_JSON_NAME = "clipboard_images.json"
     const val CLIPBOARD_VIDEO_JSON_NAME = "clipboard_video.json"
+    const val WALLET_JSON_NAME = "wallet.json"
 
     fun defaultFileName(metadata: Metadata): String {
         return "backup_${metadata.packageName}_${metadata.versionCode}_${metadata.timestamp}.zip"
+    }
+
+    /** File name of the encrypted whole backup ("UIKB2"), made from the name of the zip it contains. */
+    fun encryptedFileName(metadata: Metadata): String {
+        return defaultFileName(metadata).removeSuffix(".zip") + ".uikb2"
     }
 
     enum class Destination {
@@ -96,6 +106,7 @@ object Backup {
         var clipboardTextItems by mutableStateOf(false)
         var clipboardImageItems by mutableStateOf(false)
         var clipboardVideoItems by mutableStateOf(false)
+        var wallet by mutableStateOf(true)
 
         private var _clipboardData: MutableState<ToggleableState> = mutableStateOf(ToggleableState.Off)
         val clipboardData: State<ToggleableState> = _clipboardData
@@ -120,7 +131,7 @@ object Backup {
         }
 
         fun atLeastOneSelected(): Boolean {
-            return jetprefDatastore || imeKeyboard || imeTheme || clipboardTextItems || clipboardImageItems || clipboardVideoItems
+            return jetprefDatastore || imeKeyboard || imeTheme || wallet || clipboardTextItems || clipboardImageItems || clipboardVideoItems
         }
     }
 
@@ -146,10 +157,14 @@ fun BackupScreen() = FlorisScreen {
 
     var backupDestination by remember { mutableStateOf(Backup.Destination.FILE_SYS) }
     val backupFilesSelector = remember { Backup.FilesSelector() }
-    var backupWorkspace: CacheManager.BackupAndRestoreWorkspace? = null
+    // Remembered: the screen is drawn again while the password dialog and the file picker are open
+    var backupWorkspace by remember { mutableStateOf<CacheManager.BackupAndRestoreWorkspace?>(null) }
+    val walletGate = rememberWalletGate()
+    var passwordDialog by remember { mutableStateOf(false) }
+    var walletSnapshot by remember { mutableStateOf<VaultBackup?>(null) }
 
     val backUpToFileSystemLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/zip"),
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
         onResult = { uri ->
             if (uri == null) {
                 // User can modify checkboxes between cancellation and second
@@ -172,7 +187,7 @@ fun BackupScreen() = FlorisScreen {
         },
     )
 
-    suspend fun prepareBackupWorkspace() {
+    suspend fun prepareBackupWorkspace(password: CharArray, wallet: VaultBackup?) {
         val workspace = cacheManager.backupAndRestore.new()
         if (backupFilesSelector.jetprefDatastore) {
             val fileBasedStorage = workspace.inputDir
@@ -223,6 +238,11 @@ fun BackupScreen() = FlorisScreen {
                 }
             }
         }
+        if (wallet != null) {
+            val walletDir = workspace.inputDir.subDir("wallet")
+            walletDir.mkdirs()
+            walletDir.subFile(Backup.WALLET_JSON_NAME).writeText(UiVault.backupJson(wallet))
+        }
         workspace.metadata = Backup.Metadata(
             packageName = BuildConfig.APPLICATION_ID,
             versionCode = BuildConfig.VERSION_CODE,
@@ -230,16 +250,22 @@ fun BackupScreen() = FlorisScreen {
             timestamp = System.currentTimeMillis(),
         )
         workspace.inputDir.subFile(Backup.METADATA_JSON_NAME).writeJson(workspace.metadata)
-        workspace.zipFile = workspace.outputDir.subFile(Backup.defaultFileName(workspace.metadata))
-        ZipUtils.zip(workspace.inputDir, workspace.zipFile)
+        val plainZip = workspace.outputDir.subFile(Backup.defaultFileName(workspace.metadata))
+        ZipUtils.zip(workspace.inputDir, plainZip)
+        // The whole backup is encrypted with the password: only this file is given out
+        val encrypted = workspace.outputDir.subFile(Backup.encryptedFileName(workspace.metadata))
+        withContext(Dispatchers.IO) { UiVault.encryptBackupFile(plainZip, encrypted, password) }
+        plainZip.delete()
+        workspace.zipFile = encrypted
         backupWorkspace = workspace
     }
 
-    suspend fun prepareAndPerformBackup() {
+    suspend fun prepareAndPerformBackup(password: String, wallet: VaultBackup?) {
         runCatching {
-            if (backupWorkspace == null || backupWorkspace!!.isClosed()) {
-                prepareBackupWorkspace()
-            }
+            // The file depends on the password, so it is always built again
+            backupWorkspace?.close()
+            backupWorkspace = null
+            prepareBackupWorkspace(password.toCharArray(), wallet)
             when (backupDestination) {
                 Backup.Destination.FILE_SYS -> {
                     backUpToFileSystemLauncher.launch(backupWorkspace!!.zipFile.name)
@@ -275,7 +301,21 @@ fun BackupScreen() = FlorisScreen {
             )
             ButtonBarButton(
                 onClick = {
-                    scope.launch { prepareAndPerformBackup() }
+                    if (backupFilesSelector.wallet) {
+                        walletGate {
+                            val snapshot = if (UiVault.unreadable) null else runCatching { UiVault.snapshotBackup(context) }.getOrNull()
+                            UiVault.lockSettings()
+                            if (snapshot == null) {
+                                context.showLongToastSync(R.string.backup_and_restore__back_up__failure, "error_message" to "wallet")
+                            } else {
+                                walletSnapshot = snapshot
+                                passwordDialog = true
+                            }
+                        }
+                    } else {
+                        walletSnapshot = null
+                        passwordDialog = true
+                    }
                 },
                 text = stringRes(R.string.action__back_up),
                 enabled = backupFilesSelector.atLeastOneSelected(),
@@ -284,58 +324,90 @@ fun BackupScreen() = FlorisScreen {
     }
 
     content {
-        FlorisOutlinedBox(
-            modifier = Modifier.defaultFlorisOutlinedBox(),
+        OptionCardGroup(
             title = stringRes(R.string.backup_and_restore__back_up__destination),
-        ) {
-            RadioListItem(
-                onClick = {
-                    backupDestination = Backup.Destination.FILE_SYS
+            items = listOf(
+                {
+                    RadioListItem(
+                        onClick = { backupDestination = Backup.Destination.FILE_SYS },
+                        selected = backupDestination == Backup.Destination.FILE_SYS,
+                        text = stringRes(R.string.backup_and_restore__back_up__destination_file_sys),
+                    )
                 },
-                selected = backupDestination == Backup.Destination.FILE_SYS,
-                text = stringRes(R.string.backup_and_restore__back_up__destination_file_sys),
-            )
-            RadioListItem(
-                onClick = {
-                    backupDestination = Backup.Destination.SHARE_INTENT
+                {
+                    RadioListItem(
+                        onClick = { backupDestination = Backup.Destination.SHARE_INTENT },
+                        selected = backupDestination == Backup.Destination.SHARE_INTENT,
+                        text = stringRes(R.string.backup_and_restore__back_up__destination_share_intent),
+                    )
                 },
-                selected = backupDestination == Backup.Destination.SHARE_INTENT,
-                text = stringRes(R.string.backup_and_restore__back_up__destination_share_intent),
-            )
-        }
+            ),
+        )
         BackupFilesSelector(
             filesSelector = backupFilesSelector,
             title = stringRes(R.string.backup_and_restore__back_up__files),
         )
+        if (passwordDialog) {
+            BackupPasswordDialog(
+                confirm = true,
+                wrong = false,
+                busy = false,
+                onDismiss = {
+                    passwordDialog = false
+                    walletSnapshot = null
+                },
+                onOk = { password ->
+                    passwordDialog = false
+                    val snapshot = walletSnapshot
+                    scope.launch {
+                        prepareAndPerformBackup(password, snapshot)
+                        walletSnapshot = null
+                    }
+                },
+            )
+        }
     }
 }
 
 @Composable
 internal fun BackupFilesSelector(
-    modifier: Modifier = Modifier,
     filesSelector: Backup.FilesSelector,
     title: String,
+    showWallet: Boolean = true,
+    walletText: String = stringRes(R.string.ui__backup__wallet),
 ) {
-    FlorisOutlinedBox(
-        modifier = modifier.defaultFlorisOutlinedBox(),
-        title = title,
-    ) {
+    val items = mutableListOf<@Composable () -> Unit>()
+    items += {
         CheckboxListItem(
             onClick = { filesSelector.jetprefDatastore = !filesSelector.jetprefDatastore },
             checked = filesSelector.jetprefDatastore,
             text = stringRes(R.string.backup_and_restore__back_up__files_jetpref_datastore),
         )
+    }
+    items += {
         CheckboxListItem(
             onClick = { filesSelector.imeKeyboard = !filesSelector.imeKeyboard },
             checked = filesSelector.imeKeyboard,
             text = stringRes(R.string.backup_and_restore__back_up__files_ime_keyboard),
         )
+    }
+    items += {
         CheckboxListItem(
             onClick = { filesSelector.imeTheme = !filesSelector.imeTheme },
             checked = filesSelector.imeTheme,
             text = stringRes(R.string.backup_and_restore__back_up__files_ime_theme),
         )
-
+    }
+    if (showWallet) {
+        items += {
+            CheckboxListItem(
+                onClick = { filesSelector.wallet = !filesSelector.wallet },
+                checked = filesSelector.wallet,
+                text = walletText,
+            )
+        }
+    }
+    items += {
         TriStateCheckboxListItem(
             onClick = {
                 if (
@@ -355,8 +427,8 @@ internal fun BackupFilesSelector(
             state = filesSelector.clipboardData.value,
             text = stringRes(R.string.backup_and_restore__back_up__files_clipboard_history),
         )
-
-
+    }
+    items += {
         CheckboxListItem(
             onClick = {
                 filesSelector.clipboardTextItems = !filesSelector.clipboardTextItems
@@ -366,6 +438,8 @@ internal fun BackupFilesSelector(
             text = stringRes(R.string.backup_and_restore__back_up__files_clipboard_history__clipboard_text_items),
             isSecondaryListItem = true,
         )
+    }
+    items += {
         CheckboxListItem(
             onClick = {
                 filesSelector.clipboardImageItems = !filesSelector.clipboardImageItems
@@ -375,6 +449,8 @@ internal fun BackupFilesSelector(
             text = stringRes(R.string.backup_and_restore__back_up__files_clipboard_history__clipboard_image_items),
             isSecondaryListItem = true,
         )
+    }
+    items += {
         CheckboxListItem(
             onClick = {
                 filesSelector.clipboardVideoItems = !filesSelector.clipboardVideoItems
@@ -384,8 +460,8 @@ internal fun BackupFilesSelector(
             text = stringRes(R.string.backup_and_restore__back_up__files_clipboard_history__clipboard_video_items),
             isSecondaryListItem = true,
         )
-
     }
+    OptionCardGroup(title = title, items = items)
 }
 
 @Composable

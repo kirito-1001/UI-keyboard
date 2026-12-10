@@ -161,20 +161,5 @@ fun OtherScreen() = FlorisScreen {
             title = stringRes(R.string.physical_keyboard__title),
             onClick = { navController.navigate(Routes.Settings.PhysicalKeyboard) },
         )
-
-        PreferenceGroup(title = stringRes(R.string.backup_and_restore__title)) {
-            Preference(
-                onClick = { navController.navigate(Routes.Settings.Backup) },
-                icon = Icons.Default.Archive,
-                title = stringRes(R.string.backup_and_restore__back_up__title),
-                summary = stringRes(R.string.backup_and_restore__back_up__summary),
-            )
-            Preference(
-                onClick = { navController.navigate(Routes.Settings.Restore) },
-                icon = Icons.Default.SettingsBackupRestore,
-                title = stringRes(R.string.backup_and_restore__restore__title),
-                summary = stringRes(R.string.backup_and_restore__restore__summary),
-            )
-        }
     }
 }

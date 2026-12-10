@@ -19,6 +19,7 @@ package dev.patrickgold.florisboard.app.settings.advanced
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +56,11 @@ import dev.patrickgold.florisboard.lib.cache.CacheManager
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.florisboard.lib.ext.ExtensionManager
 import dev.patrickgold.florisboard.lib.io.ZipUtils
+import dev.patrickgold.florisboard.ime.uikb.UiVault
+import kotlinx.coroutines.withContext
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import java.io.File
 import dev.patrickgold.jetpref.datastore.runtime.AndroidAppDataStorage
 import dev.patrickgold.jetpref.datastore.runtime.FileBasedStorage
 import dev.patrickgold.jetpref.datastore.runtime.ImportStrategy
@@ -104,6 +110,44 @@ fun RestoreScreen() = FlorisScreen {
         mutableStateOf<CacheManager.BackupAndRestoreWorkspace?>(null)
     }
 
+    val walletGate = rememberWalletGate()
+    // A selected encrypted file waits here for its password
+    var pendingWorkspace by remember { mutableStateOf<CacheManager.BackupAndRestoreWorkspace?>(null) }
+    var pendingFile by remember { mutableStateOf<File?>(null) }
+    var pendingKind by remember { mutableStateOf(0) }
+    var passwordWrong by remember { mutableStateOf(false) }
+    var passwordBusy by remember { mutableStateOf(false) }
+    var hasWallet by remember { mutableStateOf(false) }
+    var legacyResult by remember { mutableStateOf<UiVault.ImportResult?>(null) }
+
+    // Opens the unzipped backup: reads its metadata and decides about warnings and errors
+    fun openWorkspace(workspace: CacheManager.BackupAndRestoreWorkspace) {
+        ZipUtils.unzip(workspace.zipFile, workspace.outputDir)
+        workspace.metadata = try {
+            workspace.outputDir.subFile(Backup.METADATA_JSON_NAME).readJson()
+        } catch (e: FileNotFoundException) {
+            error("Invalid archive: either backup_metadata.json is missing or file is not a ZIP archive.")
+        }
+        workspace.restoreWarningId = when {
+            workspace.metadata.versionCode != BuildConfig.VERSION_CODE -> {
+                R.string.backup_and_restore__restore__metadata_warn_different_version
+            }
+            !(workspace.metadata.packageName.startsWith(Restore.PACKAGE_NAME) ||
+                workspace.metadata.packageName.startsWith(Restore.UI_PACKAGE_NAME)) -> {
+                R.string.backup_and_restore__restore__metadata_warn_different_vendor
+            }
+            else -> null
+        }
+        workspace.restoreErrorId = when {
+            workspace.metadata.packageName.isBlank() || workspace.metadata.versionCode < Restore.MIN_VERSION_CODE -> {
+                R.string.backup_and_restore__restore__metadata_error_invalid_metadata
+            }
+            else -> null
+        }
+        hasWallet = workspace.outputDir.subDir("wallet").subFile(Backup.WALLET_JSON_NAME).exists()
+        restoreWorkspace = workspace
+    }
+
     val restoreDataFromFileSystemLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
         onResult = { uri ->
@@ -111,32 +155,25 @@ fun RestoreScreen() = FlorisScreen {
             runCatching {
                 restoreWorkspace?.close()
                 restoreWorkspace = null
+                pendingWorkspace?.close()
+                pendingWorkspace = null
+                pendingFile = null
                 val workspace = cacheManager.backupAndRestore.new()
-                workspace.zipFile = workspace.inputDir.subFile(Restore.BACKUP_ARCHIVE_FILE_NAME)
-                context.contentResolver.readToFile(uri, workspace.zipFile)
-                ZipUtils.unzip(workspace.zipFile, workspace.outputDir)
-                workspace.metadata = try {
-                    workspace.outputDir.subFile(Backup.METADATA_JSON_NAME).readJson()
-                } catch (e: FileNotFoundException) {
-                    error("Invalid archive: either backup_metadata.json is missing or file is not a ZIP archive.")
+                val selected = workspace.inputDir.subFile("selected.bin")
+                context.contentResolver.readToFile(uri, selected)
+                val kind = UiVault.backupFileKind(selected)
+                if (kind == 0) {
+                    // A normal (not encrypted) zip, for example from an older version
+                    workspace.zipFile = workspace.inputDir.subFile(Restore.BACKUP_ARCHIVE_FILE_NAME)
+                    selected.copyTo(workspace.zipFile, overwrite = true)
+                    selected.delete()
+                    openWorkspace(workspace)
+                } else {
+                    passwordWrong = false
+                    pendingKind = kind
+                    pendingFile = selected
+                    pendingWorkspace = workspace
                 }
-                workspace.restoreWarningId = when {
-                    workspace.metadata.versionCode != BuildConfig.VERSION_CODE -> {
-                        R.string.backup_and_restore__restore__metadata_warn_different_version
-                    }
-                    !(workspace.metadata.packageName.startsWith(Restore.PACKAGE_NAME) ||
-                        workspace.metadata.packageName.startsWith(Restore.UI_PACKAGE_NAME)) -> {
-                        R.string.backup_and_restore__restore__metadata_warn_different_vendor
-                    }
-                    else -> null
-                }
-                workspace.restoreErrorId = when {
-                    workspace.metadata.packageName.isBlank() || workspace.metadata.versionCode < Restore.MIN_VERSION_CODE -> {
-                        R.string.backup_and_restore__restore__metadata_error_invalid_metadata
-                    }
-                    else -> null
-                }
-                restoreWorkspace = workspace
             }.onFailure { error ->
                 context.showLongToastSync(
                     R.string.backup_and_restore__restore__failure,
@@ -146,8 +183,9 @@ fun RestoreScreen() = FlorisScreen {
         },
     )
 
-    suspend fun performRestore() {
+    suspend fun performRestore(): UiVault.ImportResult? {
         val workspace = restoreWorkspace!!
+        var walletResult: UiVault.ImportResult? = null
         val shouldReset = importStrategy == ImportStrategy.Erase
         if (restoreFilesSelector.jetprefDatastore) {
             val file = workspace.outputDir
@@ -234,6 +272,18 @@ fun RestoreScreen() = FlorisScreen {
                 }
             }
         }
+        if (restoreFilesSelector.wallet && hasWallet) {
+            try {
+                val walletFile = workspace.outputDir.subDir("wallet").subFile(Backup.WALLET_JSON_NAME)
+                val backup = UiVault.parseBackupJson(walletFile.readText())
+                if (backup != null) {
+                    walletResult = withContext(kotlinx.coroutines.Dispatchers.IO) { UiVault.mergeBackup(context, backup) }
+                }
+            } finally {
+                UiVault.lockSettings()
+            }
+        }
+        return walletResult
     }
 
     bottomBar {
@@ -248,19 +298,30 @@ fun RestoreScreen() = FlorisScreen {
             )
             ButtonBarButton(
                 onClick = {
-                    restoreScope.launch(Dispatchers.Main) {
-                        try {
-                            performRestore()
-                            context.showLongToast(R.string.backup_and_restore__restore__success)
-                            navController.navigateUp()
-                        } catch (e: Throwable) {
-                            e.printStackTrace()
-                            context.showLongToast(
-                                R.string.backup_and_restore__restore__failure,
-                                "error_message" to e.localizedMessage,
-                            )
+                    val startRestore = {
+                        restoreScope.launch(Dispatchers.Main) {
+                            try {
+                                val walletResult = performRestore()
+                                context.showLongToast(R.string.backup_and_restore__restore__success)
+                                if (walletResult != null) {
+                                    context.showLongToast(
+                                        R.string.ui__backup__done,
+                                        "cards" to walletResult.cards,
+                                        "logins" to walletResult.logins,
+                                    )
+                                }
+                                navController.navigateUp()
+                            } catch (e: Throwable) {
+                                e.printStackTrace()
+                                context.showLongToast(
+                                    R.string.backup_and_restore__restore__failure,
+                                    "error_message" to e.localizedMessage,
+                                )
+                            }
                         }
+                        Unit
                     }
+                    if (restoreFilesSelector.wallet && hasWallet) walletGate { startRestore() } else startRestore()
                 },
                 text = stringRes(R.string.action__restore),
                 enabled = restoreWorkspace != null && restoreWorkspace?.restoreErrorId == null,
@@ -269,40 +330,48 @@ fun RestoreScreen() = FlorisScreen {
     }
 
     content {
-        FlorisOutlinedBox(
-            modifier = Modifier.defaultFlorisOutlinedBox(),
+        OptionCardGroup(
             title = stringRes(R.string.backup_and_restore__restore__mode),
-        ) {
-            RadioListItem(
-                onClick = {
-                    importStrategy = ImportStrategy.Merge
-                },
-                selected = importStrategy == ImportStrategy.Merge,
-                text = stringRes(R.string.backup_and_restore__restore__mode_merge),
-            )
-            RadioListItem(
-                onClick = {
-                    importStrategy = ImportStrategy.Erase
-                },
-                selected = importStrategy == ImportStrategy.Erase,
-                text = stringRes(R.string.backup_and_restore__restore__mode_erase_and_overwrite),
-            )
-        }
-        FlorisOutlinedButton(
-            onClick = {
-                runCatching {
-                    restoreDataFromFileSystemLauncher.launch("*/*")
-                }.onFailure { error ->
-                    context.showLongToastSync(
-                        R.string.backup_and_restore__restore__failure,
-                        "error_message" to error.localizedMessage,
+            items = listOf(
+                {
+                    RadioListItem(
+                        onClick = { importStrategy = ImportStrategy.Merge },
+                        selected = importStrategy == ImportStrategy.Merge,
+                        text = stringRes(R.string.backup_and_restore__restore__mode_merge),
                     )
-                }
-            },
-            modifier = Modifier
-                .padding(vertical = 16.dp)
-                .align(Alignment.CenterHorizontally),
-            text = stringRes(R.string.action__select_file),
+                },
+                {
+                    RadioListItem(
+                        onClick = { importStrategy = ImportStrategy.Erase },
+                        selected = importStrategy == ImportStrategy.Erase,
+                        text = stringRes(R.string.backup_and_restore__restore__mode_erase_and_overwrite),
+                    )
+                },
+            ),
+        )
+        OptionCardGroup(
+            title = stringRes(R.string.ui__backup__file_title),
+            items = listOf(
+                {
+                    androidx.compose.foundation.layout.Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                runCatching {
+                                    restoreDataFromFileSystemLauncher.launch("*/*")
+                                }.onFailure { error ->
+                                    context.showLongToastSync(
+                                        R.string.backup_and_restore__restore__failure,
+                                        "error_message" to error.localizedMessage,
+                                    )
+                                }
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                    ) {
+                        Text(text = stringRes(R.string.action__select_file), style = MaterialTheme.typography.bodyLarge)
+                    }
+                },
+            ),
         )
         val workspace = restoreWorkspace
         if (workspace == null) {
@@ -373,8 +442,85 @@ fun RestoreScreen() = FlorisScreen {
                 BackupFilesSelector(
                     filesSelector = restoreFilesSelector,
                     title = stringRes(R.string.backup_and_restore__restore__files),
+                    showWallet = hasWallet,
+                    walletText = stringRes(R.string.ui__backup__wallet_restore),
                 )
             }
+        }
+        val waiting = pendingWorkspace
+        if (waiting != null) {
+            BackupPasswordDialog(
+                confirm = false,
+                wrong = passwordWrong,
+                busy = passwordBusy,
+                onDismiss = {
+                    waiting.close()
+                    pendingWorkspace = null
+                    pendingFile = null
+                },
+                onOk = { password ->
+                    val selected = pendingFile
+                    if (selected != null) {
+                        passwordWrong = false
+                        passwordBusy = true
+                        restoreScope.launch(Dispatchers.Main) {
+                            try {
+                                if (pendingKind == 2) {
+                                    waiting.zipFile = waiting.inputDir.subFile(Restore.BACKUP_ARCHIVE_FILE_NAME)
+                                    val ok = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        UiVault.decryptBackupFile(selected, waiting.zipFile, password.toCharArray())
+                                    }
+                                    if (!ok) {
+                                        passwordWrong = true
+                                    } else {
+                                        pendingFile = null
+                                        pendingWorkspace = null
+                                        runCatching { openWorkspace(waiting) }.onFailure { error ->
+                                            context.showLongToast(
+                                                R.string.backup_and_restore__restore__failure,
+                                                "error_message" to error.localizedMessage,
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    // Old wallet-only backup file (UIKB1)
+                                    val backup = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        UiVault.decryptLegacy(selected.readBytes(), password.toCharArray())
+                                    }
+                                    if (backup == null) {
+                                        passwordWrong = true
+                                    } else {
+                                        pendingFile = null
+                                        pendingWorkspace = null
+                                        waiting.close()
+                                        walletGate {
+                                            restoreScope.launch(Dispatchers.Main) {
+                                                val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    runCatching { UiVault.mergeBackup(context, backup) }.getOrNull()
+                                                }
+                                                UiVault.lockSettings()
+                                                legacyResult = result
+                                            }
+                                        }
+                                    }
+                                }
+                            } finally {
+                                passwordBusy = false
+                            }
+                        }
+                    }
+                },
+            )
+        }
+        legacyResult?.let { result ->
+            AlertDialog(
+                onDismissRequest = { legacyResult = null },
+                title = { Text(stringRes(R.string.backup_and_restore__restore__title)) },
+                text = { Text(stringRes(R.string.ui__backup__done, "cards" to result.cards, "logins" to result.logins)) },
+                confirmButton = {
+                    TextButton(onClick = { legacyResult = null }) { Text(stringRes(R.string.ui__backup__close)) }
+                },
+            )
         }
     }
 }

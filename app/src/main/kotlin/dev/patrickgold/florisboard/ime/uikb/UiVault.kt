@@ -386,12 +386,8 @@ object UiVault {
         return SecretKeySpec(bytes, "AES")
     }
 
-    /**
-     * Builds the encrypted backup file content: "UIKB1" + salt (16) + iv (12) + AES-GCM(JSON of [VaultBackup]).
-     * The key comes from the password (PBKDF2), so the file can be opened on any phone with the same password.
-     * Only call while the wallet is open ([settingsUnlocked]); slow, call it off the main thread.
-     */
-    fun createBackup(context: Context, password: CharArray): ByteArray {
+    /** Copies the open wallet (cards, logins, pictures as base64) for a backup. Only call while the wallet is open. */
+    fun snapshotBackup(context: Context): VaultBackup {
         val app = context.applicationContext
         val images = HashMap<String, String>()
         val ids = data.cards.filter { it.hasImage }.map { it.id } + data.logins.filter { it.hasImage }.map { it.id }
@@ -399,8 +395,82 @@ object UiVault {
             val f = imageFile(app, id)
             if (f.exists()) images[id] = android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP)
         }
-        val plain = json.encodeToString(VaultBackup.serializer(), VaultBackup(data.cards, data.logins, images))
-            .toByteArray(Charsets.UTF_8)
+        return VaultBackup(data.cards, data.logins, images)
+    }
+
+    fun backupJson(backup: VaultBackup): String = json.encodeToString(VaultBackup.serializer(), backup)
+
+    fun parseBackupJson(text: String): VaultBackup? =
+        runCatching { json.decodeFromString(VaultBackup.serializer(), text) }.getOrNull()
+
+    // ---- Whole-app backup file ("UIKB2"): the zip of the backup screen, encrypted with the user's password ----
+
+    private val BACKUP2_MAGIC = "UIKB2".toByteArray(Charsets.US_ASCII)
+
+    /** 0 = plain file (a normal zip), 1 = old wallet-only backup ("UIKB1"), 2 = encrypted whole backup ("UIKB2"). */
+    fun backupFileKind(file: File): Int {
+        val head = ByteArray(5)
+        val n = runCatching { file.inputStream().use { it.read(head) } }.getOrDefault(0)
+        if (n != 5) return 0
+        return when {
+            head.contentEquals(BACKUP2_MAGIC) -> 2
+            head.contentEquals(BACKUP_MAGIC) -> 1
+            else -> 0
+        }
+    }
+
+    /** Writes "UIKB2" + salt (16) + iv (12) + AES-GCM([src]) to [dst]. Slow: call it off the main thread. */
+    fun encryptBackupFile(src: File, dst: File, password: CharArray) {
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, backupKey(password, salt))
+        dst.outputStream().use { out ->
+            out.write(BACKUP2_MAGIC)
+            out.write(salt)
+            out.write(cipher.iv)
+            javax.crypto.CipherOutputStream(out, cipher).use { cos ->
+                src.inputStream().use { it.copyTo(cos) }
+            }
+        }
+    }
+
+    /**
+     * Decrypts a "UIKB2" file into [dst] (a zip). Returns false if the password is wrong or the file is not a backup.
+     * Slow: call it off the main thread.
+     */
+    fun decryptBackupFile(src: File, dst: File, password: CharArray): Boolean {
+        return try {
+            src.inputStream().use { inp ->
+                val din = java.io.DataInputStream(inp)
+                val magic = ByteArray(BACKUP2_MAGIC.size)
+                din.readFully(magic)
+                if (!magic.contentEquals(BACKUP2_MAGIC)) return false
+                val salt = ByteArray(16)
+                din.readFully(salt)
+                val iv = ByteArray(12)
+                din.readFully(iv)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, backupKey(password, salt), GCMParameterSpec(128, iv))
+                javax.crypto.CipherInputStream(inp, cipher).use { cis ->
+                    dst.outputStream().use { cis.copyTo(it) }
+                }
+            }
+            // A wrong password gives no output or garbage: only a real zip counts as success
+            java.util.zip.ZipFile(dst).close()
+            true
+        } catch (e: Exception) {
+            runCatching { dst.delete() }
+            false
+        }
+    }
+
+    /**
+     * Builds the encrypted backup file content: "UIKB1" + salt (16) + iv (12) + AES-GCM(JSON of [VaultBackup]).
+     * The key comes from the password (PBKDF2), so the file can be opened on any phone with the same password.
+     * Only call while the wallet is open ([settingsUnlocked]); slow, call it off the main thread.
+     */
+    fun createBackup(context: Context, password: CharArray): ByteArray {
+        val plain = backupJson(snapshotBackup(context)).toByteArray(Charsets.UTF_8)
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, backupKey(password, salt))
@@ -426,8 +496,13 @@ object UiVault {
      * the password is wrong or the file is not a backup. Only call while the wallet is open; slow, call it off the main thread.
      */
     fun importBackup(context: Context, bytes: ByteArray, password: CharArray): ImportResult? {
-        val app = context.applicationContext
-        val backup = try {
+        val backup = decryptLegacy(bytes, password) ?: return null
+        return mergeBackup(context, backup)
+    }
+
+    /** Opens an old wallet-only backup file ("UIKB1"). Returns null if the password is wrong or it is not a backup. */
+    fun decryptLegacy(bytes: ByteArray, password: CharArray): VaultBackup? {
+        return try {
             if (bytes.size < BACKUP_MAGIC.size + 16 + 12 + 16) return null
             if (!bytes.copyOfRange(0, BACKUP_MAGIC.size).contentEquals(BACKUP_MAGIC)) return null
             var pos = BACKUP_MAGIC.size
@@ -440,8 +515,13 @@ object UiVault {
             val plain = cipher.doFinal(bytes, pos, bytes.size - pos)
             json.decodeFromString(VaultBackup.serializer(), String(plain, Charsets.UTF_8))
         } catch (e: Exception) {
-            return null
+            null
         }
+    }
+
+    /** ADDS the entries of [backup] to the open wallet (duplicates are skipped). Only call while the wallet is open. */
+    fun mergeBackup(context: Context, backup: VaultBackup): ImportResult {
+        val app = context.applicationContext
         val usedIds = (data.cards.map { it.id } + data.logins.map { it.id }).toMutableSet()
         fun digits(v: String) = v.filter { it.isDigit() }
         fun site(v: String) = v.trim().lowercase()

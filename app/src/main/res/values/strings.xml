@@ -1218,7 +1218,7 @@
     <string name="ui__home__summary__clipboard">History and quick paste</string>
     <string name="ui__home__summary__media">Emoji and history</string>
     <string name="ui__home__summary__ext">Manage installed add-ons</string>
-    <string name="ui__home__summary__other">Backup and advanced settings</string>
+    <string name="ui__home__summary__other">Advanced settings</string>
     <string name="ui__home__summary__about">Version, changelog and licenses</string>
     <string name="ui__hint_size__title">Symbol hint size</string>
     <string name="ui__hint_size__size">Size</string>
@@ -1330,6 +1330,13 @@
     <string name="ui__backup__export_failed">Could not save the file</string>
     <string name="ui__backup__wrong">Wrong password, or this is not a backup file</string>
     <string name="ui__backup__done">Added: {cards} cards, {logins} logins. Duplicates were skipped.</string>
+    <string name="ui__home__summary__backup">Back up and restore settings, themes and the wallet</string>
+    <string name="ui__backup__create_summary">One file with everything, protected by a password</string>
+    <string name="ui__backup__wallet">Wallet (cards and passkeys)</string>
+    <string name="ui__backup__wallet_restore">Wallet (only added)</string>
+    <string name="ui__backup__password_title">Backup password</string>
+    <string name="ui__backup__password_note">The password protects the whole file. If you forget it, the file cannot be opened.</string>
+    <string name="ui__backup__file_title">File</string>
     <string name="ui__popup_edit__drop_hint">You can drag items here...</string>
     <string name="ui__popup_edit__empty">This key has no long-press items</string>
     <string name="ui__keys__save">Save</string>
