@@ -53,6 +53,21 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "d544493",
+        ar = listOf(
+            "قسم جديد في القائمة الرئيسية: النسخ الاحتياطي والاستعادة (نُقل من إعدادات «أخرى»).",
+            "النسخة الاحتياطية صارت ملفًا واحدًا مشفّرًا بكلمة سر تشمل الإعدادات ولوحات المفاتيح والثيمات وسجل الحافظة والمحفظة (البطاقات ومفاتيح المرور). نُقل نسخ المحفظة من إعدادات المحفظة إلى هذا القسم.",
+            "الاستعادة تفتح الملف بكلمة السر وتضيف المحفظة فقط (دون حذف)، وتقبل أيضًا ملفات المحفظة القديمة (.uikb) والنسخ القديمة غير المشفّرة.",
+            "خيارات النسخ والاستعادة صارت بطاقات مجمّعة مثل باقي الإعدادات.",
+        ),
+        en = listOf(
+            "New main-menu section: Back up & Restore (moved out of Settings > Other).",
+            "A backup is now one file encrypted with a password; it holds settings, keyboards, themes, clipboard history and the wallet (cards and passkeys). The wallet backup moved from the wallet settings to this section.",
+            "Restore opens the file with the password and only ADDS the wallet (nothing is deleted); old wallet files (.uikb) and old unencrypted backups are still accepted.",
+            "The backup and restore options are grouped cards like the other settings.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "0b84c3b",
         ar = listOf(
             "تخصيص المفاتيح: تظهر أيقونة ترس صغيرة في الركن السفلي الأيسر من كل زر تم تعديله (رموز مضافة أو محذوفة، إخفاء، دمج، ألوان) وكذلك الزر الذي دُمج فيه حرف، لتعرف الأزرار المعدّلة.",
