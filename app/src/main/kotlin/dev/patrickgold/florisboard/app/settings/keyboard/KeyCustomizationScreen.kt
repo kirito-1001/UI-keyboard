@@ -521,7 +521,7 @@ fun KeyCustomizationScreen() = FlorisScreen {
                             Row(
                                 // Four squares (4 x 40dp + 3 gaps) are visible, the rest by swiping sideways
                                 modifier = Modifier
-                                    .widthIn(max = 4 * 40.dp + 3 * 6.dp)
+                                    .widthIn(max = 40.dp * 4 + 6.dp * 3)
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
