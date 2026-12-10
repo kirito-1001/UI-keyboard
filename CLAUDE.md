@@ -181,6 +181,8 @@ Key customization draft + save (2026-12-10, commit b8b7e54, untested, not compil
 
 Key customization first-open fix (2026-12-10, commit 0a0ed82, untested, not compiled): the preview was blank for more than 10 s after the app started because `LayoutManager.loadLayoutAsync` fails with "No indexed entry found" while `keyboardManager.resources.layouts` / `popupMappings` (LiveData, start as emptyMap, filled by the background extension indexing) are still empty, and `mergeLayouts` then returns an EMPTY keyboard without error; the effect was keyed on the subtype only, so it never rebuilt. Now the effect is keyed on `resourcesReady` (both indexes non-empty), retries up to 8 times (1 s apart) while the built keyboard has no keys, and a spinner replaces the preview (hint text hidden) until it is ready. The scrolling items row is clipped with `RoundedCornerShape(8.dp)` (sharp cut corners at its ends).
 
+Wallet card dialog (2026-12-10, commit 7c862ba, untested, not compiled): `VaultScreen.kt` add/edit card dialog - expiry is two fields (month, year; hints from `ui__vault__card_month/year`) stored as before in `MM/YY`; card number (max 19), month (max 2, 01..12) and year (max 2) accept digits only (Arabic-Indic digits converted; helpers `vaultDigitsOnly/vaultSplitExpiry/vaultJoinExpiry`). Khaled has not yet confirmed 107a361 (first-open fix).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).

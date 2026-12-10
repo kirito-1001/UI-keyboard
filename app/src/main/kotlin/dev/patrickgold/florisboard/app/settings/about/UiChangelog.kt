@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "7c862ba",
+        ar = listOf(
+            "نافذة إضافة بطاقة: تاريخ الانتهاء صار حقلين (شهر وسنة) بتلميح في كل حقل، ورقم البطاقة والشهر والسنة تقبل الأرقام فقط (الشهر لا يتجاوز 12).",
+        ),
+        en = listOf(
+            "Add-card dialog: the expiry date is now two fields (month and year) with a hint each; the card number, month and year accept digits only (month up to 12).",
+        ),
+    ),
+    UiChangelogEntry(
         version = "0a0ed82",
         ar = listOf(
             "إصلاح الصفحة البيضاء في تخصيص المفاتيح عند أول فتح بعد تشغيل التطبيق: تنتظر الصفحة تجهز فهرس التخطيطات ثم تبني لوحة المفاتيح، وتظهر دائرة تحميل أثناء ذلك.",
