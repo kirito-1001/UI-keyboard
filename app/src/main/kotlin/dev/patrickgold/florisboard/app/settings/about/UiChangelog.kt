@@ -53,6 +53,17 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "0a0ed82",
+        ar = listOf(
+            "إصلاح الصفحة البيضاء في تخصيص المفاتيح عند أول فتح بعد تشغيل التطبيق: تنتظر الصفحة تجهز فهرس التخطيطات ثم تبني لوحة المفاتيح، وتظهر دائرة تحميل أثناء ذلك.",
+            "قص صف عناصر القائمة المنبثقة صار مستدير الزوايا عند الطرفين بدل الزوايا الحادة.",
+        ),
+        en = listOf(
+            "Fixed the blank page in Key customization on the first open after the app starts: the page waits for the layout index and then builds the keyboard, with a loading spinner meanwhile.",
+            "The items row is now cut with rounded corners at both ends instead of sharp ones.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "b8b7e54",
         ar = listOf(
             "تخصيص المفاتيح: زر حفظ على شكل حبة في أعلى اليسار. التعديلات تبقى في مسودة ولا تُحفظ إلا بالضغط عليه، والمعاينة تعرض المسودة فورًا.",
