@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "a6d0eb7",
+        ar = listOf(
+            "لوحة الأرقام (رقمي): ترتيب الأرقام صار 1 2 3 / 4 5 6 / 7 8 9 من اليسار إلى اليمين، والصف الأخير كما هو.",
+        ),
+        en = listOf(
+            "Numeric pad: the digits are now 1 2 3 / 4 5 6 / 7 8 9 from left to right; the last row is unchanged.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "9f5fa89",
         ar = listOf(
             "صف عناصر القائمة المنبثقة في تخصيص المفاتيح يعرض أربعة عناصر فقط والباقي بالسحب الجانبي.",

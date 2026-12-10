@@ -175,6 +175,8 @@ Popup editor layout fix (2026-12-10, commit 46324cd, untested, not compiled): tr
 
 Popup editor fixes (2026-12-10, commit 9f5fa89, untested, not compiled): the items row is limited to 4 squares (`widthIn(max = 4 x 40dp + 3 gaps)`, scrolls sideways); the dragged-item ghost is placed inside a `LayoutDirection.Ltr` provider (in RTL a Box child starts at the RIGHT edge, so `absoluteOffset` measured from the window's left edge put it far from the finger; found from Khaled's screen recording).
 
+Numeric pad digit order (2026-12-10, commit a6d0eb7, untested, not compiled): `NumericPanel.kt` digit rows are no longer reversed: left to right 1 2 3 / 4 5 6 / 7 8 9 (Khaled's request); the last row (# 0 *) is unchanged.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
