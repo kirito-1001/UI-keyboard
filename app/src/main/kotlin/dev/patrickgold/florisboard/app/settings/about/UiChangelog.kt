@@ -53,6 +53,17 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "9f5fa89",
+        ar = listOf(
+            "صف عناصر القائمة المنبثقة في تخصيص المفاتيح يعرض أربعة عناصر فقط والباقي بالسحب الجانبي.",
+            "إصلاح موضع العنصر المسحوب: صار تحت الإصبع مباشرة بدل أن يظهر بعيدًا عنه.",
+        ),
+        en = listOf(
+            "The row of long-press items in Key customization shows four items only, the rest by swiping sideways.",
+            "Fixed the position of the dragged item: it is now right under the finger instead of far away from it.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "46324cd",
         ar = listOf(
             "في تخصيص المفاتيح: المستطيل المنقط صار تحت لوحة المفاتيح مباشرة، وتحته اسم المفتاح ثم صف المربعات الصغيرة (40dp) فوق معاينة الحرف.",

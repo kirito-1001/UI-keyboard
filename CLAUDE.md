@@ -173,6 +173,8 @@ Data: `KeyCustomization.removedPopups` (codes) / `addedPopups` (`PopupItem(code,
 
 Popup editor layout fix (2026-12-10, commit 46324cd, untested, not compiled): tray directly under the keyboard (first item of the selected-key section), then "Key:", the row of 40dp item squares (wraps its content, drop target together with the key preview below it), then `BigKeyPreview`: the real key drawing (`SnyggBox(FlorisImeUi.Key)`, key shape override, color override, font) with `LocalDensity` scaled by 1.6 so size, corners and text are 60% bigger. The dragged item uses `absoluteOffset` (plain `offset` mirrored the horizontal movement in RTL).
 
+Popup editor fixes (2026-12-10, commit 9f5fa89, untested, not compiled): the items row is limited to 4 squares (`widthIn(max = 4 x 40dp + 3 gaps)`, scrolls sideways); the dragged-item ghost is placed inside a `LayoutDirection.Ltr` provider (in RTL a Box child starts at the RIGHT edge, so `absoluteOffset` measured from the window's left edge put it far from the finger; found from Khaled's screen recording).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
