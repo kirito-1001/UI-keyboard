@@ -19,9 +19,10 @@ package dev.patrickgold.florisboard.app.settings.keyboard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
@@ -30,6 +31,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import dev.patrickgold.florisboard.ime.keyboard.PopupItem
@@ -53,6 +55,13 @@ import dev.patrickgold.florisboard.ime.keyboard.ProvideKeyboardRowBaseHeight
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboardLayout
 import dev.patrickgold.florisboard.ime.theme.FlorisImeTheme
+import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
+import dev.patrickgold.florisboard.ime.uikb.rememberKeyShapeOverride
+import org.florisboard.lib.snygg.ui.LocalSnyggColorOverride
+import org.florisboard.lib.snygg.ui.SnyggBox
+import org.florisboard.lib.snygg.ui.SnyggColorOverride
+import org.florisboard.lib.snygg.ui.SnyggIcon
+import org.florisboard.lib.snygg.ui.SnyggText
 import dev.patrickgold.florisboard.ime.uikb.UiPreviewEvaluator
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -173,7 +182,7 @@ private fun PopupSquare(
     ) {
         Text(
             text = label,
-            fontSize = 22.sp,
+            fontSize = 18.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
@@ -409,72 +418,6 @@ fun KeyCustomizationScreen() = FlorisScreen {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = "${stringRes(R.string.settings__key_customization__key)}:",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                // The long-press items of the key: four visible, the others by swiping sideways
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val squareSize = ((maxWidth - 24.dp) / 4).coerceAtMost(72.dp)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = squareSize + 8.dp)
-                            .onGloballyPositioned { rowBounds = it.boundsInRoot() }
-                            .border(
-                                width = if (hoverRow) 2.dp else 1.dp,
-                                color = if (hoverRow) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant,
-                                shape = RoundedCornerShape(14.dp),
-                            )
-                            .padding(4.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (entries.isEmpty()) {
-                            Text(
-                                text = stringRes(R.string.ui__popup_edit__empty),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                            )
-                        } else {
-                            Row(
-                                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                for (entry in entries) {
-                                    PopupSquare(
-                                        label = entry.item.label,
-                                        size = squareSize,
-                                        merged = entry.merged,
-                                        faded = dragging != null && !dragging.fromTray && dragging.item.code == entry.item.code,
-                                        dragEnabled = !entry.locked,
-                                        onDragStart = { pos -> drag = DragState(entry.item, false, pos) },
-                                        onDrag = { pos -> drag = drag?.copy(position = pos) },
-                                        onDragEnd = { cancelled -> endDrag(cancelled) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                // The key itself
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .background(
-                            custom.background?.let { Color(it) } ?: MaterialTheme.colorScheme.surfaceVariant,
-                            RoundedCornerShape(14.dp),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = key.label,
-                        fontSize = 28.sp,
-                        color = custom.foreground?.let { Color(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 // The tray: items taken out of a key wait here until they are dropped into another key
                 val trayColor = if (hoverTray) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.outline
@@ -542,6 +485,60 @@ fun KeyCustomizationScreen() = FlorisScreen {
                             }
                         }
                     }
+                }
+                Text(
+                    text = "${stringRes(R.string.settings__key_customization__key)}:",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                // The long-press items of the key (swipe sideways when there are many), above the key itself. The whole
+                // area (row + key) accepts items dragged from the tray.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { rowBounds = it.boundsInRoot() },
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .border(
+                                width = if (hoverRow) 2.dp else 1.dp,
+                                color = if (hoverRow) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant,
+                                shape = RoundedCornerShape(12.dp),
+                            )
+                            .padding(4.dp)
+                            .heightIn(min = 40.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (entries.isEmpty()) {
+                            Text(
+                                text = stringRes(R.string.ui__popup_edit__empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                for (entry in entries) {
+                                    PopupSquare(
+                                        label = entry.item.label,
+                                        size = 40.dp,
+                                        merged = entry.merged,
+                                        faded = dragging != null && !dragging.fromTray && dragging.item.code == entry.item.code,
+                                        dragEnabled = !entry.locked,
+                                        onDragStart = { pos -> drag = DragState(entry.item, false, pos) },
+                                        onDrag = { pos -> drag = drag?.copy(position = pos) },
+                                        onDragEnd = { cancelled -> endDrag(cancelled) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    // The key itself: drawn like the real key (same size, theme, corners, font and colors), 60% bigger
+                    preview?.let { state -> BigKeyPreview(state, key.code, custom) }
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -639,20 +636,21 @@ fun KeyCustomizationScreen() = FlorisScreen {
         drag?.let { d ->
             Box(
                 modifier = Modifier
-                    .offset {
-                        val half = with(density) { 28.dp.toPx() }
+                    .absoluteOffset {
+                        // absoluteOffset: the layout is right-to-left in Arabic and offset would mirror the movement
+                        val half = with(density) { 20.dp.toPx() }
                         IntOffset(
                             (d.position.x - rootOrigin.x - half).roundToInt(),
                             (d.position.y - rootOrigin.y - half).roundToInt(),
                         )
                     }
-                    .size(56.dp)
+                    .size(40.dp)
                     .alpha(0.92f)
-                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp))
-                    .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp))
+                    .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(d.item.label, fontSize = 24.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(d.item.label, fontSize = 18.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
         }
         }
@@ -714,6 +712,61 @@ private fun KeyboardPreview(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The selected key drawn like the real one (same size, theme, corner shape, font and key colors) but 60% bigger:
+ * the whole drawing is done with a density 1.6 times larger, so sizes, corners and text grow together.
+ */
+@Composable
+private fun BigKeyPreview(state: PreviewState, code: Int, custom: KeyCustomization) {
+    val textKey = state.keys.firstOrNull { it.second.code == code }?.first ?: return
+    val density = LocalDensity.current
+    val keySize = with(density) { textKey.visibleBounds.size.toDpSize() }
+    val attributes = mapOf(
+        FlorisImeUi.Attr.Code to textKey.computedData.code,
+        FlorisImeUi.Attr.Mode to state.evaluator.keyboard.mode.toString(),
+        FlorisImeUi.Attr.ShiftState to state.evaluator.state.inputShiftState.toString(),
+    )
+    val colorOverride = if (custom.background != null || custom.foreground != null) {
+        SnyggColorOverride(
+            elementName = FlorisImeUi.Key.elementName,
+            background = custom.background?.let { Color(it) },
+            foreground = custom.foreground?.let { Color(it) },
+        )
+    } else {
+        null
+    }
+    FlorisImeTheme {
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Ltr,
+            LocalDensity provides Density(density.density * 1.6f, density.fontScale),
+            LocalSnyggColorOverride provides colorOverride,
+        ) {
+            ProvideKeyboardFont {
+                SnyggBox(
+                    FlorisImeUi.Key.elementName,
+                    attributes = attributes,
+                    shapeOverride = rememberKeyShapeOverride(),
+                    modifier = Modifier.requiredSize(keySize),
+                ) {
+                    textKey.label?.let { label ->
+                        SnyggText(
+                            modifier = Modifier.wrapContentSize().align(Alignment.Center),
+                            text = label,
+                        )
+                    }
+                    textKey.foregroundImageVector?.let { imageVector ->
+                        SnyggIcon(
+                            modifier = Modifier.align(Alignment.Center),
+                            imageVector = imageVector,
+                            contentDescription = null,
+                        )
                     }
                 }
             }
