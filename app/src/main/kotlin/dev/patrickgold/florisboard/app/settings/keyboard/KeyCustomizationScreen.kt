@@ -93,6 +93,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -124,6 +125,7 @@ import dev.patrickgold.florisboard.ime.keyboard.normalizeKeyCode
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.keyboardManager
+import dev.patrickgold.florisboard.lib.observeAsNonNullState
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.florisboard.subtypeManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
@@ -261,8 +263,16 @@ fun KeyCustomizationScreen() = FlorisScreen {
 
     // Built once per language (not on every change: key colors and the removed / merged marks are read live), and on a
     // background thread, so opening the screen stays smooth
-    LaunchedEffect(activeSubtype) {
+    // The layouts are indexed in the background after the app starts. Before that the keyboard would be computed
+    // empty (and never rebuilt), so wait until the index is there and try again if the result is empty.
+    val layoutIndex by keyboardManager.resources.layouts.observeAsNonNullState()
+    val popupIndex by keyboardManager.resources.popupMappings.observeAsNonNullState()
+    val resourcesReady = layoutIndex.isNotEmpty() && popupIndex.isNotEmpty()
+    LaunchedEffect(activeSubtype, resourcesReady) {
+        if (!resourcesReady) return@LaunchedEffect
         val appContext = context.applicationContext
+        var attempts = 0
+        while (attempts < 8) {
         val built = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val keyboard = keyboardManager.layoutManager
                 .computeKeyboardAsync(KeyboardMode.CHARACTERS, activeSubtype).await()
@@ -294,7 +304,13 @@ fun KeyCustomizationScreen() = FlorisScreen {
             }
             PreviewState(evaluator, list)
         }
-        preview = built
+        if (built.keys.isNotEmpty()) {
+            preview = built
+            break
+        }
+        attempts++
+        kotlinx.coroutines.delay(1000)
+        }
     }
 
     fun update(code: Int, transform: (KeyCustomization) -> KeyCustomization) {
@@ -397,8 +413,13 @@ fun KeyCustomizationScreen() = FlorisScreen {
         ) {
         Column(modifier = Modifier.fillMaxSize()) {
         // Fixed at the top: the real keyboard drawing (same sizes, spacing, theme and font)
-        preview?.let { state ->
-            KeyboardPreview(state, customizations, selected, ::onKeyTap)
+        val previewState = preview
+        if (previewState == null) {
+            Box(modifier = Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        } else {
+            KeyboardPreview(previewState, customizations, selected, ::onKeyTap)
         }
         // Only this lower part scrolls
         Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -406,7 +427,7 @@ fun KeyCustomizationScreen() = FlorisScreen {
         // Editing tools for the selected key, shown below the keyboard
         val key = selected
         if (key == null) {
-            Text(
+            if (preview != null) Text(
                 text = stringRes(R.string.settings__key_customization__hint),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(16.dp),
@@ -607,6 +628,8 @@ fun KeyCustomizationScreen() = FlorisScreen {
                                     // Four squares (4 x 40dp + 3 gaps) are visible, the rest by swiping sideways
                                     modifier = Modifier
                                         .widthIn(max = 40.dp * 4 + 6.dp * 3)
+                                        // Rounded cut at both ends (same radius as the inside of the frame)
+                                        .clip(RoundedCornerShape(8.dp))
                                         .horizontalScroll(itemsScroll),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
