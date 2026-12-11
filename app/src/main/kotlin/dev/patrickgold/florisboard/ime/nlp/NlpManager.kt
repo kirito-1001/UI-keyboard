@@ -96,7 +96,9 @@ class NlpManager(context: Context) {
         clipboardManager.primaryClipFlow.collectLatestIn(scope) {
             assembleCandidates()
         }
-        prefs.suggestion.enabled.asFlow().collectLatestIn(scope) {
+        prefs.suggestion.enabled.asFlow().collectLatestIn(scope) { enabled ->
+            // Switching the suggestions off removes the words which are still shown
+            if (!enabled) clearSuggestions()
             assembleCandidates()
         }
         prefs.clipboard.suggestionEnabled.asFlow().collectLatestIn(scope) {
@@ -220,6 +222,8 @@ class NlpManager(context: Context) {
                 emojiSuggestions.isNotEmpty() && prefs.emoji.suggestionType.get().prefix.isNotEmpty() -> {
                     emptyList()
                 }
+                // Word suggestions (completion, correction, next word, learning) only run while the suggestions switch is on
+                !prefs.suggestion.enabled.get() -> emptyList()
                 else -> {
                     getSuggestionProvider(subtype).suggest(
                         subtype = subtype,
