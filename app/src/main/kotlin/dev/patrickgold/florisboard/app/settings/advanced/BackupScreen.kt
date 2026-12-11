@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TriStateCheckbox
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
@@ -65,8 +67,7 @@ import dev.patrickgold.jetpref.material.ui.JetPrefListItem
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import org.florisboard.lib.android.showLongToast
-import org.florisboard.lib.android.showLongToastSync
+import org.florisboard.lib.android.stringRes as stringResOf
 import org.florisboard.lib.android.writeFromFile
 import org.florisboard.lib.compose.FlorisButtonBar
 import org.florisboard.lib.compose.FlorisOutlinedBox
@@ -96,6 +97,7 @@ object Backup {
 
     enum class Destination {
         FILE_SYS,
+        FOLDER,
         SHARE_INTENT;
     }
 
@@ -155,7 +157,12 @@ fun BackupScreen() = FlorisScreen {
     val cacheManager by context.cacheManager()
     val scope = rememberCoroutineScope()
 
-    var backupDestination by remember { mutableStateOf(Backup.Destination.FILE_SYS) }
+    val prefs by FlorisPreferenceStore
+    var chosenFolder by remember { mutableStateOf(prefs.smartbar.uiBackupFolder.get()) }
+    var backupDestination by remember {
+        mutableStateOf(if (chosenFolder.isNotBlank()) Backup.Destination.FOLDER else Backup.Destination.FILE_SYS)
+    }
+    var result by remember { mutableStateOf<ResultInfo?>(null) }
     val backupFilesSelector = remember { Backup.FilesSelector() }
     // Remembered: the screen is drawn again while the password dialog and the file picker are open
     var backupWorkspace by remember { mutableStateOf<CacheManager.BackupAndRestoreWorkspace?>(null) }
@@ -173,16 +180,43 @@ fun BackupScreen() = FlorisScreen {
                 backupWorkspace = null
                 return@rememberLauncherForActivityResult
             }
+            val fileName = backupWorkspace?.zipFile?.name.orEmpty()
             runCatching {
                 context.contentResolver.writeFromFile(uri, backupWorkspace!!.zipFile)
                 backupWorkspace!!.close()
             }.onSuccess {
-                context.showLongToastSync(R.string.backup_and_restore__back_up__success)
-                navController.popBackStack()
+                result = ResultInfo(
+                    success = true,
+                    title = context.stringResOf(R.string.ui__result__backup_ok),
+                    line1 = context.stringResOf(R.string.ui__result__file_label) + " " + fileName,
+                    closeScreen = true,
+                )
             }.onFailure { error ->
                 flogError { error.stackTraceToString() }
-                context.showLongToastSync(R.string.backup_and_restore__back_up__failure, "error_message" to error.message)
+                result = ResultInfo(
+                    success = false,
+                    title = context.stringResOf(R.string.ui__result__backup_fail),
+                    line1 = context.stringResOf(R.string.ui__result__reason_label) + " " + (error.message ?: ""),
+                )
                 backupWorkspace = null
+            }
+        },
+    )
+
+    val folderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+        onResult = { uri ->
+            if (uri != null) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    )
+                }
+                chosenFolder = uri.toString()
+                val saved = chosenFolder
+                scope.launch { prefs.smartbar.uiBackupFolder.set(saved) }
+                backupDestination = Backup.Destination.FOLDER
             }
         },
     )
@@ -271,6 +305,43 @@ fun BackupScreen() = FlorisScreen {
                     backUpToFileSystemLauncher.launch(backupWorkspace!!.zipFile.name)
                 }
 
+                Backup.Destination.FOLDER -> {
+                    val workspace = backupWorkspace!!
+                    val name = workspace.zipFile.name
+                    val folderLabel = backupFolderLabel(chosenFolder)
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            val tree = Uri.parse(chosenFolder)
+                            val dirUri = DocumentsContract.buildDocumentUriUsingTree(
+                                tree, DocumentsContract.getTreeDocumentId(tree),
+                            )
+                            val created = DocumentsContract.createDocument(
+                                context.contentResolver, dirUri, "application/octet-stream", name,
+                            ) ?: error("createDocument")
+                            context.contentResolver.writeFromFile(created, workspace.zipFile)
+                        }
+                        workspace.close()
+                        backupWorkspace = null
+                    }.onSuccess {
+                        result = ResultInfo(
+                            success = true,
+                            title = context.stringResOf(R.string.ui__result__backup_ok),
+                            line1 = context.stringResOf(R.string.ui__result__file_label) + " " + name,
+                            line2 = context.stringResOf(R.string.ui__result__folder_label) + " " + folderLabel,
+                            closeScreen = true,
+                        )
+                    }.onFailure { error ->
+                        flogError { error.stackTraceToString() }
+                        result = ResultInfo(
+                            success = false,
+                            title = context.stringResOf(R.string.ui__result__backup_fail),
+                            line1 = context.stringResOf(R.string.ui__result__folder_failed),
+                        )
+                        workspace.close()
+                        backupWorkspace = null
+                    }
+                }
+
                 Backup.Destination.SHARE_INTENT -> {
                     val uri =
                         FileProvider.getUriForFile(context, Backup.FILE_PROVIDER_AUTHORITY, backupWorkspace!!.zipFile)
@@ -284,7 +355,11 @@ fun BackupScreen() = FlorisScreen {
             }
         }.onFailure { error ->
             flogError { error.stackTraceToString() }
-            context.showLongToast(R.string.backup_and_restore__back_up__failure, "error_message" to error.message)
+            result = ResultInfo(
+                success = false,
+                title = context.stringResOf(R.string.ui__result__backup_fail),
+                line1 = context.stringResOf(R.string.ui__result__reason_label) + " " + (error.message ?: ""),
+            )
             backupWorkspace = null
         }
     }
@@ -306,7 +381,11 @@ fun BackupScreen() = FlorisScreen {
                             val snapshot = if (UiVault.unreadable) null else runCatching { UiVault.snapshotBackup(context) }.getOrNull()
                             UiVault.lockSettings()
                             if (snapshot == null) {
-                                context.showLongToastSync(R.string.backup_and_restore__back_up__failure, "error_message" to "wallet")
+                                result = ResultInfo(
+                                    success = false,
+                                    title = context.stringResOf(R.string.ui__result__backup_fail),
+                                    line1 = context.stringResOf(R.string.ui__result__reason_label) + " " + context.stringResOf(R.string.ui__backup__wallet),
+                                )
                             } else {
                                 walletSnapshot = snapshot
                                 passwordDialog = true
@@ -336,9 +415,32 @@ fun BackupScreen() = FlorisScreen {
                 },
                 {
                     RadioListItem(
+                        onClick = {
+                            if (chosenFolder.isBlank()) folderLauncher.launch(null)
+                            else backupDestination = Backup.Destination.FOLDER
+                        },
+                        selected = backupDestination == Backup.Destination.FOLDER,
+                        text = stringRes(R.string.ui__backup__destination_folder),
+                    )
+                },
+                {
+                    RadioListItem(
                         onClick = { backupDestination = Backup.Destination.SHARE_INTENT },
                         selected = backupDestination == Backup.Destination.SHARE_INTENT,
                         text = stringRes(R.string.backup_and_restore__back_up__destination_share_intent),
+                    )
+                },
+            ),
+        )
+        OptionCardGroup(
+            title = stringRes(R.string.ui__backup__folder_title),
+            items = listOf(
+                {
+                    ClickableCardItem(
+                        title = stringRes(R.string.ui__backup__folder_title),
+                        summary = if (chosenFolder.isBlank()) stringRes(R.string.ui__backup__folder_none)
+                        else backupFolderLabel(chosenFolder),
+                        onClick = { folderLauncher.launch(null) },
                     )
                 },
             ),
@@ -347,6 +449,12 @@ fun BackupScreen() = FlorisScreen {
             filesSelector = backupFilesSelector,
             title = stringRes(R.string.backup_and_restore__back_up__files),
         )
+        result?.let { info ->
+            ResultCardDialog(info = info, onDismiss = {
+                result = null
+                if (info.closeScreen) navController.popBackStack()
+            })
+        }
         if (passwordDialog) {
             BackupPasswordDialog(
                 confirm = true,

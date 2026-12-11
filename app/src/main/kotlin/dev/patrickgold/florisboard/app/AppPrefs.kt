@@ -707,6 +707,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "smartbar__ui_show_hide",
             default = true,
         )
+        val uiBackupFolder = string(
+            key = "smartbar__ui_backup_folder",
+            default = "",
+        )
         val uiVaultLockSeconds = int(
             key = "smartbar__ui_vault_lock_seconds",
             default = 20,

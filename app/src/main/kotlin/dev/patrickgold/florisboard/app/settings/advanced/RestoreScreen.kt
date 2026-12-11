@@ -72,8 +72,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.florisboard.lib.android.readToFile
-import org.florisboard.lib.android.showLongToast
-import org.florisboard.lib.android.showLongToastSync
+import org.florisboard.lib.android.stringRes as stringResOf
 import org.florisboard.lib.compose.FlorisButtonBar
 import org.florisboard.lib.compose.FlorisCardDefaults
 import org.florisboard.lib.compose.FlorisOutlinedBox
@@ -118,7 +117,26 @@ fun RestoreScreen() = FlorisScreen {
     var passwordWrong by remember { mutableStateOf(false) }
     var passwordBusy by remember { mutableStateOf(false) }
     var hasWallet by remember { mutableStateOf(false) }
-    var legacyResult by remember { mutableStateOf<UiVault.ImportResult?>(null) }
+    var resultCard by remember { mutableStateOf<ResultInfo?>(null) }
+
+    fun failCard(reason: String?) {
+        resultCard = ResultInfo(
+            success = false,
+            title = context.stringResOf(R.string.ui__result__restore_fail),
+            line1 = context.stringResOf(R.string.ui__result__reason_label) + " " + (reason ?: ""),
+        )
+    }
+
+    fun okCard(wallet: UiVault.ImportResult?, close: Boolean) {
+        resultCard = ResultInfo(
+            success = true,
+            title = context.stringResOf(R.string.ui__result__restore_ok),
+            line1 = wallet?.let {
+                context.stringResOf(R.string.ui__result__wallet_added, "cards" to it.cards, "logins" to it.logins)
+            },
+            closeScreen = close,
+        )
+    }
 
     // Opens the unzipped backup: reads its metadata and decides about warnings and errors
     fun openWorkspace(workspace: CacheManager.BackupAndRestoreWorkspace) {
@@ -174,12 +192,7 @@ fun RestoreScreen() = FlorisScreen {
                     pendingFile = selected
                     pendingWorkspace = workspace
                 }
-            }.onFailure { error ->
-                context.showLongToastSync(
-                    R.string.backup_and_restore__restore__failure,
-                    "error_message" to error.localizedMessage,
-                )
-            }
+            }.onFailure { error -> failCard(error.localizedMessage) }
         },
     )
 
@@ -302,21 +315,10 @@ fun RestoreScreen() = FlorisScreen {
                         restoreScope.launch(Dispatchers.Main) {
                             try {
                                 val walletResult = performRestore()
-                                context.showLongToast(R.string.backup_and_restore__restore__success)
-                                if (walletResult != null) {
-                                    context.showLongToast(
-                                        R.string.ui__backup__done,
-                                        "cards" to walletResult.cards,
-                                        "logins" to walletResult.logins,
-                                    )
-                                }
-                                navController.navigateUp()
+                                okCard(walletResult, close = true)
                             } catch (e: Throwable) {
                                 e.printStackTrace()
-                                context.showLongToast(
-                                    R.string.backup_and_restore__restore__failure,
-                                    "error_message" to e.localizedMessage,
-                                )
+                                failCard(e.localizedMessage)
                             }
                         }
                         Unit
@@ -359,12 +361,7 @@ fun RestoreScreen() = FlorisScreen {
                             .clickable {
                                 runCatching {
                                     restoreDataFromFileSystemLauncher.launch("*/*")
-                                }.onFailure { error ->
-                                    context.showLongToastSync(
-                                        R.string.backup_and_restore__restore__failure,
-                                        "error_message" to error.localizedMessage,
-                                    )
-                                }
+                                }.onFailure { error -> failCard(error.localizedMessage) }
                             }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                     ) {
@@ -476,10 +473,7 @@ fun RestoreScreen() = FlorisScreen {
                                         pendingFile = null
                                         pendingWorkspace = null
                                         runCatching { openWorkspace(waiting) }.onFailure { error ->
-                                            context.showLongToast(
-                                                R.string.backup_and_restore__restore__failure,
-                                                "error_message" to error.localizedMessage,
-                                            )
+                                            failCard(error.localizedMessage)
                                         }
                                     }
                                 } else {
@@ -499,7 +493,8 @@ fun RestoreScreen() = FlorisScreen {
                                                     runCatching { UiVault.mergeBackup(context, backup) }.getOrNull()
                                                 }
                                                 UiVault.lockSettings()
-                                                legacyResult = result
+                                                if (result != null) okCard(result, close = false)
+                                                else failCard(null)
                                             }
                                         }
                                     }
@@ -512,15 +507,11 @@ fun RestoreScreen() = FlorisScreen {
                 },
             )
         }
-        legacyResult?.let { result ->
-            AlertDialog(
-                onDismissRequest = { legacyResult = null },
-                title = { Text(stringRes(R.string.backup_and_restore__restore__title)) },
-                text = { Text(stringRes(R.string.ui__backup__done, "cards" to result.cards, "logins" to result.logins)) },
-                confirmButton = {
-                    TextButton(onClick = { legacyResult = null }) { Text(stringRes(R.string.ui__backup__close)) }
-                },
-            )
+        resultCard?.let { info ->
+            ResultCardDialog(info = info, onDismiss = {
+                resultCard = null
+                if (info.closeScreen) navController.navigateUp()
+            })
         }
     }
 }

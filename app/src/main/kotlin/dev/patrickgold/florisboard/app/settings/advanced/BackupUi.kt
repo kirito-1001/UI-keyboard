@@ -19,7 +19,18 @@ package dev.patrickgold.florisboard.app.settings.advanced
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -170,4 +181,115 @@ internal fun BackupPasswordDialog(
             TextButton(enabled = !busy, onClick = onDismiss) { Text(stringRes(R.string.ui__vault__cancel)) }
         },
     )
+}
+
+/** What a result card shows: [closeScreen] leaves the screen after the card was closed (used after a success). */
+internal class ResultInfo(
+    val success: Boolean,
+    val title: String,
+    val line1: String? = null,
+    val line2: String? = null,
+    val closeScreen: Boolean = false,
+)
+
+/**
+ * The result of a backup or a restore as a soft coloured card with a big ring (check mark for a success, cross for
+ * a failure), partly cut at the bottom-left corner. All strokes have round ends and corners.
+ */
+@Composable
+internal fun ResultCardDialog(info: ResultInfo, onDismiss: () -> Unit) {
+    val background = if (info.success) Color(0xFFDDF8E2) else Color(0xFFFDE3E1)
+    val accent = if (info.success) Color(0xFF35D06A) else Color(0xFFE5504A)
+    val ink = Color(0xFF111111)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 150.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(background),
+            ) {
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val r = 52.dp.toPx()
+                    val w = 14.dp.toPx()
+                    val c = Offset(30.dp.toPx(), size.height - 22.dp.toPx())
+                    drawCircle(accent, r, c, style = Stroke(w))
+                    val round = Stroke(width = w, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val path = Path()
+                    if (info.success) {
+                        path.moveTo(c.x - r * 0.45f, c.y + r * 0.02f)
+                        path.lineTo(c.x - r * 0.12f, c.y + r * 0.36f)
+                        path.lineTo(c.x + r * 0.5f, c.y - r * 0.3f)
+                    } else {
+                        path.moveTo(c.x - r * 0.34f, c.y - r * 0.34f)
+                        path.lineTo(c.x + r * 0.34f, c.y + r * 0.34f)
+                        path.moveTo(c.x + r * 0.34f, c.y - r * 0.34f)
+                        path.lineTo(c.x - r * 0.34f, c.y + r * 0.34f)
+                    }
+                    drawPath(path, accent, style = round)
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .absolutePadding(left = 100.dp, right = 24.dp, top = 22.dp, bottom = 22.dp),
+                ) {
+                    Text(
+                        text = info.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = ink,
+                    )
+                    if (info.line1 != null) {
+                        Text(
+                            text = info.line1,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = ink,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                    if (info.line2 != null) {
+                        Text(
+                            text = info.line2,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = ink,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringRes(R.string.ui__backup__close)) }
+        },
+    )
+}
+
+/** A readable name for a chosen backup folder: "primary:Download/Backups" becomes "primary/Download/Backups". */
+internal fun backupFolderLabel(uriString: String): String {
+    if (uriString.isBlank()) return ""
+    return runCatching {
+        android.provider.DocumentsContract.getTreeDocumentId(android.net.Uri.parse(uriString)).replace(':', '/')
+    }.getOrDefault(uriString)
+}
+
+/** A card row which can be clicked: a title and a smaller line under it. */
+@Composable
+internal fun ClickableCardItem(title: String, summary: String?, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        if (summary != null) {
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
