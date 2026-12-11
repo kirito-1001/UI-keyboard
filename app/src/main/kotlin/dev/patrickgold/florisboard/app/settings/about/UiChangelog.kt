@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "622d6ab",
+        ar = listOf(
+            "تحسين خلفية الإعدادات الرئيسية: توهّج أخضر ناعم يتلاشى بلا حدود حادة، وبطاقات شبه معتمة.",
+        ),
+        en = listOf(
+            "Better main settings background: a soft green glow that fades without hard edges, and almost opaque cards.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "d8160e8",
         ar = listOf(
             "إخفاء قسم «الإضافات والملحقات» من الإعدادات الرئيسية.",
