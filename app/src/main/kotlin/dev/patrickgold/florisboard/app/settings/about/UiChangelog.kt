@@ -53,6 +53,17 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "cdeb205",
+        ar = listOf(
+            "في النسخ الاحتياطي: يمكنك الآن اختيار مجلد في ذاكرة الهاتف أو بطاقة الذاكرة ليُحفظ فيه الملف مباشرة.",
+            "نتيجة النسخ الاحتياطي والاستعادة (نجاح أو فشل) صارت تظهر في بطاقة واضحة بدل الإشعار الصغير.",
+        ),
+        en = listOf(
+            "Backup: you can now choose a folder in the phone storage or on the memory card and the file is saved there directly.",
+            "The result of a backup or restore (success or failure) now appears in a clear card instead of a small notice.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "2dff2bc",
         ar = listOf(
             "تم تحسين ميزة تخصيص المفاتيح: يمكنك الآن دمج أكثر من مفتاح في زر واحد أو نقل عناصر القائمة المنبثقة من مفتاح إلى آخر، مع حقل إسقاط يعمل كطاولة لمساعدتك على نقل العناصر.",

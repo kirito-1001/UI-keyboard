@@ -189,6 +189,8 @@ Back up & Restore section (2026-12-11, commit d544493, untested, not compiled): 
 
 Suggestions switch fix + rename (2026-12-11, commit 2dff2bc, untested, not compiled): word suggestions kept working with the switch off because `NlpManager.suggest` called the word provider regardless (and `isSuggestionOn()` is true when the emoji suggestions pref, default on, is on). Now the word provider only runs while `prefs.suggestion.enabled` is on (so no learning either while it is off; emoji `:` suggestions keep their own pref) and switching it off clears the shown suggestions. Settings > "Other" renamed "Preferences" / "التفضيلات" (`settings__other__title`). Changelog card added at Khaled's wording (the wallet line also says "or a new login" although only the card dialog changed).
 
+Backup folder + result cards (2026-12-11, untested, not compiled): Back up screen has a "choose where to save the file" card (`OpenDocumentTree`, persistable permission, pref `smartbar.uiBackupFolder`) and a destination "save in the chosen folder" (`Backup.Destination.FOLDER`, written with `DocumentsContract.createDocument`); backup and restore results show `ResultCardDialog` (`advanced/BackupUi.kt`, green/red card, ring with round-capped check / cross) instead of toasts, and the screen closes only after "OK". Khaled has not yet confirmed build 8e40927 (suggestions switch fix, "Preferences" rename).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
