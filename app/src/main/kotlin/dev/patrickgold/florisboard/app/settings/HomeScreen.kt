@@ -186,79 +186,79 @@ private fun HomeScreenContent() = FlorisScreen {
             Spacer(modifier = Modifier.height(28.dp))
             run {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-                    HomeSheetItem(sheetBg, 0, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 0, 12) { HomePreference(
                     icon = Icons.Default.Language,
                     title = stringRes(R.string.settings__localization__title),
                     summary = stringRes(R.string.ui__home__summary__localization),
                     onClick = { navController.navigate(Routes.Settings.Localization) },
                     ) }
-                    HomeSheetItem(sheetBg, 1, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 1, 12) { HomePreference(
                     icon = Icons.Outlined.Palette,
                     title = stringRes(R.string.settings__theme__title),
                     summary = stringRes(R.string.ui__home__summary__theme),
                     onClick = { navController.navigate(Routes.Settings.Theme) },
                     ) }
-                    HomeSheetItem(sheetBg, 2, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 2, 12) { HomePreference(
                     icon = Icons.Outlined.Keyboard,
                     title = stringRes(R.string.settings__keyboard__title),
                     summary = stringRes(R.string.ui__home__summary__keyboard),
                     onClick = { navController.navigate(Routes.Settings.Keyboard) },
                     ) }
-                    HomeSheetItem(sheetBg, 3, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 3, 12) { HomePreference(
                     icon = Icons.Default.SmartButton,
                     title = stringRes(R.string.settings__smartbar__title),
                     summary = stringRes(R.string.ui__home__summary__smartbar),
                     onClick = { navController.navigate(Routes.Settings.Smartbar) },
                     ) }
-                    HomeSheetItem(sheetBg, 4, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 4, 12) { HomePreference(
                     icon = Icons.Default.Spellcheck,
                     title = stringRes(R.string.settings__typing__title),
                     summary = stringRes(R.string.ui__home__summary__typing),
                     onClick = { navController.navigate(Routes.Settings.Typing) },
                     ) }
-                    HomeSheetItem(sheetBg, 5, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 5, 12) { HomePreference(
                     icon = dev.patrickgold.florisboard.ime.uikb.UiIcons.Cards,
                     title = stringRes(R.string.ui__vault__title),
                     summary = stringRes(R.string.ui__home__summary__vault),
                     onClick = { navController.navigate(Routes.Settings.Vault) },
                     ) }
-                    HomeSheetItem(sheetBg, 6, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 6, 12) { HomePreference(
                     icon = Icons.Default.Gesture,
                     title = stringRes(R.string.settings__gestures__title),
                     summary = stringRes(R.string.ui__home__summary__gestures),
                     onClick = { navController.navigate(Routes.Settings.Gestures) },
                     ) }
-                    HomeSheetItem(sheetBg, 7, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 7, 12) { HomePreference(
                     icon = Icons.AutoMirrored.Outlined.Assignment,
                     title = stringRes(R.string.settings__clipboard__title),
                     summary = stringRes(R.string.ui__home__summary__clipboard),
                     onClick = { navController.navigate(Routes.Settings.Clipboard) },
                     ) }
-                    HomeSheetItem(sheetBg, 8, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 8, 12) { HomePreference(
                     icon = Icons.Default.SentimentSatisfiedAlt,
                     title = stringRes(R.string.settings__media__title),
                     summary = stringRes(R.string.ui__home__summary__media),
                     onClick = { navController.navigate(Routes.Settings.Media) },
                     ) }
-                    HomeSheetItem(sheetBg, 9, 13) { HomePreference(
-                    icon = Icons.Default.Extension,
-                    title = stringRes(R.string.ext__home__title),
-                    summary = stringRes(R.string.ui__home__summary__ext),
-                    onClick = { navController.navigate(Routes.Ext.Home) },
-                    ) }
-                    HomeSheetItem(sheetBg, 10, 13) { HomePreference(
+                    // Extensions entry hidden (Khaled, 2026-12-12); Routes.Ext.Home stays in the code. Old entry:
+                    // icon = Icons.Default.Extension,
+                    // title = stringRes(R.string.ext__home__title),
+                    // summary = stringRes(R.string.ui__home__summary__ext),
+                    // onClick = { navController.navigate(Routes.Ext.Home) },
+                    // ) }
+                    HomeSheetItem(sheetBg, 9, 12) { HomePreference(
                     icon = Icons.Default.SettingsBackupRestore,
                     title = stringRes(R.string.backup_and_restore__title),
                     summary = stringRes(R.string.ui__home__summary__backup),
                     onClick = { navController.navigate(Routes.Settings.BackupHome) },
                     ) }
-                    HomeSheetItem(sheetBg, 11, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 10, 12) { HomePreference(
                     icon = Icons.Outlined.Build,
                     title = stringRes(R.string.settings__other__title),
                     summary = stringRes(R.string.ui__home__summary__other),
                     onClick = { navController.navigate(Routes.Settings.Other) },
                     ) }
-                    HomeSheetItem(sheetBg, 12, 13) { HomePreference(
+                    HomeSheetItem(sheetBg, 11, 12) { HomePreference(
                     icon = Icons.Outlined.Info,
                     title = stringRes(R.string.about__title),
                     summary = stringRes(R.string.ui__home__summary__about),
