@@ -53,30 +53,12 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
-        version = "622d6ab",
-        ar = listOf(
-            "تحسين خلفية الإعدادات الرئيسية: توهّج أخضر ناعم يتلاشى بلا حدود حادة، وبطاقات شبه معتمة.",
-        ),
-        en = listOf(
-            "Better main settings background: a soft green glow that fades without hard edges, and almost opaque cards.",
-        ),
-    ),
-    UiChangelogEntry(
         version = "d8160e8",
         ar = listOf(
             "إخفاء قسم «الإضافات والملحقات» من الإعدادات الرئيسية.",
         ),
         en = listOf(
             "The Extensions section is hidden from the main settings.",
-        ),
-    ),
-    UiChangelogEntry(
-        version = "e953ef9",
-        ar = listOf(
-            "تصميم زجاجي لشاشة الإعدادات الرئيسية: بطاقات شبه شفافة بحافة رفيعة، وتوهّج ناعم خلفها بلون التطبيق.",
-        ),
-        en = listOf(
-            "Glass look for the main settings screen: translucent cards with a thin edge and a soft glow behind them in the app colour.",
         ),
     ),
     UiChangelogEntry(
