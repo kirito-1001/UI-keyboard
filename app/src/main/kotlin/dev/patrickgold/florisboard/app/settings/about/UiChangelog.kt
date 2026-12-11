@@ -53,6 +53,17 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "c4c9f88",
+        ar = listOf(
+            "عند الضغط على «نسخ احتياطي» تظهر رسالة تتيح لك إضافة كلمة مرور للنسخة أو إنشاءها بدون كلمة مرور، مع تحذير بأن النسخة قد تحتوي على معلومات حساسة للغاية.",
+            "خيار «الملفات المحلية» صار هو المرتبط باختيار مجلد الحفظ، وتختفي بطاقة المسار عند اختيار «عبر ميزة المشاركة».",
+        ),
+        en = listOf(
+            "Pressing Back up now asks whether to protect the backup with a password or to create it without one, with a warning that it may contain highly sensitive information.",
+            "The Local files option is now the one tied to the chosen save folder, and the folder card is hidden when Via share is selected.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "cdeb205",
         ar = listOf(
             "في النسخ الاحتياطي: يمكنك الآن اختيار مجلد في ذاكرة الهاتف أو بطاقة الذاكرة ليُحفظ فيه الملف مباشرة.",

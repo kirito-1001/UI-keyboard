@@ -191,6 +191,8 @@ Suggestions switch fix + rename (2026-12-11, commit 2dff2bc, untested, not compi
 
 Backup folder + result cards (2026-12-11, untested, not compiled): Back up screen has a "choose where to save the file" card (`OpenDocumentTree`, persistable permission, pref `smartbar.uiBackupFolder`) and a destination "save in the chosen folder" (`Backup.Destination.FOLDER`, written with `DocumentsContract.createDocument`); backup and restore results show `ResultCardDialog` (`advanced/BackupUi.kt`, green/red card, ring with round-capped check / cross) instead of toasts, and the screen closes only after "OK". Khaled has not yet confirmed build 8e40927 (suggestions switch fix, "Preferences" rename).
 
+Backup password choice + folder rules (2026-12-12, untested, not compiled): the destination "save in the chosen folder" was removed; "Local files" (`Destination.FILE_SYS`) writes straight into the chosen folder when one is set (else the file picker), the folder card is hidden for "Via share" (renamed from "Third-party app via share menu"). Pressing "Back up" first shows `PasswordChoiceDialog` (with / without password + warning); without password the backup is the plain `.zip` (restore opens it directly, wallet included), with password it is the `.uikb2`; order: choice -> fingerprint (if wallet) -> password dialog -> save.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
