@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "d8160e8",
+        ar = listOf(
+            "إخفاء قسم «الإضافات والملحقات» من الإعدادات الرئيسية.",
+        ),
+        en = listOf(
+            "The Extensions section is hidden from the main settings.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "e953ef9",
         ar = listOf(
             "تصميم زجاجي لشاشة الإعدادات الرئيسية: بطاقات شبه شفافة بحافة رفيعة، وتوهّج ناعم خلفها بلون التطبيق.",

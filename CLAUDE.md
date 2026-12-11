@@ -195,6 +195,8 @@ Backup password choice + folder rules (2026-12-12, untested, not compiled): the 
 
 Glass home (2026-12-12, untested, not compiled): `HomeScreen.kt` - the page Column draws two soft radial glows (`drawBehind`, `MaterialTheme.colorScheme.primary` = the app accent colour, alpha 0.30/0.10/0 light, 0.20/0.07/0 dark) and each `HomeSheetItem` card is translucent (alpha 0.72 light / 0.78 dark) with a thin light border; no real blur (API 31+ only) and no shadow (a shadow under a translucent card shows through). Only the main settings screen.
 
+Extensions entry hidden (2026-12-12, untested): `HomeScreen.kt` no longer shows "Extensions / الإضافات والملحقات" (kept as a comment; `Routes.Ext.*` and importing a file through the activity intent still work); the home list has 12 entries (`HomeSheetItem(..., n, 12)`).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
