@@ -197,6 +197,8 @@ Glass home effect (glow + translucent cards on the settings home, 2026-12-12) wa
 
 Extensions entry hidden (2026-12-12, untested): `HomeScreen.kt` no longer shows "Extensions / الإضافات والملحقات" (kept as a comment; `Routes.Ext.*` and importing a file through the activity intent still work); the home list has 12 entries (`HomeSheetItem(..., n, 12)`).
 
+Khaled tested the latest build (a96c8e4) on 2026-12-12: "all the modifications work well". This covers the backup folder chooser, result cards, the password choice dialog, the suggestions switch fix, the "Preferences" rename, the hidden Extensions entry and the reverted home screen.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
