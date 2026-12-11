@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -150,8 +151,26 @@ private fun HomeScreenContent() = FlorisScreen {
         val lineColor = (if (darkPage) Color(0xFFDDDDDD) else Color(0xFF222222)).copy(alpha = 0.25f)
         val nameAt = welcome.indexOf("UI Keyboard").takeIf { it >= 0 }
         val first = if (nameAt != null) welcome.substring(0, nameAt).trim() else welcome
+        // Soft glow in the accent colour behind the cards (the cards are translucent, so it shines through)
+        val glowColor = MaterialTheme.colorScheme.primary
+        val glowCenter = if (darkPage) 0.20f else 0.30f
+        val glowMiddle = if (darkPage) 0.07f else 0.10f
         Column(
-            modifier = Modifier.fillMaxWidth().background(pageBg),
+            modifier = Modifier.fillMaxWidth().background(pageBg).drawBehind {
+                for (fy in listOf(0.22f, 0.7f)) {
+                    drawRect(
+                        brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                            colors = listOf(
+                                glowColor.copy(alpha = glowCenter),
+                                glowColor.copy(alpha = glowMiddle),
+                                glowColor.copy(alpha = 0f),
+                            ),
+                            center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * fy),
+                            radius = size.width,
+                        ),
+                    )
+                }
+            },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(modifier = Modifier.height(36.dp))
@@ -276,7 +295,12 @@ private fun HomeSheetItem(sheetBg: Color, index: Int, count: Int, content: @andr
         Surface(
             modifier = Modifier.fillMaxWidth().padding(bottom = if (index == count - 1) 0.dp else 3.dp),
             shape = shape,
-            color = sheetBg,
+            // Glass look: translucent card with a thin light edge; the glow behind it shines through
+            color = sheetBg.copy(alpha = if (sheetBg.luminance() < 0.5f) 0.78f else 0.72f),
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                Color.White.copy(alpha = if (sheetBg.luminance() < 0.5f) 0.08f else 0.85f),
+            ),
         ) {
             // The detail line under each title: 30% smaller and 50% fainter than the default
             val base = MaterialTheme.typography
