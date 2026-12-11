@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -151,24 +152,35 @@ private fun HomeScreenContent() = FlorisScreen {
         val lineColor = (if (darkPage) Color(0xFFDDDDDD) else Color(0xFF222222)).copy(alpha = 0.25f)
         val nameAt = welcome.indexOf("UI Keyboard").takeIf { it >= 0 }
         val first = if (nameAt != null) welcome.substring(0, nameAt).trim() else welcome
-        // Soft glow in the accent colour behind the cards (the cards are translucent, so it shines through)
-        val glowColor = MaterialTheme.colorScheme.primary
-        val glowCenter = if (darkPage) 0.20f else 0.30f
-        val glowMiddle = if (darkPage) 0.07f else 0.10f
+        // Soft green glow (fixed colour) behind the cards: an ellipse which fades out completely before the top edge of
+        // the page, so there is no hard line; the cards are almost opaque, so it shows around them and between them
+        val glowColor = Color(0xFF35D06A)
+        val glowCenter = if (darkPage) 0.22f else 0.34f
+        val glowMiddle = if (darkPage) 0.08f else 0.12f
         Column(
             modifier = Modifier.fillMaxWidth().background(pageBg).drawBehind {
-                for (fy in listOf(0.22f, 0.7f)) {
-                    drawRect(
-                        brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                            colors = listOf(
-                                glowColor.copy(alpha = glowCenter),
-                                glowColor.copy(alpha = glowMiddle),
-                                glowColor.copy(alpha = 0f),
+                val rx = size.width * 0.95f
+                val ry = 380.dp.toPx()
+                val cx = size.width / 2f
+                var cy = 560.dp.toPx()
+                while (cy - ry < size.height) {
+                    val center = androidx.compose.ui.geometry.Offset(cx, cy)
+                    withTransform({ scale(1f, ry / rx, center) }) {
+                        drawRect(
+                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                colors = listOf(
+                                    glowColor.copy(alpha = glowCenter),
+                                    glowColor.copy(alpha = glowMiddle),
+                                    glowColor.copy(alpha = 0f),
+                                ),
+                                center = center,
+                                radius = rx,
                             ),
-                            center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * fy),
-                            radius = size.width,
-                        ),
-                    )
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, cy - rx),
+                            size = androidx.compose.ui.geometry.Size(size.width, rx * 2f),
+                        )
+                    }
+                    cy += 900.dp.toPx()
                 }
             },
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -295,11 +307,11 @@ private fun HomeSheetItem(sheetBg: Color, index: Int, count: Int, content: @andr
         Surface(
             modifier = Modifier.fillMaxWidth().padding(bottom = if (index == count - 1) 0.dp else 3.dp),
             shape = shape,
-            // Glass look: translucent card with a thin light edge; the glow behind it shines through
-            color = sheetBg.copy(alpha = if (sheetBg.luminance() < 0.5f) 0.78f else 0.72f),
+            // Almost opaque card with a very light edge: the glow shows around it and between the cards, not inside
+            color = sheetBg.copy(alpha = if (sheetBg.luminance() < 0.5f) 0.90f else 0.92f),
             border = androidx.compose.foundation.BorderStroke(
                 1.dp,
-                Color.White.copy(alpha = if (sheetBg.luminance() < 0.5f) 0.08f else 0.85f),
+                Color.White.copy(alpha = if (sheetBg.luminance() < 0.5f) 0.04f else 0.45f),
             ),
         ) {
             // The detail line under each title: 30% smaller and 50% fainter than the default
