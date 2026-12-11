@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "e953ef9",
+        ar = listOf(
+            "تصميم زجاجي لشاشة الإعدادات الرئيسية: بطاقات شبه شفافة بحافة رفيعة، وتوهّج ناعم خلفها بلون التطبيق.",
+        ),
+        en = listOf(
+            "Glass look for the main settings screen: translucent cards with a thin edge and a soft glow behind them in the app colour.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "c4c9f88",
         ar = listOf(
             "عند الضغط على «نسخ احتياطي» تظهر رسالة تتيح لك إضافة كلمة مرور للنسخة أو إنشاءها بدون كلمة مرور، مع تحذير بأن النسخة قد تحتوي على معلومات حساسة للغاية.",

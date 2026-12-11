@@ -193,6 +193,8 @@ Backup folder + result cards (2026-12-11, untested, not compiled): Back up scree
 
 Backup password choice + folder rules (2026-12-12, untested, not compiled): the destination "save in the chosen folder" was removed; "Local files" (`Destination.FILE_SYS`) writes straight into the chosen folder when one is set (else the file picker), the folder card is hidden for "Via share" (renamed from "Third-party app via share menu"). Pressing "Back up" first shows `PasswordChoiceDialog` (with / without password + warning); without password the backup is the plain `.zip` (restore opens it directly, wallet included), with password it is the `.uikb2`; order: choice -> fingerprint (if wallet) -> password dialog -> save.
 
+Glass home (2026-12-12, untested, not compiled): `HomeScreen.kt` - the page Column draws two soft radial glows (`drawBehind`, `MaterialTheme.colorScheme.primary` = the app accent colour, alpha 0.30/0.10/0 light, 0.20/0.07/0 dark) and each `HomeSheetItem` card is translucent (alpha 0.72 light / 0.78 dark) with a thin light border; no real blur (API 31+ only) and no shadow (a shadow under a translucent card shows through). Only the main settings screen.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
