@@ -628,7 +628,7 @@
     <string name="backup_and_restore__back_up__summary">Generate a backup archive of preferences and customizations</string>
     <string name="backup_and_restore__back_up__destination">Select backup destination</string>
     <string name="backup_and_restore__back_up__destination_file_sys">Local file system</string>
-    <string name="backup_and_restore__back_up__destination_share_intent">Third-party app via share menu</string>
+    <string name="backup_and_restore__back_up__destination_share_intent">Via share</string>
     <string name="backup_and_restore__back_up__files">Select what to back up</string>
     <string name="backup_and_restore__back_up__files_jetpref_datastore">Current settings (preferences)</string>
     <string name="backup_and_restore__back_up__files_ime_keyboard">Keyboard extensions</string>
@@ -1335,6 +1335,10 @@
     <string name="ui__result__reason_label">Reason:</string>
     <string name="ui__result__wallet_added">Wallet: added {cards} cards and {logins} logins</string>
     <string name="ui__result__folder_failed">Could not save in the folder. Choose the path again.</string>
+    <string name="ui__backup__choice_title">Protect the backup with a password?</string>
+    <string name="ui__backup__choice_warning">Using a password is recommended, because the backup may contain highly sensitive information.</string>
+    <string name="ui__backup__choice_with">Add a password</string>
+    <string name="ui__backup__choice_without">No password</string>
     <string name="ui__backup__close">OK</string>
     <string name="ui__backup__mismatch">The passwords do not match</string>
     <string name="ui__backup__too_short">Use at least 6 characters</string>

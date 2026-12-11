@@ -293,3 +293,19 @@ internal fun ClickableCardItem(title: String, summary: String?, onClick: () -> U
         }
     }
 }
+
+/** Asked after "Back up": with or without a password, with a warning about sensitive data. */
+@Composable
+internal fun PasswordChoiceDialog(onPassword: () -> Unit, onNone: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringRes(R.string.ui__backup__choice_title)) },
+        text = { Text(stringRes(R.string.ui__backup__choice_warning)) },
+        confirmButton = {
+            TextButton(onClick = onPassword) { Text(stringRes(R.string.ui__backup__choice_with)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onNone) { Text(stringRes(R.string.ui__backup__choice_without)) }
+        },
+    )
+}

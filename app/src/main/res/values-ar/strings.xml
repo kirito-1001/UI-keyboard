@@ -463,7 +463,7 @@
     <string name="backup_and_restore__back_up__summary">قم بإنشاء أرشيف احتياطي للتفضيلات والتخصيصات</string>
     <string name="backup_and_restore__back_up__destination">اختر مسار النسخ الاحتياطي</string>
     <string name="backup_and_restore__back_up__destination_file_sys">الملفات المحلية</string>
-    <string name="backup_and_restore__back_up__destination_share_intent">تطبيق الجهة الخارجية عبر ميزة المشاركة</string>
+    <string name="backup_and_restore__back_up__destination_share_intent">عبر ميزة المشاركة</string>
     <string name="backup_and_restore__back_up__files">حدد ما يتم نسخه احتياطيا</string>
     <string name="backup_and_restore__back_up__files_jetpref_datastore">الإعدادات الحالية (التفضيلات)</string>
     <string name="backup_and_restore__back_up__files_ime_keyboard">ملحقات لوحة المفاتيح</string>
@@ -1103,6 +1103,10 @@
     <string name="ui__result__reason_label">السبب:</string>
     <string name="ui__result__wallet_added">المحفظة: أُضيفت {cards} بطاقة و{logins} بيانات دخول</string>
     <string name="ui__result__folder_failed">تعذّر الحفظ في المجلد. اختر المسار من جديد.</string>
+    <string name="ui__backup__choice_title">حماية النسخة بكلمة مرور؟</string>
+    <string name="ui__backup__choice_warning">يفضّل استخدام كلمة مرور، لأن النسخة قد تحتوي على معلومات حساسة للغاية.</string>
+    <string name="ui__backup__choice_with">إضافة كلمة مرور</string>
+    <string name="ui__backup__choice_without">بدون كلمة مرور</string>
     <string name="ui__backup__close">حسنًا</string>
     <string name="ui__backup__mismatch">كلمتا السر غير متطابقتين</string>
     <string name="ui__backup__too_short">استخدم 6 أحرف على الأقل</string>
