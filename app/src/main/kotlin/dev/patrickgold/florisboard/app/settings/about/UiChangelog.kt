@@ -53,6 +53,21 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "2dff2bc",
+        ar = listOf(
+            "تم تحسين ميزة تخصيص المفاتيح: يمكنك الآن دمج أكثر من مفتاح في زر واحد أو نقل عناصر القائمة المنبثقة من مفتاح إلى آخر، مع حقل إسقاط يعمل كطاولة لمساعدتك على نقل العناصر.",
+            "تم تحسين طريقة الإدخال في المحفظة عند إدخال بطاقة جديدة أو حساب جديد.",
+            "إصلاح: لم تعد الاقتراحات تعمل بعد إيقاف زر الاقتراحات.",
+            "قسم «أخرى» في الإعدادات صار اسمه «التفضيلات».",
+        ),
+        en = listOf(
+            "Key customization improved: you can now merge more than one key into a single key or move long-press items from one key to another, with a drop area that works as a table to help you move items.",
+            "Improved how data is entered in the wallet when adding a new card or a new login.",
+            "Fix: word suggestions no longer keep working after the suggestions button is turned off.",
+            "The \"Other\" section in Settings is now called \"Preferences\".",
+        ),
+    ),
+    UiChangelogEntry(
         version = "d544493",
         ar = listOf(
             "قسم جديد في القائمة الرئيسية: النسخ الاحتياطي والاستعادة (نُقل من إعدادات «أخرى»).",
