@@ -37,7 +37,7 @@ fun BackupHomeScreen() = FlorisScreen {
     val navController = LocalNavController.current
 
     content {
-        PreferenceGroup {
+        PreferenceGroup(title = stringRes(R.string.ui__backup__title)) {
             Preference(
                 onClick = { navController.navigate(Routes.Settings.Backup) },
                 icon = Icons.Default.Archive,
