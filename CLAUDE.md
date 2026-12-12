@@ -201,6 +201,8 @@ Khaled tested the latest build (a96c8e4) on 2026-12-12: "all the modifications w
 
 Khaled finished (2026-12-12) importing his wallet backup into `com.k.uikeyboard` and deleting the old branches `new-app-id` and `typo-suggestions` in GitHub.
 
+Glass theme (2026-12-12, untested, not compiled): `UiThemeDef` got optional `gradient`, `text`, `hidden`; a new last entry in `UiThemes` (gradient blue-violet to pink, translucent white keys, violet letters, violet Enter key) is shown FIRST via `UiThemeDisplayOrder`; the red theme (index 4) is only `hidden = true` so saved theme numbers do not shift. The gradient is painted by `UiThemeBackgroundImage` (`uiThemeBrush`) and by the theme card. Gradient letters (as in his picture) were not built: letters have one solid color (Snygg gives one color per text). Dark variant not built.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
