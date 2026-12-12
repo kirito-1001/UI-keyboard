@@ -66,7 +66,9 @@ import dev.patrickgold.florisboard.ime.uikb.rememberUiThemeImage
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.uikb.UiThemeDef
+import dev.patrickgold.florisboard.ime.uikb.UiThemeDisplayOrder
 import dev.patrickgold.florisboard.ime.uikb.UiThemes
+import dev.patrickgold.florisboard.ime.uikb.uiThemeBrush
 import dev.patrickgold.florisboard.ime.uikb.uiThemeTextColor
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import kotlinx.coroutines.Dispatchers
@@ -214,12 +216,11 @@ fun UiThemesSettings() {
         }
 
         SectionLabel(stringRes(R.string.ui__themes__ready))
-        UiThemes.chunked(3).forEachIndexed { rowIndex, row ->
+        UiThemeDisplayOrder.chunked(3).forEach { row ->
             CardsRow {
-                row.forEachIndexed { col, def ->
-                    val themeIndex = rowIndex * 3 + col
+                row.forEach { themeIndex ->
                     ThemePreviewCard(
-                        def = def,
+                        def = UiThemes[themeIndex],
                         selected = index == themeIndex,
                         onClick = {
                             deleteThemeImages(context)
@@ -304,7 +305,9 @@ private fun RowScope.ThemeCard(
 @Composable
 private fun RowScope.ThemePreviewCard(def: UiThemeDef, selected: Boolean, onClick: () -> Unit) {
     ThemeCard(
-        modifier = Modifier.background(def.background).clickable(onClick = onClick),
+        modifier = (
+            if (def.gradient != null) Modifier.background(uiThemeBrush(def.gradient)) else Modifier.background(def.background)
+        ).clickable(onClick = onClick),
         selected = selected,
         checkColor = uiThemeTextColor(def.background),
     ) {

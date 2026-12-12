@@ -40,6 +40,7 @@ import dev.patrickgold.jetpref.datastore.model.observeAsState
 import org.florisboard.lib.snygg.SnyggQueryAttributes
 import org.florisboard.lib.snygg.SnyggSelector
 import org.florisboard.lib.snygg.SnyggSinglePropertySet
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
@@ -55,8 +56,20 @@ import org.florisboard.lib.snygg.ui.SnyggStyleTransform
 import org.florisboard.lib.snygg.ui.withColors
 import java.io.File
 
-/** A ready-made color theme: keyboard background, key color and accent (Enter key). */
-data class UiThemeDef(val background: Color, val key: Color, val accent: Color)
+/**
+ * A ready-made color theme: keyboard background, key color and accent (Enter key).
+ * [gradient] (optional) is drawn behind the keys instead of the plain [background] (which then is the fallback color),
+ * [text] (optional) is the letter color, and a [hidden] theme is not listed in the settings (it keeps its place in the
+ * list so that saved theme numbers stay valid).
+ */
+data class UiThemeDef(
+    val background: Color,
+    val key: Color,
+    val accent: Color,
+    val gradient: List<Color>? = null,
+    val text: Color? = null,
+    val hidden: Boolean = false,
+)
 
 /** The ready-made themes, in the order they are shown in the settings. */
 val UiThemes = listOf(
@@ -64,7 +77,7 @@ val UiThemes = listOf(
     UiThemeDef(Color(0xFF273238), Color(0xFF3B464C), Color(0xFF7FCAC3)),
     UiThemeDef(Color(0xFFF8F9FB), Color(0xFFE1E3E2), Color(0xFF1A73E9)),
     UiThemeDef(Color(0xFF363B3F), Color(0xFF56595E), Color(0xFF5F97F6)),
-    UiThemeDef(Color(0xFFC62827), Color(0xFFDE8887), Color(0xFFF44236)),
+    UiThemeDef(Color(0xFFC62827), Color(0xFFDE8887), Color(0xFFF44236), hidden = true),
     UiThemeDef(Color(0xFF43A047), Color(0xFF96CA99), Color(0xFF2D7E32)),
     UiThemeDef(Color(0xFF00695B), Color(0xFF73ACA5), Color(0xFF4CB6AC)),
     UiThemeDef(Color(0xFF1564C0), Color(0xFF7FABDC), Color(0xFF2097F3)),
@@ -78,7 +91,25 @@ val UiThemes = listOf(
     UiThemeDef(Color(0xFF000000), Color(0xFF727272), Color(0xFF80CBC4)),
     UiThemeDef(Color(0xFF161616), Color(0xFF7E7E7E), Color(0xFF003D5C)),
     UiThemeDef(Color(0xFF161616), Color(0xFF7E7E7E), Color(0xFF282828)),
+    // Glass: soft blue-violet to pink gradient, translucent white keys, violet letters (shown first in the settings).
+    UiThemeDef(
+        background = Color(0xFFE3D4FB),
+        key = Color.White.copy(alpha = 0.55f),
+        accent = Color(0xFF8F7CF5),
+        gradient = listOf(Color(0xFFCFD8FF), Color(0xFFE3D4FB), Color(0xFFF9D3E6)),
+        text = Color(0xFF6F63E8),
+    ),
 )
+
+/** Numbers (positions in [UiThemes]) of the themes in the order the settings show them: the glass theme first. */
+val UiThemeDisplayOrder: List<Int> = run {
+    val shown = UiThemes.indices.filter { !UiThemes[it].hidden }
+    val glass = UiThemes.indices.last { UiThemes[it].gradient != null }
+    listOf(glass) + shown.filter { it != glass }
+}
+
+/** The brush that paints a gradient theme (top-left to bottom-right). */
+fun uiThemeBrush(colors: List<Color>): Brush = Brush.linearGradient(colors)
 
 /** Dark text on light colors and light text on dark colors. */
 fun uiThemeTextColor(background: Color): Color {
@@ -89,15 +120,18 @@ fun uiThemeTextColor(background: Color): Color {
 private val ImageThemeKey = Color.Black.copy(alpha = 0.36f)
 private val ImageThemePopup = Color.Black.copy(alpha = 0.50f)
 private val ImageThemeAccent = Color(0xFF4CB6AC)
+private val GlassPopup = Color(0xFFF6F1FF)
 
 private class UiThemeTransform(
     private val background: Color,
     private val key: Color,
     private val accent: Color,
     private val isImage: Boolean,
+    private val text: Color? = null,
+    private val glass: Boolean = false,
 ) : SnyggStyleTransform {
-    private val textBg = uiThemeTextColor(if (isImage) Color.Black else background)
-    private val textKey = if (isImage) Color.White else uiThemeTextColor(key)
+    private val textBg = text ?: uiThemeTextColor(if (isImage) Color.Black else background)
+    private val textKey = text ?: if (isImage) Color.White else uiThemeTextColor(key)
     private val textAccent = uiThemeTextColor(accent)
 
     override fun transform(
@@ -118,7 +152,7 @@ private class UiThemeTransform(
                 style.withColors(foreground = textBg)
             elementName == FlorisImeUi.KeyPopupBox.elementName ->
                 style.withColors(
-                    background = if (isImage) ImageThemePopup else lerp(key, textKey, 0.10f),
+                    background = if (isImage) ImageThemePopup else if (glass) GlassPopup else lerp(key, textKey, 0.10f),
                     foreground = textKey,
                 )
             elementName == FlorisImeUi.KeyPopupElement.elementName ->
@@ -161,7 +195,9 @@ fun ProvideUiTheme(content: @Composable () -> Unit) {
     val transform = remember(index, imagePath) {
         val def = UiThemes.getOrNull(index)
         when {
-            def != null -> UiThemeTransform(def.background, def.key, def.accent, isImage = false)
+            def != null -> UiThemeTransform(
+                def.background, def.key, def.accent, isImage = false, text = def.text, glass = def.gradient != null,
+            )
             imagePath.isNotBlank() && File(imagePath).exists() ->
                 UiThemeTransform(Color.Black, ImageThemeKey, ImageThemeAccent, isImage = true)
             else -> null
@@ -184,7 +220,13 @@ fun UiThemeBackgroundImage(modifier: Modifier = Modifier) {
     val prefs by FlorisPreferenceStore
     val index by prefs.theme.uiThemeIndex.observeAsState()
     val imagePath by prefs.theme.uiThemeImagePath.observeAsState()
-    if (index >= 0 || imagePath.isBlank()) return
+    if (index >= 0) {
+        // A gradient theme paints its gradient here, over the plain window color.
+        val colors = UiThemes.getOrNull(index)?.gradient
+        if (colors != null) Box(modifier = modifier.background(uiThemeBrush(colors)))
+        return
+    }
+    if (imagePath.isBlank()) return
     val bitmap = rememberUiThemeImage(imagePath)
     val backdrop = LocalSnyggBackdrop.current
     bitmap?.let {
