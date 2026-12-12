@@ -199,9 +199,10 @@ Extensions entry hidden (2026-12-12, untested): `HomeScreen.kt` no longer shows 
 
 Khaled tested the latest build (a96c8e4) on 2026-12-12: "all the modifications work well". This covers the backup folder chooser, result cards, the password choice dialog, the suggestions switch fix, the "Preferences" rename, the hidden Extensions entry and the reverted home screen.
 
+Khaled finished (2026-12-12) importing his wallet backup into `com.k.uikeyboard` and deleting the old branches `new-app-id` and `typo-suggestions` in GitHub.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
-- The old branch `typo-suggestions` is merged and can be deleted by Khaled in GitHub (Claude cannot delete it).
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
 - Cloud AI features for the keyboard were discussed and not chosen (he chose on-device suggestions).
 - Saved e-mail address suggestions in e-mail fields (with optional auto-save) were planned and then dropped by Khaled (2026-11-28, "not practical"). Nothing was built. Do not propose again unless he asks.
