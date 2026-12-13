@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "345f03b",
+        ar = listOf(
+            "محرر الصور: بعد اختيار صورة للثيمات المخصصة أو كخلفية يمكنك تحريكها وتكبيرها لقص الجزء الذي تريده، وتدويرها وقلبها، وتغيير السطوع والتباين والتشبّع.",
+        ),
+        en = listOf(
+            "Picture editor: after choosing a picture for custom themes or as a background you can move and zoom it to crop the part you want, rotate and mirror it, and change brightness, contrast and saturation.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "f0d19a1",
         ar = listOf(
             "بطاقة «ثيمات مخصصة» في المظهر صارت أكبر بصورة خلفية وحافة بيضاء وظل ناعم وأيقونة فرشاة كبيرة، وأُعيدت تسمية «الثيمات» إلى «الثيمات الجاهزة» و«ثيمات جاهزة:» إلى «قوالب جاهزة:».",
