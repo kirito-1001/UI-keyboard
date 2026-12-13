@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "f0d19a1",
+        ar = listOf(
+            "بطاقة «ثيمات مخصصة» في المظهر صارت أكبر بصورة خلفية وحافة بيضاء وظل ناعم وأيقونة فرشاة كبيرة، وأُعيدت تسمية «الثيمات» إلى «الثيمات الجاهزة» و«ثيمات جاهزة:» إلى «قوالب جاهزة:».",
+        ),
+        en = listOf(
+            "The «Custom themes» card in Appearance is bigger, with a picture background, a white rim, a soft shadow and a large brush icon; «Themes» is now «Ready themes» and «Ready-made themes:» is «Ready templates:».",
+        ),
+    ),
+    UiChangelogEntry(
         version = "ab4be81",
         ar = listOf(
             "ثيمات مخصصة (قسم جديد في المظهر): اختر صورة لخلفية لوحة المفاتيح ولأزرار الحروف والأرقام ولأزرار تبديل الأرقام والرموز والإدخال والمسح وتغيير اللغة والمسافة والشفت، واختر لون الحروف أبيض أو أسود.",
