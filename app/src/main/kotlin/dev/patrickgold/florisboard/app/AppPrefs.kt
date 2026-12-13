@@ -876,6 +876,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "theme__ui_theme_image_path",
             default = "",
         )
+        /** Id of the active custom theme (Settings > Appearance > Custom themes), empty when none is active. */
+        val uiCustomThemeId = string(
+            key = "theme__ui_custom_theme_id",
+            default = "",
+        )
         val sunriseTime = localTime(
             key = "theme__sunrise_time",
             default = LocalTime(6, 0),

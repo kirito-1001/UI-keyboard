@@ -75,6 +75,8 @@ import dev.patrickgold.florisboard.app.settings.media.MediaScreen
 import dev.patrickgold.florisboard.app.settings.smartbar.SmartbarScreen
 import dev.patrickgold.florisboard.app.settings.smartbar.ToolbarButtonsScreen
 import dev.patrickgold.florisboard.app.settings.theme.ThemeManagerScreen
+import dev.patrickgold.florisboard.app.settings.theme.UiCustomThemeEditorScreen
+import dev.patrickgold.florisboard.app.settings.theme.UiCustomThemesScreen
 import dev.patrickgold.florisboard.app.settings.theme.ThemeManagerScreenAction
 import dev.patrickgold.florisboard.app.settings.theme.ThemeScreen
 import dev.patrickgold.florisboard.app.settings.typing.TypingScreen
@@ -138,6 +140,14 @@ object Routes {
         @Serializable
         @Deeplink("settings/theme/manage")
         data class ThemeManager(val action: ThemeManagerScreenAction)
+
+        @Serializable
+        @Deeplink("settings/theme/custom")
+        object CustomThemes
+
+        @Serializable
+        @Deeplink("settings/theme/custom/edit")
+        data class CustomThemeEditor(val id: String)
 
         @Serializable
         @Deeplink("settings/keyboard")
@@ -312,6 +322,12 @@ object Routes {
             composableWithDeepLink(Settings.ThemeManager::class) { navBackStack ->
                 val payload = navBackStack.toRoute<Settings.ThemeManager>()
                 ThemeManagerScreen(payload.action)
+            }
+
+            composableWithDeepLink(Settings.CustomThemes::class) { UiCustomThemesScreen() }
+            composableWithDeepLink(Settings.CustomThemeEditor::class) { navBackStack ->
+                val payload = navBackStack.toRoute<Settings.CustomThemeEditor>()
+                UiCustomThemeEditorScreen(payload.id)
             }
 
             composableWithDeepLink(Settings.Keyboard::class) { KeyboardScreen() }

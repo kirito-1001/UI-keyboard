@@ -342,7 +342,8 @@ private fun TextKeyButton(
     val suggestionsOn by customizationPrefs.suggestion.enabled.observeAsState()
     val uiThemeIndex by customizationPrefs.theme.uiThemeIndex.observeAsState()
     val uiThemeImage by customizationPrefs.theme.uiThemeImagePath.observeAsState()
-    val noUiTheme = uiThemeIndex < 0 && uiThemeImage.isBlank()
+    val uiCustomThemeId by customizationPrefs.theme.uiCustomThemeId.observeAsState()
+    val noUiTheme = uiThemeIndex < 0 && uiThemeImage.isBlank() && uiCustomThemeId.isBlank()
     val colorOverride = remember(keyCustomizations, key.computedData.code, evaluator.keyboard.mode, suggestionsOn, noUiTheme) {
         if (key.computedData.code == KeyCode.SUGGESTIONS_TOGGLE && suggestionsOn) {
             return@remember SnyggColorOverride(
@@ -384,6 +385,14 @@ private fun TextKeyButton(
             .requiredSize(size)
             .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() },
     ) {
+        // Picture of the key from the active custom theme (nothing is drawn without one)
+        dev.patrickgold.florisboard.ime.uikb.UiCustomKeyPicture(
+            code = key.computedData.code,
+            shape = keyShape,
+            pressed = key.isPressed,
+            dim = key.computedData.code == KeyCode.SHIFT &&
+                evaluator.state.inputShiftState == dev.patrickgold.florisboard.ime.input.InputShiftState.CAPS_LOCK,
+        )
         val isTelPadKey = key.computedData.type == KeyType.NUMERIC && evaluator.keyboard.mode == KeyboardMode.PHONE
         key.label?.let { label ->
             var customLabel = label

@@ -17,6 +17,8 @@
 package dev.patrickgold.florisboard.ime.uikb
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -192,9 +194,36 @@ fun ProvideUiTheme(content: @Composable () -> Unit) {
     val prefs by FlorisPreferenceStore
     val index by prefs.theme.uiThemeIndex.observeAsState()
     val imagePath by prefs.theme.uiThemeImagePath.observeAsState()
-    val transform = remember(index, imagePath) {
+    val customId by prefs.theme.uiCustomThemeId.observeAsState()
+    val context = LocalContext.current
+    LaunchedEffect(context) { withContext(Dispatchers.IO) { UiCustomThemes.ensureLoaded(context) } }
+    val customTheme = if (customId.isNotBlank() && index < 0) {
+        UiCustomThemes.themes.value.find { it.id == customId }
+    } else {
+        null
+    }
+    // The pictures of the custom theme are decoded once here and shared by all keys
+    val customLoaded by produceState<UiCustomLoaded?>(initialValue = null, customTheme) {
+        value = customTheme?.let { theme ->
+            withContext(Dispatchers.IO) {
+                val images = mutableMapOf<UiCustomSlot, ImageBitmap>()
+                theme.images.forEach { (slot, path) ->
+                    runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()?.let { images[slot] = it }
+                }
+                UiCustomLoaded(theme, images)
+            }
+        }
+    }
+    val transform = remember(index, imagePath, customTheme) {
         val def = UiThemes.getOrNull(index)
         when {
+            customTheme != null -> UiThemeTransform(
+                uiCustomBackground(customTheme.lightText),
+                uiCustomKeyColor(customTheme.lightText),
+                Color(0xFF4CB6AC),
+                isImage = false,
+                text = if (customTheme.lightText) Color.White else Color(0xFF141418),
+            )
             def != null -> UiThemeTransform(
                 def.background, def.key, def.accent, isImage = false, text = def.text, glass = def.gradient != null,
             )
@@ -210,6 +239,7 @@ fun ProvideUiTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalSnyggStyleTransform provides transform,
         LocalSnyggBackdrop provides backdrop,
+        LocalUiCustomTheme provides (if (customTheme != null) customLoaded else null),
         content = content,
     )
 }
@@ -220,6 +250,14 @@ fun UiThemeBackgroundImage(modifier: Modifier = Modifier) {
     val prefs by FlorisPreferenceStore
     val index by prefs.theme.uiThemeIndex.observeAsState()
     val imagePath by prefs.theme.uiThemeImagePath.observeAsState()
+    val custom = LocalUiCustomTheme.current
+    if (custom != null) {
+        // A custom theme: its keyboard background picture (the keys draw their own pictures)
+        custom.images[UiCustomSlot.BACKGROUND]?.let {
+            Image(modifier = modifier, bitmap = it, contentDescription = null, contentScale = ContentScale.Crop)
+        }
+        return
+    }
     if (index >= 0) {
         // A gradient theme paints its gradient here, over the plain window color.
         val colors = UiThemes.getOrNull(index)?.gradient

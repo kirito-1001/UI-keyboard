@@ -1,0 +1,536 @@
+/*
+ * Copyright (C) 2025 The FlorisBoard Contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package dev.patrickgold.florisboard.app.settings.theme
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import dev.patrickgold.florisboard.R
+import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.app.LocalNavController
+import dev.patrickgold.florisboard.app.Routes
+import dev.patrickgold.florisboard.ime.uikb.UiCustomSlot
+import dev.patrickgold.florisboard.ime.uikb.UiCustomTheme
+import dev.patrickgold.florisboard.ime.uikb.UiCustomThemes
+import dev.patrickgold.florisboard.ime.uikb.rememberUiThemeImage
+import dev.patrickgold.florisboard.ime.uikb.uiCustomBackground
+import dev.patrickgold.florisboard.ime.uikb.uiCustomKeyColor
+import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.jetpref.datastore.model.observeAsState
+import dev.patrickgold.jetpref.datastore.ui.LocalPrefCardColor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.florisboard.lib.compose.FlorisIconButton
+import org.florisboard.lib.compose.autoMirrorForRtl
+import org.florisboard.lib.compose.stringRes
+
+private val SaveGreen = Color(0xFF43D17A)
+
+/** Settings > Appearance > Custom themes: the saved custom themes as cards, and the "New" button. */
+@Composable
+fun UiCustomThemesScreen() = FlorisScreen {
+    title = stringRes(R.string.ui__custom__title)
+    previewFieldVisible = false
+
+    val context = LocalContext.current
+    val navController = LocalNavController.current
+    val store by FlorisPreferenceStore
+    val scope = rememberCoroutineScope()
+    val themes by UiCustomThemes.themes
+    val activeId by store.theme.uiCustomThemeId.observeAsState()
+    var deleting by remember { mutableStateOf<UiCustomTheme?>(null) }
+
+    LaunchedEffect(context) { withContext(Dispatchers.IO) { UiCustomThemes.ensureLoaded(context) } }
+
+    actions {
+        Row(
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .clip(RoundedCornerShape(50))
+                .background(SaveGreen)
+                .clickable { navController.navigate(Routes.Settings.CustomThemeEditor("")) }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                modifier = Modifier.size(18.dp),
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                tint = Color.White,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(text = stringRes(R.string.ui__custom__new), color = Color.White)
+        }
+    }
+
+    content {
+        if (themes.isEmpty()) {
+            Text(
+                modifier = Modifier.padding(24.dp),
+                text = stringRes(R.string.ui__custom__empty),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                themes.chunked(3).forEach { row ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { theme ->
+                            CustomThemeCard(
+                                theme = theme,
+                                selected = theme.id == activeId,
+                                onApply = {
+                                    scope.launch {
+                                        // Only one of the three kinds of themes is active at a time
+                                        deleteThemeImages(context)
+                                        store.theme.uiThemeIndex.set(-1)
+                                        store.theme.uiThemeImagePath.set("")
+                                        store.theme.uiCustomThemeId.set(theme.id)
+                                    }
+                                },
+                                onEdit = { navController.navigate(Routes.Settings.CustomThemeEditor(theme.id)) },
+                                onDelete = { deleting = theme },
+                            )
+                        }
+                        repeat(3 - row.size) { Box(modifier = Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+
+        deleting?.let { theme ->
+            AlertDialog(
+                onDismissRequest = { deleting = null },
+                title = { Text(stringRes(R.string.ui__custom__delete_title)) },
+                text = { Text(stringRes(R.string.ui__custom__delete_text)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        deleting = null
+                        scope.launch {
+                            withContext(Dispatchers.IO) { UiCustomThemes.delete(context, theme.id) }
+                            if (activeId == theme.id) store.theme.uiCustomThemeId.set("")
+                        }
+                    }) { Text(stringRes(R.string.ui__custom__delete_ok)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deleting = null }) { Text(stringRes(R.string.action__cancel)) }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.CustomThemeCard(
+    theme: UiCustomTheme,
+    selected: Boolean,
+    onApply: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val background = rememberUiThemeImage(theme.images[UiCustomSlot.BACKGROUND].orEmpty())
+    val letters = rememberUiThemeImage(theme.images[UiCustomSlot.LETTERS].orEmpty())
+    val space = rememberUiThemeImage(theme.images[UiCustomSlot.SPACE].orEmpty())
+    val enter = rememberUiThemeImage(theme.images[UiCustomSlot.ENTER].orEmpty())
+    val keyColor = uiCustomKeyColor(theme.lightText)
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .padding(4.dp)
+            .aspectRatio(1.1f)
+            .clip(RoundedCornerShape(12.dp))
+            .background(uiCustomBackground(theme.lightText))
+            .clickable(onClick = onApply),
+    ) {
+        background?.let {
+            Image(
+                modifier = Modifier.fillMaxSize(),
+                bitmap = it,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+            )
+        }
+        // A tiny keyboard row: letter key, space key, enter key
+        Row(
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            MiniKey(letters, keyColor, Modifier.weight(1f))
+            MiniKey(space, keyColor, Modifier.weight(2f))
+            MiniKey(enter, keyColor, Modifier.weight(1f))
+        }
+        if (selected) {
+            Box(
+                modifier = Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    modifier = Modifier.size(44.dp),
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = Color.White,
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            CardIconButton(Icons.Default.Edit, stringRes(R.string.ui__custom__edit), onEdit)
+            CardIconButton(Icons.Default.Delete, stringRes(R.string.ui__custom__delete), onDelete)
+        }
+    }
+}
+
+@Composable
+private fun MiniKey(image: ImageBitmap?, color: Color, modifier: Modifier) {
+    Box(modifier = modifier.height(16.dp).clip(RoundedCornerShape(5.dp)).background(color)) {
+        image?.let {
+            Image(
+                modifier = Modifier.fillMaxSize(),
+                bitmap = it,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CardIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            modifier = Modifier.size(16.dp),
+            imageVector = icon,
+            contentDescription = description,
+            tint = Color.White,
+        )
+    }
+}
+
+private val CustomSlots = listOf(
+    UiCustomSlot.BACKGROUND to R.string.ui__custom__slot_background,
+    UiCustomSlot.LETTERS to R.string.ui__custom__slot_letters,
+    UiCustomSlot.SYMBOLS to R.string.ui__custom__slot_symbols,
+    UiCustomSlot.ENTER to R.string.ui__custom__slot_enter,
+    UiCustomSlot.DELETE to R.string.ui__custom__slot_delete,
+    UiCustomSlot.LANGUAGE to R.string.ui__custom__slot_language,
+    UiCustomSlot.SPACE to R.string.ui__custom__slot_space,
+    UiCustomSlot.SHIFT to R.string.ui__custom__slot_shift,
+)
+
+/** Create or edit one custom theme ([id] empty = a new one). Nothing is written before the Save button is pressed. */
+@Composable
+fun UiCustomThemeEditorScreen(id: String) = FlorisScreen {
+    title = stringRes(R.string.ui__custom__editor_title)
+    previewFieldVisible = false
+
+    val context = LocalContext.current
+    val navController = LocalNavController.current
+    val scope = rememberCoroutineScope()
+    val themeId = remember(id) { if (id.isBlank()) UiCustomThemes.newId() else id }
+    var base by remember(id) { mutableStateOf(UiCustomThemes.find(id) ?: UiCustomTheme(themeId)) }
+    var images by remember(id) { mutableStateOf(base.images) }
+    var lightText by remember(id) { mutableStateOf(base.lightText) }
+    var pending by remember { mutableStateOf<UiCustomSlot?>(null) }
+    var showLeaveDialog by remember { mutableStateOf(false) }
+    val invalidMessage = stringRes(R.string.ui__themes__invalid)
+    val hasChanges = images != base.images || lightText != base.lightText
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val slot = pending
+        if (uri != null && slot != null) {
+            scope.launch {
+                val path = withContext(Dispatchers.IO) { UiCustomThemes.importImage(context, uri, themeId, slot) }
+                if (path == null) {
+                    Toast.makeText(context, invalidMessage, Toast.LENGTH_SHORT).show()
+                } else {
+                    images = images + (slot to path)
+                }
+            }
+        }
+    }
+
+    fun commit(then: () -> Unit) {
+        val theme = UiCustomTheme(themeId, images, lightText)
+        scope.launch {
+            withContext(Dispatchers.IO) { UiCustomThemes.save(context, theme) }
+            base = theme
+            then()
+        }
+    }
+
+    fun goBack() {
+        if (hasChanges) showLeaveDialog = true else navController.popBackStack()
+    }
+
+    navigationIcon {
+        FlorisIconButton(
+            onClick = { goBack() },
+            modifier = Modifier.autoMirrorForRtl(),
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+        )
+    }
+
+    actions {
+        val saveColor = if (hasChanges) SaveGreen else MaterialTheme.colorScheme.surfaceVariant
+        val saveTextColor = if (hasChanges) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .clip(RoundedCornerShape(50))
+                .background(saveColor)
+                .clickable(enabled = hasChanges) { commit { navController.popBackStack() } }
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = stringRes(R.string.ui__keys__save), color = saveTextColor)
+        }
+    }
+
+    BackHandler(enabled = hasChanges) { showLeaveDialog = true }
+
+    content {
+        val cardColor = LocalPrefCardColor.current ?: MaterialTheme.colorScheme.surface
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            // Letter color
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(23.dp))
+                    .background(cardColor)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = stringRes(R.string.ui__custom__text_color),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                ColorChip(Color.White, selected = lightText, description = stringRes(R.string.ui__custom__white)) {
+                    lightText = true
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                ColorChip(Color.Black, selected = !lightText, description = stringRes(R.string.ui__custom__black)) {
+                    lightText = false
+                }
+            }
+            Spacer(modifier = Modifier.height(13.dp))
+
+            CustomSlots.forEachIndexed { i, (slot, titleRes) ->
+                val shape = when (i) {
+                    0 -> RoundedCornerShape(23.dp, 23.dp, 7.dp, 7.dp)
+                    CustomSlots.lastIndex -> RoundedCornerShape(7.dp, 7.dp, 23.dp, 23.dp)
+                    else -> RoundedCornerShape(7.dp)
+                }
+                SlotRow(
+                    title = stringRes(titleRes),
+                    path = images[slot],
+                    shape = shape,
+                    cardColor = cardColor,
+                    onPick = {
+                        pending = slot
+                        launcher.launch(arrayOf("image/*"))
+                    },
+                    onRemove = { images = images - slot },
+                )
+            }
+        }
+
+        if (showLeaveDialog) {
+            AlertDialog(
+                onDismissRequest = { showLeaveDialog = false },
+                title = { Text(stringRes(R.string.ui__keys__leave_title)) },
+                text = { Text(stringRes(R.string.ui__custom__leave_text)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showLeaveDialog = false
+                        commit { navController.popBackStack() }
+                    }) { Text(stringRes(R.string.ui__keys__save)) }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = {
+                            showLeaveDialog = false
+                            navController.popBackStack()
+                        }) { Text(stringRes(R.string.ui__keys__discard)) }
+                        TextButton(onClick = { showLeaveDialog = false }) { Text(stringRes(R.string.action__cancel)) }
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColorChip(color: Color, selected: Boolean, description: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(color)
+            .border(
+                width = if (selected) 3.dp else 1.dp,
+                color = if (selected) SaveGreen else MaterialTheme.colorScheme.outline,
+                shape = CircleShape,
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Icon(
+                modifier = Modifier.size(18.dp),
+                imageVector = Icons.Default.Check,
+                contentDescription = description,
+                tint = if (color == Color.White) Color.Black else Color.White,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SlotRow(
+    title: String,
+    path: String?,
+    shape: RoundedCornerShape,
+    cardColor: Color,
+    onPick: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val bitmap = rememberUiThemeImage(path.orEmpty())
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(cardColor)
+            .clickable(onClick = onPick)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (bitmap != null) {
+                Image(
+                    modifier = Modifier.fillMaxSize(),
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.AddPhotoAlternate,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = stringRes(if (path != null) R.string.ui__custom__picked else R.string.ui__custom__none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (path != null) {
+            Text(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .clickable(onClick = onRemove)
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                text = stringRes(R.string.ui__custom__remove),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        } else {
+            Text(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(SaveGreen)
+                    .clickable(onClick = onPick)
+                    .padding(horizontal = 14.dp, vertical = 5.dp),
+                text = stringRes(R.string.ui__custom__choose),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+            )
+        }
+    }
+}

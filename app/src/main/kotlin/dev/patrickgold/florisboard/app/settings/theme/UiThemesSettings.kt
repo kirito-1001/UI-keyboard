@@ -80,7 +80,7 @@ import java.io.File
 private const val ThemeDirName = "ui_theme"
 private const val MaxImageSide = 1600
 
-private fun deleteThemeImages(context: Context) {
+internal fun deleteThemeImages(context: Context) {
     File(context.filesDir, ThemeDirName).listFiles()?.forEach { it.delete() }
 }
 
@@ -127,6 +127,7 @@ fun UiThemesSettings() {
     val scope = rememberCoroutineScope()
     val index by prefs.theme.uiThemeIndex.observeAsState()
     val imagePath by prefs.theme.uiThemeImagePath.observeAsState()
+    val customId by prefs.theme.uiCustomThemeId.observeAsState()
     val hasImage = index < 0 && imagePath.isNotBlank() && File(imagePath).exists()
     val invalidMessage = stringRes(R.string.ui__themes__invalid)
 
@@ -137,6 +138,7 @@ fun UiThemesSettings() {
                 if (path == null) {
                     Toast.makeText(context, invalidMessage, Toast.LENGTH_SHORT).show()
                 } else {
+                    prefs.theme.uiCustomThemeId.set("")
                     prefs.theme.uiThemeIndex.set(-1)
                     prefs.theme.uiThemeImagePath.set(path)
                 }
@@ -225,6 +227,7 @@ fun UiThemesSettings() {
                         onClick = {
                             deleteThemeImages(context)
                             scope.launch {
+                                prefs.theme.uiCustomThemeId.set("")
                                 prefs.theme.uiThemeIndex.set(themeIndex)
                                 prefs.theme.uiThemeImagePath.set("")
                             }
@@ -240,11 +243,12 @@ fun UiThemesSettings() {
             onClick = {
                 deleteThemeImages(context)
                 scope.launch {
+                    prefs.theme.uiCustomThemeId.set("")
                     prefs.theme.uiThemeIndex.set(-1)
                     prefs.theme.uiThemeImagePath.set("")
                 }
             },
-            enabled = index >= 0 || imagePath.isNotBlank(),
+            enabled = index >= 0 || imagePath.isNotBlank() || customId.isNotBlank(),
             shape = RoundedCornerShape(50),
         ) { Text(stringRes(R.string.ui__themes__cancel)) }
     }

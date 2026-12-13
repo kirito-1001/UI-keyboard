@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -105,6 +106,13 @@ fun ThemeScreen() = FlorisScreen {
             enabledIf = { prefs.theme.mode isEqualTo ThemeMode.FOLLOW_TIME },
         )
         KeyboardFontSettings()
+
+        Preference(
+            icon = Icons.Default.Palette,
+            title = stringRes(R.string.ui__custom__title),
+            summary = stringRes(R.string.ui__custom__summary),
+            onClick = { navController.navigate(Routes.Settings.CustomThemes) },
+        )
 
         UiThemesSettings()
 
