@@ -53,6 +53,17 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "6b8a746",
+        ar = listOf(
+            "الثيمات المخصصة: يمكنك الآن اختيار صورة لأزرار لوحة تعديل النص (تظهر في الزر المفعّل فقط) ولأزرار لوحة الشعار ولزر التنبؤ بالكلمات (تظهر عند إيقافه).",
+            "في صفحة الثيم المخصص يظهر لكل مكان شكل الزر نفسه مع الصورة المختارة بدل أيقونة الإضافة.",
+        ),
+        en = listOf(
+            "Custom themes: you can now pick a picture for the edit text panel buttons (shown only on enabled buttons), the logo panel buttons and the word suggestions key (shown while it is off).",
+            "In the custom theme page every place shows the key itself with the chosen picture instead of the add icon.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "345f03b",
         ar = listOf(
             "محرر الصور: بعد اختيار صورة للثيمات المخصصة أو كخلفية يمكنك تحريكها وتكبيرها لقص الجزء الذي تريده، وتدويرها وقلبها، وتغيير السطوع والتباين والتشبّع.",
