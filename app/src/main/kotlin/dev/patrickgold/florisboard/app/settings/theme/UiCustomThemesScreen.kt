@@ -16,6 +16,7 @@
 
 package dev.patrickgold.florisboard.app.settings.theme
 
+import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -302,6 +303,7 @@ fun UiCustomThemeEditorScreen(id: String) = FlorisScreen {
     var images by remember(id) { mutableStateOf(base.images) }
     var lightText by remember(id) { mutableStateOf(base.lightText) }
     var pending by remember { mutableStateOf<UiCustomSlot?>(null) }
+    var editBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var showLeaveDialog by remember { mutableStateOf(false) }
     val invalidMessage = stringRes(R.string.ui__themes__invalid)
     val hasChanges = images != base.images || lightText != base.lightText
@@ -310,11 +312,13 @@ fun UiCustomThemeEditorScreen(id: String) = FlorisScreen {
         val slot = pending
         if (uri != null && slot != null) {
             scope.launch {
-                val path = withContext(Dispatchers.IO) { UiCustomThemes.importImage(context, uri, themeId, slot) }
-                if (path == null) {
+                val bitmap = withContext(Dispatchers.IO) {
+                    uiDecodeBitmap(context, uri, if (slot == UiCustomSlot.BACKGROUND) 1600 else 1200)
+                }
+                if (bitmap == null) {
                     Toast.makeText(context, invalidMessage, Toast.LENGTH_SHORT).show()
                 } else {
-                    images = images + (slot to path)
+                    editBitmap = bitmap
                 }
             }
         }
@@ -407,6 +411,30 @@ fun UiCustomThemeEditorScreen(id: String) = FlorisScreen {
                     onRemove = { images = images - slot },
                 )
             }
+        }
+
+        val editing = editBitmap
+        val editingSlot = pending
+        if (editing != null && editingSlot != null) {
+            UiImageEditorDialog(
+                bitmap = editing,
+                aspect = uiSlotAspect(editingSlot),
+                onCancel = { editBitmap = null },
+                onDone = { edit ->
+                    editBitmap = null
+                    scope.launch {
+                        val path = withContext(Dispatchers.IO) {
+                            val out = uiRenderEdited(editing, edit, uiSlotAspect(editingSlot), uiSlotOutWidth(editingSlot))
+                            UiCustomThemes.saveBitmap(context, out, themeId, editingSlot)
+                        }
+                        if (path == null) {
+                            Toast.makeText(context, invalidMessage, Toast.LENGTH_SHORT).show()
+                        } else {
+                            images = images + (editingSlot to path)
+                        }
+                    }
+                },
+            )
         }
 
         if (showLeaveDialog) {

@@ -199,6 +199,17 @@ object UiCustomThemes {
             null
         }
     }
+
+    /** Stores an already edited picture of [slot]. Returns the absolute path or null. Call it off the main thread. */
+    fun saveBitmap(context: Context, bitmap: Bitmap, themeId: String, slot: UiCustomSlot): String? {
+        return try {
+            val target = File(dir(context), "${themeId}_${slot.name}_${System.currentTimeMillis()}.jpg")
+            target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            target.absolutePath
+        } catch (e: Throwable) {
+            null
+        }
+    }
 }
 
 /**

@@ -1385,4 +1385,14 @@
     <string name="ui__custom__text_color">Letter color</string>
     <string name="ui__custom__white">White</string>
     <string name="ui__custom__black">Black</string>
+    <string name="ui__image__title">Edit picture</string>
+    <string name="ui__image__hint">Move the picture with one finger and zoom with two fingers to choose the part you want</string>
+    <string name="ui__image__done">Done</string>
+    <string name="ui__image__cancel">Cancel</string>
+    <string name="ui__image__rotate">Rotate</string>
+    <string name="ui__image__mirror">Mirror</string>
+    <string name="ui__image__reset">Reset</string>
+    <string name="ui__image__brightness">Brightness</string>
+    <string name="ui__image__contrast">Contrast</string>
+    <string name="ui__image__saturation">Saturation</string>
 </resources>

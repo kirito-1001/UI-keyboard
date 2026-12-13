@@ -1153,4 +1153,14 @@
     <string name="ui__custom__text_color">لون الحروف</string>
     <string name="ui__custom__white">أبيض</string>
     <string name="ui__custom__black">أسود</string>
+    <string name="ui__image__title">تعديل الصورة</string>
+    <string name="ui__image__hint">حرّك الصورة بإصبع وكبّرها بإصبعين لتختار الجزء الذي تريده</string>
+    <string name="ui__image__done">تم</string>
+    <string name="ui__image__cancel">إلغاء</string>
+    <string name="ui__image__rotate">تدوير</string>
+    <string name="ui__image__mirror">قلب</string>
+    <string name="ui__image__reset">إعادة ضبط</string>
+    <string name="ui__image__brightness">السطوع</string>
+    <string name="ui__image__contrast">التباين</string>
+    <string name="ui__image__saturation">التشبّع</string>
 </resources>

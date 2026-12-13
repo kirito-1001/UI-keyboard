@@ -51,8 +51,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +64,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
+import dev.patrickgold.florisboard.ime.uikb.UiCustomSlot
 import dev.patrickgold.florisboard.ime.uikb.rememberUiThemeImage
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -84,30 +87,9 @@ internal fun deleteThemeImages(context: Context) {
     File(context.filesDir, ThemeDirName).listFiles()?.forEach { it.delete() }
 }
 
-/** Decodes the image behind [uri] (downscaled, rotation respected) and stores it in the private app storage. */
-private fun importThemeImage(context: Context, uri: Uri): String? {
+/** Stores an already edited background picture in the private app storage (older pictures are removed). */
+private fun saveThemeBitmap(context: Context, bitmap: Bitmap): String? {
     return try {
-        val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= 28) {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                val longest = maxOf(info.size.width, info.size.height)
-                if (longest > MaxImageSide) {
-                    val scale = MaxImageSide.toFloat() / longest
-                    decoder.setTargetSize(
-                        (info.size.width * scale).toInt().coerceAtLeast(1),
-                        (info.size.height * scale).toInt().coerceAtLeast(1),
-                    )
-                }
-            }
-        } else {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MaxImageSide * 2) sample *= 2
-            val options = BitmapFactory.Options().apply { inSampleSize = sample }
-            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-                ?: return null
-        }
         val dir = File(context.filesDir, ThemeDirName).apply { mkdirs() }
         val target = File(dir, "bg_${System.currentTimeMillis()}.jpg")
         target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
@@ -130,20 +112,44 @@ fun UiThemesSettings() {
     val customId by prefs.theme.uiCustomThemeId.observeAsState()
     val hasImage = index < 0 && imagePath.isNotBlank() && File(imagePath).exists()
     val invalidMessage = stringRes(R.string.ui__themes__invalid)
+    var editBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
-                val path = withContext(Dispatchers.IO) { importThemeImage(context, uri) }
-                if (path == null) {
+                val bitmap = withContext(Dispatchers.IO) { uiDecodeBitmap(context, uri, MaxImageSide) }
+                if (bitmap == null) {
                     Toast.makeText(context, invalidMessage, Toast.LENGTH_SHORT).show()
                 } else {
-                    prefs.theme.uiCustomThemeId.set("")
-                    prefs.theme.uiThemeIndex.set(-1)
-                    prefs.theme.uiThemeImagePath.set(path)
+                    editBitmap = bitmap
                 }
             }
         }
+    }
+
+    val editing = editBitmap
+    if (editing != null) {
+        UiImageEditorDialog(
+            bitmap = editing,
+            aspect = uiSlotAspect(UiCustomSlot.BACKGROUND),
+            onCancel = { editBitmap = null },
+            onDone = { edit ->
+                editBitmap = null
+                scope.launch {
+                    val path = withContext(Dispatchers.IO) {
+                        val out = uiRenderEdited(editing, edit, uiSlotAspect(UiCustomSlot.BACKGROUND), uiSlotOutWidth(UiCustomSlot.BACKGROUND))
+                        saveThemeBitmap(context, out)
+                    }
+                    if (path == null) {
+                        Toast.makeText(context, invalidMessage, Toast.LENGTH_SHORT).show()
+                    } else {
+                        prefs.theme.uiCustomThemeId.set("")
+                        prefs.theme.uiThemeIndex.set(-1)
+                        prefs.theme.uiThemeImagePath.set(path)
+                    }
+                }
+            },
+        )
     }
 
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp)) {
