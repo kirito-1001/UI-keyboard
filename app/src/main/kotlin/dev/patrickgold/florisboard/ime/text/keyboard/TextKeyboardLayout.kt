@@ -81,6 +81,7 @@ import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
+import dev.patrickgold.florisboard.ime.uikb.UiCustomKeyPicture
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.FlorisRect
 import dev.patrickgold.florisboard.lib.Pointer
@@ -386,7 +387,7 @@ private fun TextKeyButton(
             .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() },
     ) {
         // Picture of the key from the active custom theme (nothing is drawn without one)
-        dev.patrickgold.florisboard.ime.uikb.UiCustomKeyPicture(
+        UiCustomKeyPicture(
             code = key.computedData.code,
             shape = keyShape,
             pressed = key.isPressed,
