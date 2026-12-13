@@ -66,11 +66,9 @@ val UiChangelogEntries = listOf(
     UiChangelogEntry(
         version = "0926940",
         ar = listOf(
-            "ثيم جديد بأسلوب الزجاج: خلفية متدرجة وأزرار شبه شفافة، وهو أول الثيمات الجاهزة.",
             "إزالة الثيم الأحمر من الثيمات الجاهزة.",
         ),
         en = listOf(
-            "New glass-style theme: gradient background and translucent keys, shown first among the ready themes.",
             "The red theme was removed from the ready themes.",
         ),
     ),

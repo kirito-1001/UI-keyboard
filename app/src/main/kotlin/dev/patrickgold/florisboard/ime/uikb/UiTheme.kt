@@ -93,22 +93,10 @@ val UiThemes = listOf(
     UiThemeDef(Color(0xFF000000), Color(0xFF727272), Color(0xFF80CBC4)),
     UiThemeDef(Color(0xFF161616), Color(0xFF7E7E7E), Color(0xFF003D5C)),
     UiThemeDef(Color(0xFF161616), Color(0xFF7E7E7E), Color(0xFF282828)),
-    // Glass: soft blue-violet to pink gradient, translucent white keys, violet letters (shown first in the settings).
-    UiThemeDef(
-        background = Color(0xFFE3D4FB),
-        key = Color.White.copy(alpha = 0.55f),
-        accent = Color(0xFF8F7CF5),
-        gradient = listOf(Color(0xFFCFD8FF), Color(0xFFE3D4FB), Color(0xFFF9D3E6)),
-        text = Color(0xFF6F63E8),
-    ),
 )
 
-/** Numbers (positions in [UiThemes]) of the themes in the order the settings show them: the glass theme first. */
-val UiThemeDisplayOrder: List<Int> = run {
-    val shown = UiThemes.indices.filter { !UiThemes[it].hidden }
-    val glass = UiThemes.indices.last { UiThemes[it].gradient != null }
-    listOf(glass) + shown.filter { it != glass }
-}
+/** Numbers (positions in [UiThemes]) of the themes in the order the settings show them (hidden themes are left out). */
+val UiThemeDisplayOrder: List<Int> = UiThemes.indices.filter { !UiThemes[it].hidden }
 
 /** The brush that paints a gradient theme (top-left to bottom-right). */
 fun uiThemeBrush(colors: List<Color>): Brush = Brush.linearGradient(colors)
@@ -196,6 +184,8 @@ fun ProvideUiTheme(content: @Composable () -> Unit) {
     val imagePath by prefs.theme.uiThemeImagePath.observeAsState()
     val customId by prefs.theme.uiCustomThemeId.observeAsState()
     val context = LocalContext.current
+    // A saved theme number which does not exist any more (removed theme) falls back to no ready-made theme
+    LaunchedEffect(index) { if (index >= UiThemes.size) prefs.theme.uiThemeIndex.set(-1) }
     LaunchedEffect(context) { withContext(Dispatchers.IO) { UiCustomThemes.ensureLoaded(context) } }
     val customTheme = if (customId.isNotBlank() && index < 0) {
         UiCustomThemes.themes.value.find { it.id == customId }
