@@ -45,7 +45,7 @@ import java.io.File
 
 /** The places of a custom theme which can get a picture. */
 enum class UiCustomSlot {
-    BACKGROUND, LETTERS, SYMBOLS, ENTER, DELETE, LANGUAGE, SPACE, SHIFT
+    BACKGROUND, LETTERS, SYMBOLS, ENTER, DELETE, LANGUAGE, SPACE, SHIFT, EDIT, LOGO, SUGGEST
 }
 
 /**
@@ -72,6 +72,7 @@ fun uiCustomSlotFor(code: Int): UiCustomSlot? = when (code) {
     KeyCode.LANGUAGE_SWITCH, KeyCode.IME_NEXT_SUBTYPE, KeyCode.SHOW_SUBTYPE_PICKER -> UiCustomSlot.LANGUAGE
     KeyCode.VIEW_CHARACTERS, KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_SYMBOLS2,
     KeyCode.VIEW_NUMERIC, KeyCode.VIEW_NUMERIC_ADVANCED -> UiCustomSlot.SYMBOLS
+    KeyCode.SUGGESTIONS_TOGGLE -> UiCustomSlot.SUGGEST
     else -> if (code > KeyCode.SPACE) UiCustomSlot.LETTERS else null
 }
 
@@ -217,9 +218,16 @@ object UiCustomThemes {
  * Nothing is drawn when no custom theme is active or the key has no picture.
  */
 @Composable
-fun BoxScope.UiCustomKeyPicture(code: Int, shape: Shape?, pressed: Boolean, dim: Boolean) {
-    val custom = LocalUiCustomTheme.current ?: return
+fun BoxScope.UiCustomKeyPicture(code: Int, shape: Shape?, pressed: Boolean, dim: Boolean, hidden: Boolean = false) {
+    if (hidden) return
     val slot = uiCustomSlotFor(code) ?: return
+    UiCustomSlotPicture(slot, shape, pressed, dim)
+}
+
+/** The picture of a slot of the active custom theme (nothing is drawn without one), cut to [shape]. */
+@Composable
+fun BoxScope.UiCustomSlotPicture(slot: UiCustomSlot, shape: Shape?, pressed: Boolean, dim: Boolean = false) {
+    val custom = LocalUiCustomTheme.current ?: return
     val bitmap = custom.images[slot] ?: return
     Box(modifier = Modifier.matchParentSize().clip(shape ?: RoundedCornerShape(8.dp))) {
         Image(

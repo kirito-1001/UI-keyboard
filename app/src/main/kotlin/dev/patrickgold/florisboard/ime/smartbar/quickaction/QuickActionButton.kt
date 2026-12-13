@@ -16,6 +16,8 @@
 
 package dev.patrickgold.florisboard.ime.smartbar.quickaction
 
+import dev.patrickgold.florisboard.ime.uikb.UiCustomSlotPicture
+import dev.patrickgold.florisboard.ime.uikb.UiCustomSlot
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -125,6 +127,14 @@ fun QuickActionButton(
                 },
             contentAlignment = Alignment.Center,
         ) {
+            // Picture of the logo panel buttons from the active custom theme
+            if (type == QuickActionBarType.INTERACTIVE_TILE && isEnabled) {
+                UiCustomSlotPicture(
+                    UiCustomSlot.LOGO,
+                    androidx.compose.foundation.shape.RoundedCornerShape(percent = 20),
+                    isPressed,
+                )
+            }
             Column(
                 modifier = Modifier.graphicsLayer(scaleX = contentScale, scaleY = contentScale),
                 horizontalAlignment = Alignment.CenterHorizontally,

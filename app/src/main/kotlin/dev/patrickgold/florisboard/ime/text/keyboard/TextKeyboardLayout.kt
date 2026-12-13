@@ -393,6 +393,8 @@ private fun TextKeyButton(
             pressed = key.isPressed,
             dim = key.computedData.code == KeyCode.SHIFT &&
                 evaluator.state.inputShiftState == dev.patrickgold.florisboard.ime.input.InputShiftState.CAPS_LOCK,
+            // The suggestions key is green while suggestions are on; its picture shows only while they are off
+            hidden = key.computedData.code == KeyCode.SUGGESTIONS_TOGGLE && suggestionsOn,
         )
         val isTelPadKey = key.computedData.type == KeyType.NUMERIC && evaluator.keyboard.mode == KeyboardMode.PHONE
         key.label?.let { label ->

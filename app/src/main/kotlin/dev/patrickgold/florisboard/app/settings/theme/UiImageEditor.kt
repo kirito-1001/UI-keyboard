@@ -85,6 +85,7 @@ fun uiSlotAspect(slot: UiCustomSlot): Float = when (slot) {
     UiCustomSlot.BACKGROUND -> 1.4f
     UiCustomSlot.LETTERS -> 0.7f
     UiCustomSlot.SPACE -> 3.3f
+    UiCustomSlot.EDIT -> 1.2f
     else -> 1.0f
 }
 

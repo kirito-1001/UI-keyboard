@@ -102,6 +102,7 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
             inputEventDispatcher = dispatcher,
             modifier = Modifier.weight(1f).fillMaxHeight(),
             enabled = enabled,
+            pictureSlot = UiCustomSlot.EDIT,
             content = content,
         )
     }
@@ -117,6 +118,7 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
             onClick = onClick,
             enabled = enabled,
             showDot = showDot,
+            pictureSlot = UiCustomSlot.EDIT,
             modifier = Modifier.weight(1f).fillMaxHeight(),
             content = content,
         )
@@ -217,12 +219,14 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
             UiDispatchKey(
                 keyData = TextKeyData.DELETE,
                 inputEventDispatcher = dispatcher,
+                pictureSlot = UiCustomSlot.EDIT,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 Icon(Icons.AutoMirrored.Outlined.Backspace, contentDescription = null)
             }
             UiTapKey(
                 onClick = { UiPanelState.panel = UiPanel.NONE },
+                pictureSlot = UiCustomSlot.EDIT,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 UiKeyLabel(uiString(R.string.ui__edit__back))
@@ -230,6 +234,7 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
             UiDispatchKey(
                 keyData = TextKeyData.SPACE,
                 inputEventDispatcher = dispatcher,
+                pictureSlot = UiCustomSlot.EDIT,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 Icon(Icons.Default.SpaceBar, contentDescription = null)
@@ -239,6 +244,7 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
             UiDispatchKey(
                 keyData = EnterKeyData,
                 inputEventDispatcher = dispatcher,
+                pictureSlot = UiCustomSlot.EDIT,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 Icon(

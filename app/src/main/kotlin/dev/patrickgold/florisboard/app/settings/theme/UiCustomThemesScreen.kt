@@ -16,6 +16,14 @@
 
 package dev.patrickgold.florisboard.app.settings.theme
 
+import dev.patrickgold.florisboard.ime.uikb.UiIcons
+import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.SpaceBar
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.automirrored.outlined.Backspace
+import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -287,6 +295,9 @@ private val CustomSlots = listOf(
     UiCustomSlot.LANGUAGE to R.string.ui__custom__slot_language,
     UiCustomSlot.SPACE to R.string.ui__custom__slot_space,
     UiCustomSlot.SHIFT to R.string.ui__custom__slot_shift,
+    UiCustomSlot.EDIT to R.string.ui__custom__slot_edit,
+    UiCustomSlot.LOGO to R.string.ui__custom__slot_logo,
+    UiCustomSlot.SUGGEST to R.string.ui__custom__slot_suggest,
 )
 
 /** Create or edit one custom theme ([id] empty = a new one). Nothing is written before the Save button is pressed. */
@@ -400,6 +411,8 @@ fun UiCustomThemeEditorScreen(id: String) = FlorisScreen {
                     else -> RoundedCornerShape(7.dp)
                 }
                 SlotRow(
+                    slot = slot,
+                    lightText = lightText,
                     title = stringRes(titleRes),
                     path = images[slot],
                     shape = shape,
@@ -490,6 +503,8 @@ private fun ColorChip(color: Color, selected: Boolean, description: String, onCl
 
 @Composable
 private fun SlotRow(
+    slot: UiCustomSlot,
+    lightText: Boolean,
     title: String,
     path: String?,
     shape: RoundedCornerShape,
@@ -507,28 +522,7 @@ private fun SlotRow(
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(54.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (bitmap != null) {
-                Image(
-                    modifier = Modifier.fillMaxSize(),
-                    bitmap = bitmap,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.AddPhotoAlternate,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        SlotPreview(slot = slot, bitmap = bitmap, lightText = lightText)
         Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(
@@ -559,6 +553,94 @@ private fun SlotRow(
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White,
             )
+        }
+    }
+}
+
+/**
+ * The key (or the keyboard background) of a slot drawn small, with the chosen picture covering it and its symbol on
+ * top, so that the result can be seen before the theme is saved.
+ */
+@Composable
+private fun SlotPreview(slot: UiCustomSlot, bitmap: ImageBitmap?, lightText: Boolean) {
+    val ink = if (lightText) Color.White else Color.Black
+    Box(modifier = Modifier.size(width = 104.dp, height = 68.dp), contentAlignment = Alignment.Center) {
+        if (slot == UiCustomSlot.BACKGROUND) {
+            Box(
+                modifier = Modifier
+                    .size(width = 96.dp, height = 64.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(uiCustomBackground(lightText)),
+            ) {
+                if (bitmap != null) {
+                    Image(
+                        modifier = Modifier.fillMaxSize(),
+                        bitmap = bitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    repeat(3) {
+                        Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            repeat(5) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(ink.copy(alpha = 0.28f)),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            return@Box
+        }
+        val (width, height) = when (slot) {
+            UiCustomSlot.LETTERS -> 46.dp to 62.dp
+            UiCustomSlot.SPACE -> 100.dp to 40.dp
+            UiCustomSlot.EDIT -> 72.dp to 56.dp
+            UiCustomSlot.ENTER -> 62.dp to 52.dp
+            else -> 56.dp to 56.dp
+        }
+        val keyColor = if (slot == UiCustomSlot.ENTER) Color(0xFF2FB36A) else uiCustomKeyColor(lightText)
+        Box(
+            modifier = Modifier
+                .size(width, height)
+                .clip(RoundedCornerShape(10.dp))
+                .background(keyColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (bitmap != null) {
+                Image(
+                    modifier = Modifier.fillMaxSize(),
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                )
+            }
+            when (slot) {
+                UiCustomSlot.LETTERS -> Text(text = "ب", color = ink, style = MaterialTheme.typography.titleLarge)
+                UiCustomSlot.SYMBOLS -> Text(text = "؟١٢٣", color = ink, style = MaterialTheme.typography.labelLarge)
+                else -> {
+                    val icon: ImageVector = when (slot) {
+                        UiCustomSlot.ENTER -> Icons.AutoMirrored.Filled.KeyboardReturn
+                        UiCustomSlot.DELETE -> Icons.AutoMirrored.Outlined.Backspace
+                        UiCustomSlot.LANGUAGE -> Icons.Default.Language
+                        UiCustomSlot.SPACE -> Icons.Default.SpaceBar
+                        UiCustomSlot.SHIFT -> Icons.Default.ArrowUpward
+                        UiCustomSlot.EDIT -> UiIcons.Copy
+                        UiCustomSlot.LOGO -> Icons.Default.Apps
+                        else -> Icons.Default.Spellcheck
+                    }
+                    Icon(modifier = Modifier.size(24.dp), imageVector = icon, contentDescription = null, tint = ink)
+                }
+            }
         }
     }
 }

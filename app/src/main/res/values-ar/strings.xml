@@ -1163,4 +1163,7 @@
     <string name="ui__image__brightness">السطوع</string>
     <string name="ui__image__contrast">التباين</string>
     <string name="ui__image__saturation">التشبّع</string>
+    <string name="ui__custom__slot_edit">أزرار تعديل النص</string>
+    <string name="ui__custom__slot_logo">أزرار لوحة الشعار</string>
+    <string name="ui__custom__slot_suggest">زر التنبؤ بالكلمات</string>
 </resources>

@@ -93,6 +93,7 @@ fun UiDispatchKey(
     modifier: Modifier = Modifier,
     showDot: Boolean = false,
     enabled: Boolean = true,
+    pictureSlot: UiCustomSlot? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val feedback = LocalInputFeedbackController.current
@@ -133,6 +134,8 @@ fun UiDispatchKey(
             },
         contentAlignment = Alignment.Center,
     ) {
+        // Picture of the active custom theme, only while the key can be used
+        if (pictureSlot != null && enabled) UiCustomSlotPicture(pictureSlot, keyShape, isPressed)
         content()
         if (showDot) ActiveDot()
     }
@@ -148,6 +151,7 @@ fun UiTapKey(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     showDot: Boolean = false,
+    pictureSlot: UiCustomSlot? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val feedback = LocalInputFeedbackController.current
@@ -175,6 +179,7 @@ fun UiTapKey(
         ),
         contentAlignment = Alignment.Center,
     ) {
+        if (pictureSlot != null && enabled) UiCustomSlotPicture(pictureSlot, keyShape, isPressed)
         content()
         if (showDot) ActiveDot()
     }

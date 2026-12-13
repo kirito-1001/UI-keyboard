@@ -1395,4 +1395,7 @@
     <string name="ui__image__brightness">Brightness</string>
     <string name="ui__image__contrast">Contrast</string>
     <string name="ui__image__saturation">Saturation</string>
+    <string name="ui__custom__slot_edit">Edit text panel buttons</string>
+    <string name="ui__custom__slot_logo">Logo panel buttons</string>
+    <string name="ui__custom__slot_suggest">Word suggestions key</string>
 </resources>
