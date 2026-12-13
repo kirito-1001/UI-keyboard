@@ -53,6 +53,17 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "ab4be81",
+        ar = listOf(
+            "ثيمات مخصصة (قسم جديد في المظهر): اختر صورة لخلفية لوحة المفاتيح ولأزرار الحروف والأرقام ولأزرار تبديل الأرقام والرموز والإدخال والمسح وتغيير اللغة والمسافة والشفت، واختر لون الحروف أبيض أو أسود.",
+            "تُحفظ الثيمات المخصصة كبطاقات فيها زر تعديل وزر حذف، ولا يعمل معها ثيم الصورة أو القوالب الجاهزة في الوقت نفسه.",
+        ),
+        en = listOf(
+            "Custom themes (new section in Appearance): pick a picture for the keyboard background and for the letter and number keys, the numbers/symbols switch, enter, delete, language, space and shift keys, and choose white or black letters.",
+            "Custom themes are saved as cards with edit and delete buttons; only one of custom theme, picture theme and ready-made theme is active at a time.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "0926940",
         ar = listOf(
             "ثيم جديد بأسلوب الزجاج: خلفية متدرجة وأزرار شبه شفافة، وهو أول الثيمات الجاهزة.",
