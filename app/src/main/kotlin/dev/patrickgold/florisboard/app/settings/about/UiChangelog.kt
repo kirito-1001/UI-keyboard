@@ -53,6 +53,17 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "746199c",
+        ar = listOf(
+            "الثيمات المخصصة: يمكنك الآن إعطاء كل ثيم اسمًا (اختياريًا) يظهر تحت بطاقته.",
+            "زر مشاركة على بطاقة الثيم المخصص: يرسل نسخة من الثيم عبر ميزة المشاركة، وعند وصولها إلى هاتف آخر يفتحها المستخدم بواسطة لوحة المفاتيح فيُضاف الثيم إلى ثيماته المخصصة ويُطبَّق.",
+        ),
+        en = listOf(
+            "Custom themes: you can now give each theme an optional name, shown under its card.",
+            "A share button on custom theme cards sends a copy of the theme through the share sheet; opened with the keyboard on another phone, it is added to that phone's custom themes and applied.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "e01c08f",
         ar = listOf(
             "في صفحة الثيمات المخصصة تظهر لوحة المفاتيح للمعاينة تحت البطاقات عند اختيار ثيم.",
