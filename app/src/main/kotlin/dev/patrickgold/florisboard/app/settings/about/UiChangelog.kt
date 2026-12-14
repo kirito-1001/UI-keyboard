@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "e01c08f",
+        ar = listOf(
+            "في صفحة الثيمات المخصصة تظهر لوحة المفاتيح للمعاينة تحت البطاقات عند اختيار ثيم.",
+        ),
+        en = listOf(
+            "The custom themes page now shows the keyboard under the cards so you can preview a theme when you pick it.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "ef965c1",
         ar = listOf(
             "اختيار النمط الليلي والنهاري صار بطاقات: كل بطاقة معاينة لأزرار اللوحة بألوان الثيم نفسه، والكتابة داخلها تتبع لغة التطبيق.",
