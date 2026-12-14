@@ -16,14 +16,36 @@
 
 package dev.patrickgold.florisboard.app.settings.theme
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.patrickgold.florisboard.ime.theme.ThemeExtension
+import dev.patrickgold.florisboard.ime.uikb.uiString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -41,10 +63,6 @@ import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 import dev.patrickgold.florisboard.lib.observeAsNonNullState
 import dev.patrickgold.florisboard.themeManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
-import dev.patrickgold.jetpref.material.ui.JetPrefListItem
-import org.florisboard.lib.compose.FlorisOutlinedBox
-import org.florisboard.lib.compose.defaultFlorisOutlinedBox
-import org.florisboard.lib.compose.rippleClickable
 import org.florisboard.lib.compose.stringRes
 import kotlinx.coroutines.launch
 
@@ -104,42 +122,143 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
                 themeManager.previewThemeId.value = null
             }
         }
-        val grayColor = LocalContentColor.current.copy(alpha = 0.56f)
+        val darkPage = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val groupColor = if (darkPage) Color(0xFF1E1E1E) else Color(0xFFF8F8FA)
+        val keyLetter = uiString(R.string.ui__theme__key_letter)
+        val keySymbols = uiString(R.string.ui__theme__key_symbols)
+        val keySpace = uiString(R.string.ui__theme__key_space)
         for ((extensionId, configs) in extGroupedThemes) key(extensionId) {
-            val ext = extensionManager.getExtensionById(extensionId)!!
-            FlorisOutlinedBox(
-                modifier = Modifier.defaultFlorisOutlinedBox(),
-                title = ext.meta.title,
-                subtitle = extensionId,
+            val ext = extensionManager.getExtensionById(extensionId) as? ThemeExtension ?: return@key
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .background(groupColor, RoundedCornerShape(23.dp))
+                    .padding(12.dp),
             ) {
-                for (config in configs) key(extensionId, config.id) {
-                    JetPrefListItem(
-                        modifier = Modifier.rippleClickable {
-                            setTheme(extensionId, config.id)
-                        },
-                        icon = {
-                            RadioButton(
+                Text(
+                    text = ext.meta.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                Text(
+                    text = extensionId,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalContentColor.current.copy(alpha = 0.56f),
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+                )
+                for (rowConfigs in configs.chunked(3)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        for (config in rowConfigs) key(extensionId, config.id) {
+                            val palette = remember(extensionId, config.id) {
+                                uiThemePalette(context, ext, config)
+                            }
+                            ThemeChoiceCard(
+                                modifier = Modifier.weight(1f),
+                                name = config.label,
+                                palette = palette,
                                 selected = activeThemeId.extensionId == extensionId &&
                                     activeThemeId.componentId == config.id,
-                                onClick = null,
+                                keyLetter = keyLetter,
+                                keySymbols = keySymbols,
+                                keySpace = keySpace,
+                                onClick = { setTheme(extensionId, config.id) },
                             )
-                        },
-                        text = config.label,
-                        trailing = {
-                            Icon(
-                                modifier = Modifier.size(ButtonDefaults.IconSize),
-                                imageVector = if (config.isNightTheme) {
-                                    Icons.Default.DarkMode
-                                } else {
-                                    Icons.Default.LightMode
-                                },
-                                contentDescription = null,
-                                tint = grayColor,
-                            )
-                        },
-                    )
+                        }
+                        repeat(3 - rowConfigs.size) { Box(Modifier.weight(1f)) }
+                    }
                 }
             }
         }
+    }
+}
+
+private val SelectGreen = Color(0xFF2FB36A)
+
+/** One theme as a small card that previews some keys of the keyboard in the theme's own colors. */
+@Composable
+private fun ThemeChoiceCard(
+    modifier: Modifier,
+    name: String,
+    palette: UiThemePalette,
+    selected: Boolean,
+    keyLetter: String,
+    keySymbols: String,
+    keySpace: String,
+    onClick: () -> Unit,
+) {
+    Column(modifier = modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(84.dp)
+                .background(palette.window, RoundedCornerShape(14.dp))
+                .border(
+                    if (selected) BorderStroke(2.5.dp, SelectGreen) else BorderStroke(1.dp, Color(0x22000000)),
+                    RoundedCornerShape(14.dp),
+                )
+                .padding(6.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MiniKey(Modifier.weight(1f), palette, palette.key, keyLetter)
+                    MiniKey(Modifier.weight(1f), palette, palette.key, keyLetter)
+                    MiniKey(Modifier.weight(1f), palette, palette.key, "\u232B")
+                }
+                Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MiniKey(Modifier.weight(1f), palette, palette.key, keySymbols)
+                    MiniKey(Modifier.weight(2.2f), palette, palette.key, keySpace)
+                    MiniKey(Modifier.weight(1f), palette, palette.enter, "\u21B5", enterKey = true)
+                }
+            }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(18.dp)
+                        .background(SelectGreen, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(12.dp))
+                }
+            }
+        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 5.dp),
+        )
+    }
+}
+
+@Composable
+private fun MiniKey(
+    modifier: Modifier,
+    palette: UiThemePalette,
+    color: Color,
+    label: String,
+    enterKey: Boolean = false,
+) {
+    val shape = RoundedCornerShape(5.dp)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .let { if (palette.flat && !enterKey) it else it.shadow(1.dp, shape) }
+            .background(color, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (enterKey) Color.White else palette.keyText,
+            fontSize = 9.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+        )
     }
 }

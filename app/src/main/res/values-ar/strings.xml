@@ -1166,4 +1166,7 @@
     <string name="ui__custom__slot_edit">أزرار تعديل النص</string>
     <string name="ui__custom__slot_logo">أزرار لوحة الشعار</string>
     <string name="ui__custom__slot_suggest">زر التنبؤ بالكلمات</string>
+    <string name="ui__theme__key_letter">ب</string>
+    <string name="ui__theme__key_symbols">؟١٢٣</string>
+    <string name="ui__theme__key_space">عربي</string>
 </resources>
