@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.SpaceBar
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -38,6 +40,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.content.FileProvider
+import dev.patrickgold.florisboard.ime.uikb.UiThemeShare
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,7 +64,9 @@ import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -109,6 +120,7 @@ fun UiCustomThemesScreen() = FlorisScreen {
     val store by FlorisPreferenceStore
     val scope = rememberCoroutineScope()
     val themes by UiCustomThemes.themes
+    val shareFailed = stringRes(R.string.ui__custom__share_failed)
     val activeId by store.theme.uiCustomThemeId.observeAsState()
     var deleting by remember { mutableStateOf<UiCustomTheme?>(null) }
 
@@ -150,15 +162,8 @@ fun UiCustomThemesScreen() = FlorisScreen {
                             CustomThemeCard(
                                 theme = theme,
                                 selected = theme.id == activeId,
-                                onApply = {
-                                    scope.launch {
-                                        // Only one of the three kinds of themes is active at a time
-                                        deleteThemeImages(context)
-                                        store.theme.uiThemeIndex.set(-1)
-                                        store.theme.uiThemeImagePath.set("")
-                                        store.theme.uiCustomThemeId.set(theme.id)
-                                    }
-                                },
+                                onApply = { scope.launch { uiApplyCustomTheme(context, theme.id) } },
+                                onShare = { scope.launch { shareCustomTheme(context, theme, shareFailed) } },
                                 onEdit = { navController.navigate(Routes.Settings.CustomThemeEditor(theme.id)) },
                                 onDelete = { deleting = theme },
                             )
@@ -191,11 +196,40 @@ fun UiCustomThemesScreen() = FlorisScreen {
     }
 }
 
+/** Makes [themeId] the active theme. Only one of the three kinds of themes (ready, picture, custom) is active at a time. */
+suspend fun uiApplyCustomTheme(context: Context, themeId: String) {
+    val store by FlorisPreferenceStore
+    deleteThemeImages(context)
+    store.theme.uiThemeIndex.set(-1)
+    store.theme.uiThemeImagePath.set("")
+    store.theme.uiCustomThemeId.set(themeId)
+}
+
+/** Opens the share sheet with a file that holds the theme (its pictures, letter color and name). */
+private suspend fun shareCustomTheme(context: Context, theme: UiCustomTheme, failedMessage: String) {
+    val file = withContext(Dispatchers.IO) { UiThemeShare.export(context, theme) }
+    if (file == null) {
+        Toast.makeText(context, failedMessage, Toast.LENGTH_LONG).show()
+        return
+    }
+    runCatching {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider.file", file)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = UiThemeShare.MimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(send, null).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        context.startActivity(chooser)
+    }.onFailure { Toast.makeText(context, failedMessage, Toast.LENGTH_LONG).show() }
+}
+
 @Composable
 private fun RowScope.CustomThemeCard(
     theme: UiCustomTheme,
     selected: Boolean,
     onApply: () -> Unit,
+    onShare: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -204,10 +238,10 @@ private fun RowScope.CustomThemeCard(
     val space = rememberUiThemeImage(theme.images[UiCustomSlot.SPACE].orEmpty())
     val enter = rememberUiThemeImage(theme.images[UiCustomSlot.ENTER].orEmpty())
     val keyColor = uiCustomKeyColor(theme.lightText)
+    Column(modifier = Modifier.weight(1f).padding(4.dp)) {
     Box(
         modifier = Modifier
-            .weight(1f)
-            .padding(4.dp)
+            .fillMaxWidth()
             .aspectRatio(1.1f)
             .clip(RoundedCornerShape(12.dp))
             .background(uiCustomBackground(theme.lightText))
@@ -243,15 +277,31 @@ private fun RowScope.CustomThemeCard(
                 )
             }
         }
-        Row(
-            modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            CardIconButton(Icons.Default.Edit, stringRes(R.string.ui__custom__edit), onEdit)
-            CardIconButton(Icons.Default.Delete, stringRes(R.string.ui__custom__delete), onDelete)
+        // Always laid out from the right: share, edit, delete (whatever the app language is)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Row(
+                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                CardIconButton(Icons.Default.Share, stringRes(R.string.ui__custom__share), onShare)
+                CardIconButton(Icons.Default.Edit, stringRes(R.string.ui__custom__edit), onEdit)
+                CardIconButton(Icons.Default.Delete, stringRes(R.string.ui__custom__delete), onDelete)
+            }
         }
     }
+    if (theme.name.isNotBlank()) {
+        Text(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            text = theme.name,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    }
 }
+
 
 @Composable
 private fun MiniKey(image: ImageBitmap?, color: Color, modifier: Modifier) {
@@ -271,14 +321,14 @@ private fun MiniKey(image: ImageBitmap?, color: Color, modifier: Modifier) {
 private fun CardIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(24.dp)
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.45f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(14.dp),
             imageVector = icon,
             contentDescription = description,
             tint = Color.White,
@@ -313,11 +363,12 @@ fun UiCustomThemeEditorScreen(id: String) = FlorisScreen {
     var base by remember(id) { mutableStateOf(UiCustomThemes.find(id) ?: UiCustomTheme(themeId)) }
     var images by remember(id) { mutableStateOf(base.images) }
     var lightText by remember(id) { mutableStateOf(base.lightText) }
+    var name by remember(id) { mutableStateOf(base.name) }
     var pending by remember { mutableStateOf<UiCustomSlot?>(null) }
     var editBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var showLeaveDialog by remember { mutableStateOf(false) }
     val invalidMessage = stringRes(R.string.ui__themes__invalid)
-    val hasChanges = images != base.images || lightText != base.lightText
+    val hasChanges = images != base.images || lightText != base.lightText || name.trim() != base.name
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val slot = pending
@@ -336,7 +387,7 @@ fun UiCustomThemeEditorScreen(id: String) = FlorisScreen {
     }
 
     fun commit(then: () -> Unit) {
-        val theme = UiCustomTheme(themeId, images, lightText)
+        val theme = UiCustomTheme(themeId, images, lightText, name.trim())
         scope.launch {
             withContext(Dispatchers.IO) { UiCustomThemes.save(context, theme) }
             base = theme
@@ -380,6 +431,16 @@ fun UiCustomThemeEditorScreen(id: String) = FlorisScreen {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
+            // Name (optional; it is shown under the card and travels with a shared theme)
+            OutlinedTextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = name,
+                onValueChange = { value -> name = value.filter { it != '\n' }.take(30) },
+                singleLine = true,
+                label = { Text(stringRes(R.string.ui__custom__name_label)) },
+                shape = RoundedCornerShape(23.dp),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
             // Letter color
             Row(
                 modifier = Modifier

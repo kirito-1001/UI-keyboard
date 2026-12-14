@@ -1169,4 +1169,12 @@
     <string name="ui__theme__key_letter">ب</string>
     <string name="ui__theme__key_symbols">؟١٢٣</string>
     <string name="ui__theme__key_space">عربي</string>
+    <string name="ui__custom__share">مشاركة</string>
+    <string name="ui__custom__share_failed">تعذّر تجهيز الثيم للمشاركة (هل فيه صور؟)</string>
+    <string name="ui__custom__name_label">اسم الثيم (اختياري)</string>
+    <string name="ui__custom__import_added">تمت إضافة الثيم وتطبيقه</string>
+    <string name="ui__custom__import_line">تجده في الثيمات المخصصة</string>
+    <string name="ui__custom__import_existed">هذا الثيم موجود عندك، فتم تطبيقه</string>
+    <string name="ui__custom__import_invalid">الملف ليس ثيمًا صالحًا</string>
+    <string name="ui__import__label">استيراد ثيم أو إضافة</string>
 </resources>

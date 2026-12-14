@@ -56,6 +56,7 @@ data class UiCustomTheme(
     val id: String,
     val images: Map<UiCustomSlot, String> = emptyMap(),
     val lightText: Boolean = true,
+    val name: String = "",
 )
 
 /** The pictures of the active custom theme, decoded once and shared by all keys. */
@@ -145,7 +146,7 @@ object UiCustomThemes {
                 val path = imageObj?.optString(slot.name, "").orEmpty()
                 if (path.isNotBlank() && File(path).exists()) images[slot] = path
             }
-            UiCustomTheme(obj.getString("id"), images, obj.optBoolean("light", true))
+            UiCustomTheme(obj.getString("id"), images, obj.optBoolean("light", true), obj.optString("name", ""))
         }
     }.getOrDefault(emptyList())
 
@@ -154,7 +155,9 @@ object UiCustomThemes {
         list.forEach { theme ->
             val images = JSONObject()
             theme.images.forEach { (slot, path) -> images.put(slot.name, path) }
-            array.put(JSONObject().put("id", theme.id).put("light", theme.lightText).put("images", images))
+            array.put(
+                JSONObject().put("id", theme.id).put("light", theme.lightText).put("name", theme.name).put("images", images),
+            )
         }
         val target = File(dir(context), FileName)
         val tmp = File(dir(context), "$FileName.tmp")
@@ -199,6 +202,13 @@ object UiCustomThemes {
         } catch (e: Throwable) {
             null
         }
+    }
+
+    /** Stores the bytes of a picture received with a shared theme. Returns the absolute path. Call it off the main thread. */
+    fun storeImageBytes(context: Context, bytes: ByteArray, themeId: String, slot: UiCustomSlot): String {
+        val target = File(dir(context), "${themeId}_${slot.name}_${System.currentTimeMillis()}.jpg")
+        target.writeBytes(bytes)
+        return target.absolutePath
     }
 
     /** Stores an already edited picture of [slot]. Returns the absolute path or null. Call it off the main thread. */

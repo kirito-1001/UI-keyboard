@@ -3,4 +3,7 @@
     <cache-path
         name="backup"
         path="backup-and-restore/"/>
+    <cache-path
+        name="ui_shared"
+        path="ui_shared/"/>
 </paths>

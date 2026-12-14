@@ -51,6 +51,9 @@ import androidx.navigation.compose.rememberNavController
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.apptheme.FlorisAppTheme
 import dev.patrickgold.florisboard.app.ext.ExtensionImportScreenType
+import dev.patrickgold.florisboard.app.settings.advanced.ResultCardDialog
+import dev.patrickgold.florisboard.app.settings.advanced.ResultInfo
+import dev.patrickgold.florisboard.app.settings.theme.uiApplyCustomTheme
 import dev.patrickgold.florisboard.app.setup.NotificationPermissionState
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.cacheManager
@@ -58,6 +61,7 @@ import dev.patrickgold.florisboard.lib.FlorisLocale
 import dev.patrickgold.florisboard.lib.compose.LocalPreviewFieldController
 import dev.patrickgold.florisboard.lib.compose.PreviewKeyboardField
 import dev.patrickgold.florisboard.lib.compose.rememberPreviewFieldController
+import dev.patrickgold.florisboard.ime.uikb.UiThemeShare
 import dev.patrickgold.florisboard.lib.util.AppVersionUtils
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import dev.patrickgold.jetpref.datastore.ui.ProvideDefaultDialogPrefStrings
@@ -69,7 +73,9 @@ import org.florisboard.lib.compose.conditional
 import org.florisboard.lib.compose.stringRes
 import org.florisboard.lib.kotlin.collectIn
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 enum class AppTheme(val id: String) {
     AUTO("auto"),
@@ -91,6 +97,10 @@ class FlorisAppActivity : ComponentActivity() {
     private var showAppIcon = true
     private var resourcesContext by mutableStateOf(this as Context)
     private var intentToBeHandled by mutableStateOf<Intent?>(null)
+
+    /** The result of receiving a shared custom theme, shown as a card until the user closes it. */
+    private enum class ThemeImportOutcome { ADDED, EXISTED, INVALID }
+    private var themeImportOutcome by mutableStateOf<ThemeImportOutcome?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Splash screen should be installed before calling super.onCreate()
@@ -236,11 +246,47 @@ class FlorisAppActivity : ComponentActivity() {
                     } else {
                         intent.clipData!!.getItemAt(0).uri
                     }
-                    val workspace = runCatching { cacheManager.readFromUriIntoCache(data) }.getOrNull()
-                    navController.navigate(Routes.Ext.Import(ExtensionImportScreenType.EXT_ANY, workspace?.uuid))
+                    val isTheme = withContext(Dispatchers.IO) { UiThemeShare.isThemeFile(this@FlorisAppActivity, data) }
+                    if (isTheme) {
+                        // A custom theme shared from another phone: add it to the custom themes and apply it
+                        val imported = withContext(Dispatchers.IO) { UiThemeShare.import(this@FlorisAppActivity, data) }
+                        if (imported == null) {
+                            themeImportOutcome = ThemeImportOutcome.INVALID
+                        } else {
+                            uiApplyCustomTheme(this@FlorisAppActivity, imported.theme.id)
+                            if (isImeSetUp) navController.navigate(Routes.Settings.CustomThemes)
+                            themeImportOutcome = if (imported.alreadyHad) {
+                                ThemeImportOutcome.EXISTED
+                            } else {
+                                ThemeImportOutcome.ADDED
+                            }
+                        }
+                    } else {
+                        val workspace = runCatching { cacheManager.readFromUriIntoCache(data) }.getOrNull()
+                        navController.navigate(Routes.Ext.Import(ExtensionImportScreenType.EXT_ANY, workspace?.uuid))
+                    }
                 }
             }
             intentToBeHandled = null
+        }
+
+        themeImportOutcome?.let { outcome ->
+            val info = when (outcome) {
+                ThemeImportOutcome.ADDED -> ResultInfo(
+                    success = true,
+                    title = stringRes(R.string.ui__custom__import_added),
+                    line1 = stringRes(R.string.ui__custom__import_line),
+                )
+                ThemeImportOutcome.EXISTED -> ResultInfo(
+                    success = true,
+                    title = stringRes(R.string.ui__custom__import_existed),
+                )
+                ThemeImportOutcome.INVALID -> ResultInfo(
+                    success = false,
+                    title = stringRes(R.string.ui__custom__import_invalid),
+                )
+            }
+            ResultCardDialog(info) { themeImportOutcome = null }
         }
     }
 }

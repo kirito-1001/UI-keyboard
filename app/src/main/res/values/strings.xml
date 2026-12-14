@@ -1401,4 +1401,12 @@
     <string name="ui__theme__key_letter">A</string>
     <string name="ui__theme__key_symbols">?123</string>
     <string name="ui__theme__key_space">English</string>
+    <string name="ui__custom__share">Share</string>
+    <string name="ui__custom__share_failed">Could not prepare the theme for sharing (does it have pictures?)</string>
+    <string name="ui__custom__name_label">Theme name (optional)</string>
+    <string name="ui__custom__import_added">Theme added and applied</string>
+    <string name="ui__custom__import_line">You can find it in Custom themes</string>
+    <string name="ui__custom__import_existed">You already have this theme, so it was applied</string>
+    <string name="ui__custom__import_invalid">This file is not a valid theme</string>
+    <string name="ui__import__label">Import theme or extension</string>
 </resources>
