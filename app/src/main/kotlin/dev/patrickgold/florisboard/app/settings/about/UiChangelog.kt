@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "ef965c1",
+        ar = listOf(
+            "اختيار النمط الليلي والنهاري صار بطاقات: كل بطاقة معاينة لأزرار اللوحة بألوان الثيم نفسه، والكتابة داخلها تتبع لغة التطبيق.",
+        ),
+        en = listOf(
+            "The day and night theme pickers are now cards: each card previews keys in the theme's own colors, and the text inside follows the app language.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "6b8a746",
         ar = listOf(
             "الثيمات المخصصة: يمكنك الآن اختيار صورة لأزرار لوحة تعديل النص (تظهر في الزر المفعّل فقط) ولأزرار لوحة الشعار ولزر التنبؤ بالكلمات (تظهر عند إيقافه).",
