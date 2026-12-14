@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -204,14 +206,14 @@ private fun ThemeChoiceCard(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MiniKey(Modifier.weight(1f), palette, palette.key, keyLetter)
-                    MiniKey(Modifier.weight(1f), palette, palette.key, keyLetter)
-                    MiniKey(Modifier.weight(1f), palette, palette.key, "\u232B")
+                    MiniKey(Modifier.weight(1f), palette, MiniKind.LETTER, keyLetter)
+                    MiniKey(Modifier.weight(1f), palette, MiniKind.LETTER, keyLetter)
+                    MiniKey(Modifier.weight(1f), palette, MiniKind.LETTER, "\u232B")
                 }
                 Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MiniKey(Modifier.weight(1f), palette, palette.key, keySymbols)
-                    MiniKey(Modifier.weight(2.2f), palette, palette.key, keySpace)
-                    MiniKey(Modifier.weight(1f), palette, palette.enter, "\u21B5", enterKey = true)
+                    MiniKey(Modifier.weight(1f), palette, MiniKind.LETTER, keySymbols)
+                    MiniKey(Modifier.weight(2.2f), palette, MiniKind.SPACE, keySpace)
+                    MiniKey(Modifier.weight(1f), palette, MiniKind.ENTER, "\u21B5")
                 }
             }
             if (selected) {
@@ -237,28 +239,49 @@ private fun ThemeChoiceCard(
     }
 }
 
+private enum class MiniKind { LETTER, SPACE, ENTER }
+
+/**
+ * A small key. Themes with "no borders" draw the letter keys without any background, the space key as a pill and the
+ * enter key as a circle.
+ */
 @Composable
 private fun MiniKey(
     modifier: Modifier,
     palette: UiThemePalette,
-    color: Color,
+    kind: MiniKind,
     label: String,
-    enterKey: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(5.dp)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .let { if (palette.flat && !enterKey) it else it.shadow(1.dp, shape) }
-            .background(color, shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (enterKey) Color.White else palette.keyText,
-            fontSize = 9.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-        )
+    val flat = palette.flat
+    val shape = when {
+        flat && kind == MiniKind.SPACE -> RoundedCornerShape(percent = 50)
+        flat && kind == MiniKind.ENTER -> CircleShape
+        else -> RoundedCornerShape(5.dp)
+    }
+    val color = when (kind) {
+        MiniKind.LETTER -> if (flat) Color.Transparent else palette.key
+        MiniKind.SPACE -> palette.space
+        MiniKind.ENTER -> palette.enter
+    }
+    val keyModifier = if (flat && kind == MiniKind.ENTER) {
+        Modifier.fillMaxHeight().aspectRatio(1f)
+    } else {
+        Modifier.fillMaxWidth().fillMaxHeight()
+    }
+    Box(modifier = modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = keyModifier
+                .let { if (flat || color.alpha < 0.05f) it else it.shadow(1.dp, shape) }
+                .background(color, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                color = if (kind == MiniKind.ENTER) Color.White else palette.keyText,
+                fontSize = 9.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Clip,
+            )
+        }
     }
 }

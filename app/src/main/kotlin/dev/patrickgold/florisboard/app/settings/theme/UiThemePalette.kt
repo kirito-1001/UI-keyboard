@@ -34,14 +34,15 @@ data class UiThemePalette(
     val key: Color,
     val keyText: Color,
     val enter: Color,
+    val space: Color,
     val flat: Boolean,
 )
 
 private val DayFallback = UiThemePalette(
-    window = Color(0xFFE0E0E0), key = Color.White, keyText = Color.Black, enter = Color(0xFF4CAF50), flat = false,
+    window = Color(0xFFE0E0E0), key = Color.White, keyText = Color.Black, enter = Color(0xFF4CAF50), space = Color.White, flat = false,
 )
 private val NightFallback = UiThemePalette(
-    window = Color(0xFF212121), key = Color(0xFF424242), keyText = Color.White, enter = Color(0xFF4CAF50), flat = false,
+    window = Color(0xFF212121), key = Color(0xFF424242), keyText = Color.White, enter = Color(0xFF4CAF50), space = Color(0xFF424242), flat = false,
 )
 
 fun uiThemePalette(context: Context, ext: ThemeExtension, config: ThemeExtensionComponent): UiThemePalette {
@@ -69,6 +70,7 @@ fun uiThemePalette(context: Context, ext: ThemeExtension, config: ThemeExtension
             key = keyBg ?: fallback.key,
             keyText = prop("key", "foreground") ?: fallback.keyText,
             enter = prop("key[code=10]", "background") ?: fallback.enter,
+            space = prop("key[code=32]", "background") ?: keyBg ?: fallback.space,
             flat = keyBg == null || keyBg.alpha < 0.05f,
         )
     }.getOrDefault(fallback)
