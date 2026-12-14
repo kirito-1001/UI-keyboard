@@ -129,8 +129,10 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
         val keyLetter = uiString(R.string.ui__theme__key_letter)
         val keySymbols = uiString(R.string.ui__theme__key_symbols)
         val keySpace = uiString(R.string.ui__theme__key_space)
-        for ((extensionId, configs) in extGroupedThemes) key(extensionId) {
-            val ext = extensionManager.getExtensionById(extensionId) as? ThemeExtension ?: return@key
+        val themeGroups = extGroupedThemes.mapNotNull { (id, configs) ->
+            (extensionManager.getExtensionById(id) as? ThemeExtension)?.let { Triple(id, it, configs) }
+        }
+        for ((extensionId, ext, configs) in themeGroups) key(extensionId) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
