@@ -1399,7 +1399,7 @@
     <string name="ui__custom__slot_logo">Logo panel buttons</string>
     <string name="ui__custom__slot_suggest">Word suggestions key</string>
     <string name="ui__theme__key_letter">A</string>
-    <string name="ui__theme__key_symbols">?123</string>
+    <string name="ui__theme__key_symbols">\?123</string>
     <string name="ui__theme__key_space">English</string>
     <string name="ui__custom__share">Share</string>
     <string name="ui__custom__share_failed">Could not prepare the theme for sharing (does it have pictures?)</string>
