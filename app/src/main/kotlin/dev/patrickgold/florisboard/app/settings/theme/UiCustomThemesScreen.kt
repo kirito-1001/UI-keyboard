@@ -102,7 +102,7 @@ private val SaveGreen = Color(0xFF43D17A)
 @Composable
 fun UiCustomThemesScreen() = FlorisScreen {
     title = stringRes(R.string.ui__custom__title)
-    previewFieldVisible = false
+    previewFieldVisible = true
 
     val context = LocalContext.current
     val navController = LocalNavController.current

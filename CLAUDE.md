@@ -213,6 +213,8 @@ Custom theme slots EDIT / LOGO / SUGGEST (2026-12-14, commit 6b8a746, untested, 
 
 Theme pickers as cards (2026-12-14, commit ef965c1, untested, not compiled): Settings > Appearance > Ready themes > day / night (`app/settings/theme/ThemeManagerScreen.kt`) show each theme as a card (3 per row inside a rounded group card per extension, name under the card, green border + check when selected) that previews mini keys (letter, delete, ?123, space, green enter) in the theme's own colors. Colors come from `UiThemePalette.kt` (`uiThemePalette`: reads the stylesheet JSON from assets / the extension zip, resolves `@defines` vars for `window`, `key`, `key[code=10]`; Material You `dynamic-*` colors use typical Material values; anything unreadable falls back to default day / night colors; borderless themes (transparent key background) draw letter keys with no background, the space key as a pill (`key[code=32]` background) and the enter key as a circle). Text on the cards ("A" / "?123" / "English" or "ب" / "؟١٢٣" / "عربي") uses `uiString`, so it follows the app language. Selection logic and the bottom test keyboard are unchanged.
 
+Custom themes list preview (2026-12-14, untested): `UiCustomThemesScreen` (the list, not the editor) now has `previewFieldVisible = true`, so the test field and keyboard show under the cards and tapping a card shows the applied theme on the keyboard (same as Ready themes).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
