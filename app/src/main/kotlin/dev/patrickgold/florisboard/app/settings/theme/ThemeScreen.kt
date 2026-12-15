@@ -110,6 +110,7 @@ fun ThemeScreen() = FlorisScreen {
 
         UiThemesSettings()
 
-        AddonManagementReferenceBox(type = ExtensionListScreenType.EXT_THEME)
+        // Hidden at Khaled's request (2026-12-15); the extension screens still work:
+        // AddonManagementReferenceBox(type = ExtensionListScreenType.EXT_THEME)
     }
 }
