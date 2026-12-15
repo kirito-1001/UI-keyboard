@@ -53,6 +53,18 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "1b8e7f7",
+        ar = listOf(
+            "تمت إضافة محرك ثيمات كامل، ويمكنك الآن تخصيص المظهر لكل من: خلفية لوحة المفاتيح، وأزرار الحروف والأرقام، وأزرار الوظائف، وأزرار تعديل النص، وأزرار لوحة الشعار.",
+            "يمكنك إرسال الثيمات المخصصة واستقبالها ومشاركتها.",
+            "تمت مراجعة التأثيرات البصرية للبطاقات في هذه النسخة عن طريق أم كرما وحموزة، ربنا يديها الصحة ويسترها على حتة العقل اللي باقية لها.",
+        ),
+        en = listOf(
+            "A complete theme engine was added: you can now customize the keyboard background, the letter and digit keys, the function keys, the edit-text keys and the keys of the logo grid.",
+            "You can send, receive and share custom themes.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "746199c",
         ar = listOf(
             "الثيمات المخصصة: يمكنك الآن إعطاء كل ثيم اسمًا (اختياريًا) يظهر تحت بطاقته.",
