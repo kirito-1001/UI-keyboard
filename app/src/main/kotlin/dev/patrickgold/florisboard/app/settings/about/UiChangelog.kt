@@ -53,6 +53,17 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "64bc7c0",
+        ar = listOf(
+            "بطاقات اختيار الثيم الجاهز (النهاري والليلي) بتصميم جديد: أزرار اللوحة بأيقونات، وتحتها رمز الشمس أو القمر.",
+            "في صفحة الثيمات المخصصة زر \"إضافة\" يفتح قائمة: إنشاء جديد، أو إضافة ثيم من ذاكرة الهاتف.",
+        ),
+        en = listOf(
+            "The ready-theme picker cards (day and night) have a new design: keyboard keys with icons, and a sun or moon below.",
+            "The custom themes page has an \"Add\" button with a menu: create a new theme, or add a theme file from storage.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "1b8e7f7",
         ar = listOf(
             "تمت إضافة محرك ثيمات كامل، ويمكنك الآن تخصيص المظهر لكل من: خلفية لوحة المفاتيح، وأزرار الحروف والأرقام، وأزرار الوظائف، وأزرار تعديل النص، وأزرار لوحة الشعار.",
