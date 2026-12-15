@@ -126,25 +126,82 @@ fun UiCustomThemesScreen() = FlorisScreen {
 
     LaunchedEffect(context) { withContext(Dispatchers.IO) { UiCustomThemes.ensureLoaded(context) } }
 
-    actions {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 12.dp)
-                .clip(RoundedCornerShape(50))
-                .background(SaveGreen)
-                .clickable { navController.navigate(Routes.Settings.CustomThemeEditor("")) }
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                modifier = Modifier.size(18.dp),
-                imageVector = Icons.Default.Add,
-                contentDescription = null,
-                tint = Color.White,
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(text = stringRes(R.string.ui__custom__new), color = Color.White)
+    var addMenuOpen by remember { mutableStateOf(false) }
+    // 0 = nothing, 1 = added, 2 = already had it, 3 = not a theme file
+    var importOutcome by remember { mutableStateOf(0) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val imported = withContext(Dispatchers.IO) {
+                    if (UiThemeShare.isThemeFile(context, uri)) UiThemeShare.import(context, uri) else null
+                }
+                if (imported == null) {
+                    importOutcome = 3
+                } else {
+                    uiApplyCustomTheme(context, imported.theme.id)
+                    importOutcome = if (imported.alreadyHad) 2 else 1
+                }
+            }
         }
+    }
+
+    actions {
+        androidx.compose.foundation.layout.Box(modifier = Modifier.padding(horizontal = 12.dp)) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(SaveGreen)
+                    .clickable { addMenuOpen = true }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    tint = Color.White,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = stringRes(R.string.ui__custom__add), color = Color.White)
+            }
+            androidx.compose.material3.DropdownMenu(expanded = addMenuOpen, onDismissRequest = { addMenuOpen = false }) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringRes(R.string.ui__custom__new)) },
+                    leadingIcon = { Icon(UiIcons.NewCircle, null, modifier = Modifier.size(22.dp)) },
+                    onClick = {
+                        addMenuOpen = false
+                        navController.navigate(Routes.Settings.CustomThemeEditor(""))
+                    },
+                )
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringRes(R.string.ui__custom__add_storage)) },
+                    leadingIcon = { Icon(UiIcons.ImportTray, null, modifier = Modifier.size(22.dp)) },
+                    onClick = {
+                        addMenuOpen = false
+                        importLauncher.launch(arrayOf("*/*"))
+                    },
+                )
+            }
+        }
+    }
+
+    if (importOutcome != 0) {
+        val info = when (importOutcome) {
+            1 -> dev.patrickgold.florisboard.app.settings.advanced.ResultInfo(
+                success = true,
+                title = stringRes(R.string.ui__custom__import_added),
+                line1 = stringRes(R.string.ui__custom__import_line),
+            )
+            2 -> dev.patrickgold.florisboard.app.settings.advanced.ResultInfo(
+                success = true,
+                title = stringRes(R.string.ui__custom__import_existed),
+            )
+            else -> dev.patrickgold.florisboard.app.settings.advanced.ResultInfo(
+                success = false,
+                title = stringRes(R.string.ui__custom__import_invalid),
+            )
+        }
+        dev.patrickgold.florisboard.app.settings.advanced.ResultCardDialog(info) { importOutcome = 0 }
     }
 
     content {

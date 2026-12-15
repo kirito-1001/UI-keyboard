@@ -34,6 +34,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.extensionManager
+import dev.patrickgold.florisboard.ime.uikb.UiIcons
 import dev.patrickgold.florisboard.ime.theme.ThemeExtensionComponent
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
@@ -126,9 +130,6 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
         }
         val darkPage = MaterialTheme.colorScheme.background.luminance() < 0.5f
         val groupColor = if (darkPage) Color(0xFF1E1E1E) else Color(0xFFF8F8FA)
-        val keyLetter = uiString(R.string.ui__theme__key_letter)
-        val keySymbols = uiString(R.string.ui__theme__key_symbols)
-        val keySpace = uiString(R.string.ui__theme__key_space)
         val themeGroups = extGroupedThemes.mapNotNull { (id, configs) ->
             (extensionManager.getExtensionById(id) as? ThemeExtension)?.let { Triple(id, it, configs) }
         }
@@ -141,14 +142,8 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
                     .padding(12.dp),
             ) {
                 Text(
-                    text = ext.meta.title,
+                    text = if (extensionId.endsWith(".my")) "UI keyboard theme (Material You)" else "UI keyboard theme",
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                Text(
-                    text = extensionId,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalContentColor.current.copy(alpha = 0.56f),
                     modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
                 )
                 for (rowConfigs in configs.chunked(3)) {
@@ -162,13 +157,10 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
                             }
                             ThemeChoiceCard(
                                 modifier = Modifier.weight(1f),
-                                name = config.label,
+                                night = action == ThemeManagerScreenAction.SELECT_NIGHT,
                                 palette = palette,
                                 selected = activeThemeId.extensionId == extensionId &&
                                     activeThemeId.componentId == config.id,
-                                keyLetter = keyLetter,
-                                keySymbols = keySymbols,
-                                keySpace = keySpace,
                                 onClick = { setTheme(extensionId, config.id) },
                             )
                         }
@@ -182,16 +174,16 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
 
 private val SelectGreen = Color(0xFF2FB36A)
 
-/** One theme as a small card that previews some keys of the keyboard in the theme's own colors. */
+/**
+ * One theme as a small card that previews some keys of the keyboard in the theme's own colors (three keys with the
+ * logo glyph, the space key and the enter key). Under it a sun (day) or a moon (night) shows what the screen picks.
+ */
 @Composable
 private fun ThemeChoiceCard(
     modifier: Modifier,
-    name: String,
+    night: Boolean,
     palette: UiThemePalette,
     selected: Boolean,
-    keyLetter: String,
-    keySymbols: String,
-    keySpace: String,
     onClick: () -> Unit,
 ) {
     Column(modifier = modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -208,14 +200,11 @@ private fun ThemeChoiceCard(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MiniKey(Modifier.weight(1f), palette, MiniKind.LETTER, keyLetter)
-                    MiniKey(Modifier.weight(1f), palette, MiniKind.LETTER, keyLetter)
-                    MiniKey(Modifier.weight(1f), palette, MiniKind.LETTER, "\u232B")
+                    repeat(3) { MiniKey(Modifier.weight(1f), palette, MiniKind.LETTER, UiIcons.KeyGlyph) }
                 }
                 Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MiniKey(Modifier.weight(1f), palette, MiniKind.LETTER, keySymbols)
-                    MiniKey(Modifier.weight(2.2f), palette, MiniKind.SPACE, keySpace)
-                    MiniKey(Modifier.weight(1f), palette, MiniKind.ENTER, "\u21B5")
+                    MiniKey(Modifier.weight(2.2f), palette, MiniKind.SPACE, UiIcons.SpaceGlyph)
+                    MiniKey(Modifier.weight(1f), palette, MiniKind.ENTER, UiIcons.EnterGlyph)
                 }
             }
             if (selected) {
@@ -230,13 +219,11 @@ private fun ThemeChoiceCard(
                 }
             }
         }
-        Text(
-            text = name,
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 5.dp),
+        Icon(
+            imageVector = if (night) Icons.Default.DarkMode else Icons.Default.LightMode,
+            contentDescription = null,
+            tint = if (selected) SelectGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp).size(20.dp),
         )
     }
 }
@@ -244,45 +231,37 @@ private fun ThemeChoiceCard(
 private enum class MiniKind { LETTER, SPACE, ENTER }
 
 /**
- * A small key. Themes with "no borders" draw the letter keys without any background, the space key as a pill and the
- * enter key as a circle.
+ * A small key with a glyph. Themes with "no borders" draw the letter and enter keys without any background (only the
+ * glyph) and keep the background of the space key.
  */
 @Composable
 private fun MiniKey(
     modifier: Modifier,
     palette: UiThemePalette,
     kind: MiniKind,
-    label: String,
+    glyph: ImageVector,
 ) {
     val flat = palette.flat
-    val shape = when {
-        flat && kind == MiniKind.SPACE -> RoundedCornerShape(percent = 50)
-        flat && kind == MiniKind.ENTER -> CircleShape
-        else -> RoundedCornerShape(5.dp)
-    }
-    val color = when (kind) {
-        MiniKind.LETTER -> if (flat) Color.Transparent else palette.key
-        MiniKind.SPACE -> palette.space
-        MiniKind.ENTER -> palette.enter
-    }
-    val keyModifier = if (flat && kind == MiniKind.ENTER) {
-        Modifier.fillMaxHeight().aspectRatio(1f)
-    } else {
-        Modifier.fillMaxWidth().fillMaxHeight()
+    val shape = RoundedCornerShape(5.dp)
+    val color = when {
+        flat && kind != MiniKind.SPACE -> Color.Transparent
+        kind == MiniKind.SPACE -> palette.space
+        else -> palette.key
     }
     Box(modifier = modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
         Box(
-            modifier = keyModifier
-                .let { if (flat || color.alpha < 0.05f) it else it.shadow(1.dp, shape) }
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .let { if (color.alpha < 0.05f) it else it.shadow(1.dp, shape) }
                 .background(color, shape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = label,
-                color = if (kind == MiniKind.ENTER) Color.White else palette.keyText,
-                fontSize = 9.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
+            Icon(
+                imageVector = glyph,
+                contentDescription = null,
+                tint = palette.keyText,
+                modifier = Modifier.size(if (kind == MiniKind.LETTER) 18.dp else 16.dp),
             )
         }
     }

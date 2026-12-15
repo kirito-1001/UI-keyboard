@@ -1411,4 +1411,6 @@
     <string name="ui__import__label">Import theme or extension</string>
     <string name="ui__backup__custom_themes">Custom themes (saved themes and their pictures)</string>
     <string name="ui__backup__learned_words">Prediction word base (words learned from your typing)</string>
+    <string name="ui__custom__add">Add</string>
+    <string name="ui__custom__add_storage">Add from storage</string>
 </resources>

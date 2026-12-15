@@ -1179,4 +1179,6 @@
     <string name="ui__import__label">استيراد ثيم أو إضافة</string>
     <string name="ui__backup__custom_themes">الثيمات المخصصة (الثيمات المحفوظة وصورها)</string>
     <string name="ui__backup__learned_words">قاعدة كلمات التنبؤ (الكلمات التي تعلّمها التطبيق من كتابتك)</string>
+    <string name="ui__custom__add">إضافة</string>
+    <string name="ui__custom__add_storage">إضافة من الذاكرة</string>
 </resources>
