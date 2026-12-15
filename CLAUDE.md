@@ -222,6 +222,8 @@ Lessons: a string value starting with `?` or `@` must be escaped in strings.xml 
 
 Theme picker redesign + Add menu (2026-12-15, commit see changelog, untested, not compiled): day/night theme cards (`ThemeManagerScreen.kt`) now show 3 keys with the traced `UiIcons.KeyGlyph` (vertical), a space key (`SpaceGlyph`) and an enter key (`EnterGlyph`) in the theme's colors; borderless themes draw only glyphs (space keeps its background); under each card a sun (day screen) / moon (night screen) icon replaces the name; group titles are "UI keyboard theme" and "UI keyboard theme (Material You)" (ids ending ".my"); the card letters/language strings are no longer used. Custom themes page: "Add" pill opens a menu with "New" (`UiIcons.NewCircle`) and "Add from storage" (`UiIcons.ImportTray`; OpenDocument `*/*`, `UiThemeShare.isThemeFile` + `import`, applies the theme, `ResultCardDialog`).
 
+Picker fixes (2026-12-15, untested, not compiled): theme cards are drawn left to right (`LocalLayoutDirection` Ltr: space left, enter right, check mark top right); the icon under a card is a moon for a dark card and a sun for a light one (`palette.window.luminance() < 0.5f`) on both day and night screens; custom theme cards have three equal pills (`CardPill`: share, edit, delete in red tint) under the picture instead of small round icons on it (still laid out from the right).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

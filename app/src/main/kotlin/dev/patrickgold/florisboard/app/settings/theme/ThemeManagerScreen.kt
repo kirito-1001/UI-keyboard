@@ -45,6 +45,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -157,7 +161,6 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
                             }
                             ThemeChoiceCard(
                                 modifier = Modifier.weight(1f),
-                                night = action == ThemeManagerScreenAction.SELECT_NIGHT,
                                 palette = palette,
                                 selected = activeThemeId.extensionId == extensionId &&
                                     activeThemeId.componentId == config.id,
@@ -181,12 +184,13 @@ private val SelectGreen = Color(0xFF2FB36A)
 @Composable
 private fun ThemeChoiceCard(
     modifier: Modifier,
-    night: Boolean,
     palette: UiThemePalette,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     Column(modifier = modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        // The card is always drawn left to right, like the keyboard itself (space on the left, enter on the right)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -211,6 +215,7 @@ private fun ThemeChoiceCard(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
+                        .offset(x = 5.dp, y = (-5).dp)
                         .size(18.dp)
                         .background(SelectGreen, CircleShape),
                     contentAlignment = Alignment.Center,
@@ -219,8 +224,10 @@ private fun ThemeChoiceCard(
                 }
             }
         }
+        }
+        // A sun under a light card, a moon under a dark one
         Icon(
-            imageVector = if (night) Icons.Default.DarkMode else Icons.Default.LightMode,
+            imageVector = if (palette.window.luminance() < 0.5f) Icons.Default.DarkMode else Icons.Default.LightMode,
             contentDescription = null,
             tint = if (selected) SelectGreen else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp).size(20.dp),

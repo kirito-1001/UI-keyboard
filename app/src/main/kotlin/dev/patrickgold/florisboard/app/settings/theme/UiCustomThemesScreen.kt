@@ -334,16 +334,16 @@ private fun RowScope.CustomThemeCard(
                 )
             }
         }
-        // Always laid out from the right: share, edit, delete (whatever the app language is)
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Row(
-                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                CardIconButton(Icons.Default.Share, stringRes(R.string.ui__custom__share), onShare)
-                CardIconButton(Icons.Default.Edit, stringRes(R.string.ui__custom__edit), onEdit)
-                CardIconButton(Icons.Default.Delete, stringRes(R.string.ui__custom__delete), onDelete)
-            }
+    }
+    // Three equal pills under the picture, always laid out from the right: share, edit, delete (whatever the app language is)
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            CardPill(Icons.Default.Share, stringRes(R.string.ui__custom__share), false, onShare, Modifier.weight(1f))
+            CardPill(Icons.Default.Edit, stringRes(R.string.ui__custom__edit), false, onEdit, Modifier.weight(1f))
+            CardPill(Icons.Default.Delete, stringRes(R.string.ui__custom__delete), true, onDelete, Modifier.weight(1f))
         }
     }
     if (theme.name.isNotBlank()) {
@@ -375,20 +375,27 @@ private fun MiniKey(image: ImageBitmap?, color: Color, modifier: Modifier) {
 }
 
 @Composable
-private fun CardIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+private fun CardPill(
+    icon: ImageVector,
+    description: String,
+    danger: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val tint = if (danger) Color(0xFFE5504A) else MaterialTheme.colorScheme.onSurface
     Box(
-        modifier = Modifier
-            .size(24.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.45f))
+        modifier = modifier
+            .height(32.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (danger) Color(0x1FE5504A) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(16.dp),
             imageVector = icon,
             contentDescription = description,
-            tint = Color.White,
+            tint = tint,
         )
     }
 }
