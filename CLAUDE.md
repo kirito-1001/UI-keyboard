@@ -224,6 +224,8 @@ Theme picker redesign + Add menu (2026-12-15, commit see changelog, untested, no
 
 Picker fixes (2026-12-15, untested, not compiled): theme cards are drawn left to right (`LocalLayoutDirection` Ltr: space left, enter right, check mark top right); the icon under a card is a moon for a dark card and a sun for a light one (`palette.window.luminance() < 0.5f`) on both day and night screens; custom theme cards have three equal pills (`CardPill`: share, edit, delete in red tint) under the picture instead of small round icons on it (still laid out from the right).
 
+Restore result card (2026-12-15, untested, not compiled): `RestoreScreen.performRestore` returns a `RestoreSummary` (settings, themes added/already there, learned words, clipboard count, wallet) and the result card lists every restored part (strings `ui__result__settings_restored/themes_restored/learned_restored/clipboard_restored`); before, only the wallet line was shown although everything selected was restored. Wallet "0 cards, 0 logins" is normal when the cards already exist (merge skips duplicates).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

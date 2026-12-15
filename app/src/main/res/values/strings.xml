@@ -1333,6 +1333,10 @@
     <string name="ui__result__file_label">File:</string>
     <string name="ui__result__folder_label">Folder:</string>
     <string name="ui__result__reason_label">Reason:</string>
+    <string name="ui__result__settings_restored">Settings: restored</string>
+    <string name="ui__result__themes_restored">Custom themes: {added} added, {skipped} already there</string>
+    <string name="ui__result__learned_restored">Prediction words: restored</string>
+    <string name="ui__result__clipboard_restored">Clipboard: {count} items restored</string>
     <string name="ui__result__wallet_added">Wallet: added {cards} cards and {logins} logins</string>
     <string name="ui__result__folder_failed">Could not save in the folder. Choose the path again.</string>
     <string name="ui__backup__choice_title">Protect the backup with a password?</string>

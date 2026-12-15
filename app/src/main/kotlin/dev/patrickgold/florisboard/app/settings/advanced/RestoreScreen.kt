@@ -94,6 +94,16 @@ object Restore {
     const val BACKUP_ARCHIVE_FILE_NAME = "backup.zip"
 }
 
+/** What a restore brought back, shown on the result card. */
+private class RestoreSummary(
+    var settings: Boolean = false,
+    var themesAdded: Int = 0,
+    var themesSkipped: Int = 0,
+    var learned: Boolean = false,
+    var clipboard: Int = 0,
+    var wallet: UiVault.ImportResult? = null,
+)
+
 @Composable
 fun RestoreScreen() = FlorisScreen {
     title = stringRes(R.string.backup_and_restore__restore__title)
@@ -133,13 +143,29 @@ fun RestoreScreen() = FlorisScreen {
         )
     }
 
-    fun okCard(wallet: UiVault.ImportResult?, close: Boolean) {
+    fun okCard(summary: RestoreSummary, close: Boolean) {
+        val lines = ArrayList<String>()
+        if (summary.settings) lines.add(context.stringResOf(R.string.ui__result__settings_restored))
+        if (summary.themesAdded + summary.themesSkipped > 0) {
+            lines.add(
+                context.stringResOf(
+                    R.string.ui__result__themes_restored,
+                    "added" to summary.themesAdded,
+                    "skipped" to summary.themesSkipped,
+                )
+            )
+        }
+        if (summary.learned) lines.add(context.stringResOf(R.string.ui__result__learned_restored))
+        if (summary.clipboard > 0) {
+            lines.add(context.stringResOf(R.string.ui__result__clipboard_restored, "count" to summary.clipboard))
+        }
+        summary.wallet?.let {
+            lines.add(context.stringResOf(R.string.ui__result__wallet_added, "cards" to it.cards, "logins" to it.logins))
+        }
         resultCard = ResultInfo(
             success = true,
             title = context.stringResOf(R.string.ui__result__restore_ok),
-            line1 = wallet?.let {
-                context.stringResOf(R.string.ui__result__wallet_added, "cards" to it.cards, "logins" to it.logins)
-            },
+            line1 = lines.joinToString("\n").ifBlank { null },
             closeScreen = close,
         )
     }
@@ -205,9 +231,9 @@ fun RestoreScreen() = FlorisScreen {
         },
     )
 
-    suspend fun performRestore(): UiVault.ImportResult? {
+    suspend fun performRestore(): RestoreSummary {
         val workspace = restoreWorkspace!!
-        var walletResult: UiVault.ImportResult? = null
+        val summary = RestoreSummary()
         val shouldReset = importStrategy == ImportStrategy.Erase
         if (restoreFilesSelector.jetprefDatastore) {
             val file = workspace.outputDir
@@ -216,6 +242,7 @@ fun RestoreScreen() = FlorisScreen {
             if (file.exists()) {
                 val fileBasedStorage = FileBasedStorage(file.path)
                 FlorisPreferenceStore.import(importStrategy, fileBasedStorage).getOrThrow()
+                summary.settings = true
             }
         }
         if (restoreFilesSelector.customThemes && hasThemes) {
@@ -225,14 +252,19 @@ fun RestoreScreen() = FlorisScreen {
                 workspace.outputDir.subDir(Backup.THEMES_DIR_NAME).listFiles()
                     ?.filter { it.name.endsWith(Backup.THEME_FILE_EXT) }
                     ?.sortedBy { it.name }
-                    ?.forEach { UiThemeShare.import(context, android.net.Uri.fromFile(it)) }
+                    ?.forEach {
+                        val imported = UiThemeShare.import(context, android.net.Uri.fromFile(it))
+                        if (imported != null) {
+                            if (imported.alreadyHad) summary.themesSkipped++ else summary.themesAdded++
+                        }
+                    }
             }
             // The restored settings may name a custom theme which now has another id: do not keep a dangling one
             val activeId = prefs.theme.uiCustomThemeId.get()
             if (activeId.isNotBlank() && UiCustomThemes.find(activeId) == null) prefs.theme.uiCustomThemeId.set("")
         }
         if (restoreFilesSelector.learnedWords && hasLearned) {
-            withContext(Dispatchers.IO) {
+            summary.learned = withContext(Dispatchers.IO) {
                 UiLearned.mergeFrom(
                     context,
                     workspace.outputDir.subDir(Backup.LEARNED_DIR_NAME).subFile(Backup.LEARNED_FILE_NAME),
@@ -253,7 +285,9 @@ fun RestoreScreen() = FlorisScreen {
                 val clipboardItems = clipboardFilesDir.subFile(Backup.CLIPBOARD_TEXT_ITEMS_JSON_NAME)
                 if (clipboardItems.exists()) {
                     val clipboardItemsList = clipboardItems.readJson<List<ClipboardItem>>()
-                    clipboardManager.restoreHistory(items = clipboardItemsList.filter { it.type == ItemType.TEXT })
+                    val textItems = clipboardItemsList.filter { it.type == ItemType.TEXT }
+                    clipboardManager.restoreHistory(items = textItems)
+                    summary.clipboard += textItems.size
                 }
             }
             if (restoreFilesSelector.clipboardImageItems) {
@@ -272,7 +306,9 @@ fun RestoreScreen() = FlorisScreen {
                             )
                         )
                     }
-                    clipboardManager.restoreHistory(items = clipboardItemsList.filter { it.type == ItemType.IMAGE })
+                    val imageItems = clipboardItemsList.filter { it.type == ItemType.IMAGE }
+                    clipboardManager.restoreHistory(items = imageItems)
+                    summary.clipboard += imageItems.size
                 }
             }
             if (restoreFilesSelector.clipboardVideoItems) {
@@ -291,7 +327,9 @@ fun RestoreScreen() = FlorisScreen {
                             )
                         )
                     }
-                    clipboardManager.restoreHistory(items = clipboardItemsList.filter { it.type == ItemType.VIDEO })
+                    val videoItems = clipboardItemsList.filter { it.type == ItemType.VIDEO }
+                    clipboardManager.restoreHistory(items = videoItems)
+                    summary.clipboard += videoItems.size
                 }
             }
         }
@@ -300,13 +338,13 @@ fun RestoreScreen() = FlorisScreen {
                 val walletFile = workspace.outputDir.subDir("wallet").subFile(Backup.WALLET_JSON_NAME)
                 val backup = UiVault.parseBackupJson(walletFile.readText())
                 if (backup != null) {
-                    walletResult = withContext(kotlinx.coroutines.Dispatchers.IO) { UiVault.mergeBackup(context, backup) }
+                    summary.wallet = withContext(kotlinx.coroutines.Dispatchers.IO) { UiVault.mergeBackup(context, backup) }
                 }
             } finally {
                 UiVault.lockSettings()
             }
         }
-        return walletResult
+        return summary
     }
 
     bottomBar {
@@ -324,8 +362,7 @@ fun RestoreScreen() = FlorisScreen {
                     val startRestore = {
                         restoreScope.launch(Dispatchers.Main) {
                             try {
-                                val walletResult = performRestore()
-                                okCard(walletResult, close = true)
+                                okCard(performRestore(), close = true)
                             } catch (e: Throwable) {
                                 e.printStackTrace()
                                 failCard(e.localizedMessage)
@@ -505,7 +542,7 @@ fun RestoreScreen() = FlorisScreen {
                                                     runCatching { UiVault.mergeBackup(context, backup) }.getOrNull()
                                                 }
                                                 UiVault.lockSettings()
-                                                if (result != null) okCard(result, close = false)
+                                                if (result != null) okCard(RestoreSummary(wallet = result), close = false)
                                                 else failCard(null)
                                             }
                                         }

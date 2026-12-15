@@ -1101,6 +1101,10 @@
     <string name="ui__result__file_label">الملف:</string>
     <string name="ui__result__folder_label">المجلد:</string>
     <string name="ui__result__reason_label">السبب:</string>
+    <string name="ui__result__settings_restored">الإعدادات: تمت استعادتها</string>
+    <string name="ui__result__themes_restored">الثيمات المخصصة: أُضيف {added} وموجود مسبقًا {skipped}</string>
+    <string name="ui__result__learned_restored">كلمات التنبؤ: تمت استعادتها</string>
+    <string name="ui__result__clipboard_restored">الحافظة: استُعيد {count} عنصر</string>
     <string name="ui__result__wallet_added">المحفظة: أُضيفت {cards} بطاقة و{logins} بيانات دخول</string>
     <string name="ui__result__folder_failed">تعذّر الحفظ في المجلد. اختر المسار من جديد.</string>
     <string name="ui__backup__choice_title">حماية النسخة بكلمة مرور؟</string>
