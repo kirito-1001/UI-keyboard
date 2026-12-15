@@ -128,11 +128,14 @@ fun QuickActionButton(
             contentAlignment = Alignment.Center,
         ) {
             // Picture of the logo panel buttons from the active custom theme
-            if (type == QuickActionBarType.INTERACTIVE_TILE && isEnabled) {
+            // (it also covers the inner padding of the tile, and is faded while the button is disabled)
+            if (type == QuickActionBarType.INTERACTIVE_TILE) {
                 UiCustomSlotPicture(
                     UiCustomSlot.LOGO,
                     androidx.compose.foundation.shape.RoundedCornerShape(percent = 20),
                     isPressed,
+                    bleed = 4.dp,
+                    alpha = if (isEnabled) 1f else 0.4f,
                 )
             }
             Column(

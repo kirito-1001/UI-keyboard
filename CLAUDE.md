@@ -226,6 +226,8 @@ Picker fixes (2026-12-15, untested, not compiled): theme cards are drawn left to
 
 Restore result card (2026-12-15, untested, not compiled): `RestoreScreen.performRestore` returns a `RestoreSummary` (settings, themes added/already there, learned words, clipboard count, wallet) and the result card lists every restored part (strings `ui__result__settings_restored/themes_restored/learned_restored/clipboard_restored`); before, only the wallet line was shown although everything selected was restored. Wallet "0 cards, 0 logins" is normal when the cards already exist (merge skips duplicates).
 
+Numeric panel + logo tile pictures (2026-12-16, untested, not compiled): `NumericPanel.kt` keys now use custom-theme pictures (digits, `#`, `*` and the symbol column = LETTERS, delete = DELETE, back = SYMBOLS, space = SPACE, enter = ENTER); logo grid tiles: `UiCustomSlotPicture(bleed = 4.dp, alpha)` grows the picture over the tile's 4dp inner padding (no dark rim) and shows it faded (40%) on disabled tiles (e.g. copy / cut without a selection).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

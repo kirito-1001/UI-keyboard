@@ -86,6 +86,7 @@ fun NumericPanel(modifier: Modifier = Modifier) {
         UiTapKey(
             onClick = { commit(label) },
             modifier = Modifier.weight(1f).fillMaxHeight(),
+            pictureSlot = UiCustomSlot.LETTERS,
         ) {
             SnyggText(text = label)
         }
@@ -103,6 +104,7 @@ fun NumericPanel(modifier: Modifier = Modifier) {
                 UiTapKey(
                     onClick = { commit(symbol) },
                     modifier = Modifier.fillMaxWidth().height(panelHeight / 5),
+                    pictureSlot = UiCustomSlot.LETTERS,
                 ) {
                     SnyggText(text = symbol)
                 }
@@ -135,12 +137,14 @@ fun NumericPanel(modifier: Modifier = Modifier) {
                 keyData = TextKeyData.DELETE,
                 inputEventDispatcher = dispatcher,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                pictureSlot = UiCustomSlot.DELETE,
             ) {
                 Icon(Icons.AutoMirrored.Outlined.Backspace, contentDescription = null)
             }
             UiTapKey(
                 onClick = { UiPanelState.panel = UiPanel.NONE },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                pictureSlot = UiCustomSlot.SYMBOLS,
             ) {
                 UiKeyLabel(uiString(R.string.ui__edit__back))
             }
@@ -148,6 +152,7 @@ fun NumericPanel(modifier: Modifier = Modifier) {
                 keyData = TextKeyData.SPACE,
                 inputEventDispatcher = dispatcher,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                pictureSlot = UiCustomSlot.SPACE,
             ) {
                 Icon(Icons.Default.SpaceBar, contentDescription = null)
             }
@@ -155,6 +160,7 @@ fun NumericPanel(modifier: Modifier = Modifier) {
                 keyData = EnterKeyData,
                 inputEventDispatcher = dispatcher,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                pictureSlot = UiCustomSlot.ENTER,
             ) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardReturn, contentDescription = null)
             }

@@ -32,11 +32,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import org.json.JSONArray
@@ -243,12 +247,40 @@ fun BoxScope.UiCustomKeyPicture(code: Int, shape: Shape?, pressed: Boolean, dim:
     UiCustomSlotPicture(slot, shape, pressed, dim)
 }
 
-/** The picture of a slot of the active custom theme (nothing is drawn without one), cut to [shape]. */
+/**
+ * The picture of a slot of the active custom theme (nothing is drawn without one), cut to [shape].
+ * [bleed] grows the picture by that much on every side (to cover the inner padding of the element it is drawn in),
+ * [alpha] fades it (used for disabled buttons).
+ */
 @Composable
-fun BoxScope.UiCustomSlotPicture(slot: UiCustomSlot, shape: Shape?, pressed: Boolean, dim: Boolean = false) {
+fun BoxScope.UiCustomSlotPicture(
+    slot: UiCustomSlot,
+    shape: Shape?,
+    pressed: Boolean,
+    dim: Boolean = false,
+    bleed: Dp = 0.dp,
+    alpha: Float = 1f,
+) {
     val custom = LocalUiCustomTheme.current ?: return
     val bitmap = custom.images[slot] ?: return
-    Box(modifier = Modifier.matchParentSize().clip(shape ?: RoundedCornerShape(8.dp))) {
+    val bleedModifier = if (bleed > 0.dp) {
+        Modifier.layout { measurable, constraints ->
+            val b = bleed.roundToPx()
+            val placeable = measurable.measure(
+                Constraints.fixed(constraints.maxWidth + 2 * b, constraints.maxHeight + 2 * b)
+            )
+            layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-b, -b) }
+        }
+    } else {
+        Modifier
+    }
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .then(bleedModifier)
+            .clip(shape ?: RoundedCornerShape(8.dp))
+            .alpha(alpha),
+    ) {
         Image(
             modifier = Modifier.fillMaxSize(),
             bitmap = bitmap,
