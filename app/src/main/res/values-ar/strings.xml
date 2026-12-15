@@ -1177,4 +1177,6 @@
     <string name="ui__custom__import_existed">هذا الثيم موجود عندك، فتم تطبيقه</string>
     <string name="ui__custom__import_invalid">الملف ليس ثيمًا صالحًا</string>
     <string name="ui__import__label">استيراد ثيم أو إضافة</string>
+    <string name="ui__backup__custom_themes">الثيمات المخصصة (الثيمات المحفوظة وصورها)</string>
+    <string name="ui__backup__learned_words">قاعدة كلمات التنبؤ (الكلمات التي تعلّمها التطبيق من كتابتك)</string>
 </resources>

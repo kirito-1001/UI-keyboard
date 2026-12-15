@@ -126,6 +126,15 @@ object UiCustomThemes {
         cleanup(context)
     }
 
+    /** Deletes every saved theme (used by "erase, then restore"). */
+    @Synchronized
+    fun deleteAll(context: Context) {
+        ensureLoaded(context)
+        write(context, emptyList())
+        themes.value = emptyList()
+        cleanup(context)
+    }
+
     /** Removes the pictures which no saved theme uses any more (left behind by discarded edits). */
     private fun cleanup(context: Context) {
         val used = themes.value.flatMap { it.images.values }.toSet()

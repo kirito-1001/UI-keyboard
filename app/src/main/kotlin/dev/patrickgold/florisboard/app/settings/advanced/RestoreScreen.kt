@@ -56,6 +56,9 @@ import dev.patrickgold.florisboard.lib.cache.CacheManager
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.florisboard.lib.ext.ExtensionManager
 import dev.patrickgold.florisboard.lib.io.ZipUtils
+import dev.patrickgold.florisboard.ime.nlp.UiLearned
+import dev.patrickgold.florisboard.ime.uikb.UiCustomThemes
+import dev.patrickgold.florisboard.ime.uikb.UiThemeShare
 import dev.patrickgold.florisboard.ime.uikb.UiVault
 import kotlinx.coroutines.withContext
 import androidx.compose.material3.AlertDialog
@@ -117,6 +120,9 @@ fun RestoreScreen() = FlorisScreen {
     var passwordWrong by remember { mutableStateOf(false) }
     var passwordBusy by remember { mutableStateOf(false) }
     var hasWallet by remember { mutableStateOf(false) }
+    var hasThemes by remember { mutableStateOf(false) }
+    var hasLearned by remember { mutableStateOf(false) }
+    val prefs by FlorisPreferenceStore
     var resultCard by remember { mutableStateOf<ResultInfo?>(null) }
 
     fun failCard(reason: String?) {
@@ -163,6 +169,9 @@ fun RestoreScreen() = FlorisScreen {
             else -> null
         }
         hasWallet = workspace.outputDir.subDir("wallet").subFile(Backup.WALLET_JSON_NAME).exists()
+        hasThemes = workspace.outputDir.subDir(Backup.THEMES_DIR_NAME).listFiles()
+            ?.any { it.name.endsWith(Backup.THEME_FILE_EXT) } == true
+        hasLearned = workspace.outputDir.subDir(Backup.LEARNED_DIR_NAME).subFile(Backup.LEARNED_FILE_NAME).isFile
         restoreWorkspace = workspace
     }
 
@@ -209,25 +218,26 @@ fun RestoreScreen() = FlorisScreen {
                 FlorisPreferenceStore.import(importStrategy, fileBasedStorage).getOrThrow()
             }
         }
-        val workspaceFilesDir = workspace.outputDir.subDir("files")
-        if (restoreFilesSelector.imeKeyboard) {
-            val srcDir = workspaceFilesDir.subDir(ExtensionManager.IME_KEYBOARD_PATH)
-            val dstDir = context.filesDir.subDir(ExtensionManager.IME_KEYBOARD_PATH)
-            if (shouldReset) {
-                dstDir.deleteContentsRecursively()
+        if (restoreFilesSelector.customThemes && hasThemes) {
+            withContext(Dispatchers.IO) {
+                UiCustomThemes.ensureLoaded(context)
+                if (shouldReset) UiCustomThemes.deleteAll(context)
+                workspace.outputDir.subDir(Backup.THEMES_DIR_NAME).listFiles()
+                    ?.filter { it.name.endsWith(Backup.THEME_FILE_EXT) }
+                    ?.sortedBy { it.name }
+                    ?.forEach { UiThemeShare.import(context, android.net.Uri.fromFile(it)) }
             }
-            if (srcDir.exists()) {
-                srcDir.copyRecursively(dstDir, overwrite = true)
-            }
+            // The restored settings may name a custom theme which now has another id: do not keep a dangling one
+            val activeId = prefs.theme.uiCustomThemeId.get()
+            if (activeId.isNotBlank() && UiCustomThemes.find(activeId) == null) prefs.theme.uiCustomThemeId.set("")
         }
-        if (restoreFilesSelector.imeTheme) {
-            val srcDir = workspaceFilesDir.subDir(ExtensionManager.IME_THEME_PATH)
-            val dstDir = context.filesDir.subDir(ExtensionManager.IME_THEME_PATH)
-            if (shouldReset) {
-                dstDir.deleteContentsRecursively()
-            }
-            if (srcDir.exists()) {
-                srcDir.copyRecursively(dstDir, overwrite = true)
+        if (restoreFilesSelector.learnedWords && hasLearned) {
+            withContext(Dispatchers.IO) {
+                UiLearned.mergeFrom(
+                    context,
+                    workspace.outputDir.subDir(Backup.LEARNED_DIR_NAME).subFile(Backup.LEARNED_FILE_NAME),
+                    replace = shouldReset,
+                )
             }
         }
         val clipboardManager = context.clipboardManager().value
@@ -440,6 +450,8 @@ fun RestoreScreen() = FlorisScreen {
                     filesSelector = restoreFilesSelector,
                     title = stringRes(R.string.backup_and_restore__restore__files),
                     showWallet = hasWallet,
+                    showCustomThemes = hasThemes,
+                    showLearnedWords = hasLearned,
                     walletText = stringRes(R.string.ui__backup__wallet_restore),
                 )
             }

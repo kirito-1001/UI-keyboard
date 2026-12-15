@@ -57,6 +57,9 @@ import dev.patrickgold.florisboard.lib.devtools.flogError
 import dev.patrickgold.florisboard.lib.ext.ExtensionManager
 import dev.patrickgold.florisboard.lib.io.FileRegistry
 import dev.patrickgold.florisboard.lib.io.ZipUtils
+import dev.patrickgold.florisboard.ime.nlp.UiLearned
+import dev.patrickgold.florisboard.ime.uikb.UiCustomThemes
+import dev.patrickgold.florisboard.ime.uikb.UiThemeShare
 import dev.patrickgold.florisboard.ime.uikb.UiVault
 import dev.patrickgold.florisboard.ime.uikb.VaultBackup
 import kotlinx.coroutines.Dispatchers
@@ -85,6 +88,10 @@ object Backup {
     const val CLIPBOARD_IMAGES_JSON_NAME = "clipboard_images.json"
     const val CLIPBOARD_VIDEO_JSON_NAME = "clipboard_video.json"
     const val WALLET_JSON_NAME = "wallet.json"
+    const val THEMES_DIR_NAME = "custom_themes"
+    const val THEME_FILE_EXT = ".uikbtheme"
+    const val LEARNED_DIR_NAME = "learned_words"
+    const val LEARNED_FILE_NAME = "ui_learned.txt"
 
     fun defaultFileName(metadata: Metadata): String {
         return "backup_${metadata.packageName}_${metadata.versionCode}_${metadata.timestamp}.zip"
@@ -102,8 +109,8 @@ object Backup {
 
     class FilesSelector {
         var jetprefDatastore by mutableStateOf(true)
-        var imeKeyboard by mutableStateOf(true)
-        var imeTheme by mutableStateOf(true)
+        var customThemes by mutableStateOf(true)
+        var learnedWords by mutableStateOf(true)
         var clipboardTextItems by mutableStateOf(false)
         var clipboardImageItems by mutableStateOf(false)
         var clipboardVideoItems by mutableStateOf(false)
@@ -132,7 +139,7 @@ object Backup {
         }
 
         fun atLeastOneSelected(): Boolean {
-            return jetprefDatastore || imeKeyboard || imeTheme || wallet || clipboardTextItems || clipboardImageItems || clipboardVideoItems
+            return jetprefDatastore || customThemes || learnedWords || wallet || clipboardTextItems || clipboardImageItems || clipboardVideoItems
         }
     }
 
@@ -227,15 +234,21 @@ fun BackupScreen() = FlorisScreen {
                 .let { FileBasedStorage(it.path) }
             FlorisPreferenceStore.export(fileBasedStorage).getOrThrow()
         }
-        val workspaceFilesDir = workspace.inputDir.subDir("files")
-        if (backupFilesSelector.imeKeyboard) {
-            context.filesDir.subDir(ExtensionManager.IME_KEYBOARD_PATH).let { dir ->
-                dir.copyRecursively(workspaceFilesDir.subDir(ExtensionManager.IME_KEYBOARD_PATH))
+        if (backupFilesSelector.customThemes) {
+            withContext(Dispatchers.IO) {
+                UiCustomThemes.ensureLoaded(context)
+                val themesDir = workspace.inputDir.subDir(Backup.THEMES_DIR_NAME)
+                themesDir.mkdirs()
+                UiCustomThemes.themes.value.forEachIndexed { index, theme ->
+                    UiThemeShare.writeTo(theme, themesDir.subFile("theme_$index${Backup.THEME_FILE_EXT}"))
+                }
             }
         }
-        if (backupFilesSelector.imeTheme) {
-            context.filesDir.subDir(ExtensionManager.IME_THEME_PATH).let { dir ->
-                dir.copyRecursively(workspaceFilesDir.subDir(ExtensionManager.IME_THEME_PATH))
+        if (backupFilesSelector.learnedWords) {
+            withContext(Dispatchers.IO) {
+                val dir = workspace.inputDir.subDir(Backup.LEARNED_DIR_NAME)
+                dir.mkdirs()
+                UiLearned.exportTo(context, dir.subFile(Backup.LEARNED_FILE_NAME))
             }
         }
 
@@ -498,6 +511,8 @@ internal fun BackupFilesSelector(
     filesSelector: Backup.FilesSelector,
     title: String,
     showWallet: Boolean = true,
+    showCustomThemes: Boolean = true,
+    showLearnedWords: Boolean = true,
     walletText: String = stringRes(R.string.ui__backup__wallet),
 ) {
     val items = mutableListOf<@Composable () -> Unit>()
@@ -508,19 +523,23 @@ internal fun BackupFilesSelector(
             text = stringRes(R.string.backup_and_restore__back_up__files_jetpref_datastore),
         )
     }
-    items += {
-        CheckboxListItem(
-            onClick = { filesSelector.imeKeyboard = !filesSelector.imeKeyboard },
-            checked = filesSelector.imeKeyboard,
-            text = stringRes(R.string.backup_and_restore__back_up__files_ime_keyboard),
-        )
+    if (showCustomThemes) {
+        items += {
+            CheckboxListItem(
+                onClick = { filesSelector.customThemes = !filesSelector.customThemes },
+                checked = filesSelector.customThemes,
+                text = stringRes(R.string.ui__backup__custom_themes),
+            )
+        }
     }
-    items += {
-        CheckboxListItem(
-            onClick = { filesSelector.imeTheme = !filesSelector.imeTheme },
-            checked = filesSelector.imeTheme,
-            text = stringRes(R.string.backup_and_restore__back_up__files_ime_theme),
-        )
+    if (showLearnedWords) {
+        items += {
+            CheckboxListItem(
+                onClick = { filesSelector.learnedWords = !filesSelector.learnedWords },
+                checked = filesSelector.learnedWords,
+                text = stringRes(R.string.ui__backup__learned_words),
+            )
+        }
     }
     if (showWallet) {
         items += {

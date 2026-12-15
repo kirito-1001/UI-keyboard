@@ -51,8 +51,13 @@ object UiThemeShare {
         dir.listFiles()?.forEach { it.delete() }
         val label = theme.name.trim().replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').take(40).ifBlank { "theme" }
         val file = File(dir, "$label.uikbtheme")
+        if (writeTo(theme, file)) file else null
+    }.getOrNull()
+
+    /** Writes [theme] as a theme file to [file] (used by the share button and by the backup). False if it has no pictures. */
+    fun writeTo(theme: UiCustomTheme, file: File): Boolean = runCatching {
         val present = UiCustomSlot.values().filter { slot -> theme.images[slot]?.let { File(it).isFile } == true }
-        if (present.isEmpty()) return@runCatching null
+        if (present.isEmpty()) return@runCatching false
         val images = JSONObject()
         present.forEach { images.put(it.name, "${it.name}.jpg") }
         val meta = JSONObject()
@@ -71,8 +76,8 @@ object UiThemeShare {
                 zip.closeEntry()
             }
         }
-        file
-    }.getOrNull()
+        true
+    }.getOrDefault(false)
 
     /** True if the file behind [uri] is a shared theme (a zip that holds the theme marker). Call it off the main thread. */
     fun isThemeFile(context: Context, uri: Uri): Boolean = runCatching {

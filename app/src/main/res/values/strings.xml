@@ -1409,4 +1409,6 @@
     <string name="ui__custom__import_existed">You already have this theme, so it was applied</string>
     <string name="ui__custom__import_invalid">This file is not a valid theme</string>
     <string name="ui__import__label">Import theme or extension</string>
+    <string name="ui__backup__custom_themes">Custom themes (saved themes and their pictures)</string>
+    <string name="ui__backup__learned_words">Prediction word base (words learned from your typing)</string>
 </resources>

@@ -292,6 +292,67 @@ object UiLearned {
         return d.blocked.isNotEmpty() && UiDictionary.normalize(word, language) in d.blocked
     }
 
+    /** Reads a learned-words file (same format as the app's own file) into [target]. */
+    private fun readInto(f: File, target: HashMap<String, Data>) {
+        f.bufferedReader(Charsets.UTF_8).useLines { lines ->
+            for (line in lines) {
+                val parts = line.split('\t')
+                when (parts.size) {
+                    2 -> target.getOrPut(parts[0]) { Data() }.blocked.add(parts[1])
+                    3 -> parseEntry(parts[2])?.let { target.getOrPut(parts[0]) { Data() }.words[parts[1]] = it }
+                    4 -> parseEntry(parts[3])?.let {
+                        target.getOrPut(parts[0]) { Data() }.pairs[parts[1] + "\u0000" + parts[2]] = it
+                    }
+                    5 -> parseEntry(parts[4])?.let {
+                        target.getOrPut(parts[0]) { Data() }.triples[parts[1] + "\u0000" + parts[2] + "\u0000" + parts[3]] = it
+                    }
+                }
+            }
+        }
+    }
+
+    /** Copies the learned-words file to [target] (for a backup). Returns false if nothing was learned yet. */
+    fun exportTo(context: Context, target: File): Boolean {
+        flush(context)
+        val source = File(context.filesDir, FILE_NAME)
+        if (!source.isFile || source.length() == 0L) return false
+        target.parentFile?.mkdirs()
+        source.copyTo(target, overwrite = true)
+        return true
+    }
+
+    /**
+     * Adds the learned words of a backup file [source] to the ones on this phone: for something known on both sides the
+     * higher count and the later time are kept. With [replace] the words on this phone are dropped first.
+     */
+    @Synchronized
+    fun mergeFrom(context: Context, source: File, replace: Boolean): Boolean {
+        ensureLoaded(context)
+        val incoming = HashMap<String, Data>()
+        val ok = runCatching { readInto(source, incoming) }.isSuccess
+        if (!ok) return false
+        if (replace) data.clear()
+        fun HashMap<String, Entry>.mergeIn(other: HashMap<String, Entry>) {
+            for ((k, n) in other) {
+                val e = get(k)
+                if (e == null) put(k, n) else { e.count = maxOf(e.count, n.count); e.time = maxOf(e.time, n.time) }
+            }
+        }
+        for ((lang, d) in incoming) {
+            val mine = data.getOrPut(lang) { Data() }
+            mine.words.mergeIn(d.words)
+            mine.pairs.mergeIn(d.pairs)
+            mine.triples.mergeIn(d.triples)
+            mine.blocked.addAll(d.blocked)
+            if (mine.words.size > MAX_WORDS_PER_LANGUAGE) prune(mine.words, MAX_WORDS_PER_LANGUAGE * 9 / 10)
+            if (mine.pairs.size > MAX_PAIRS_PER_LANGUAGE) prune(mine.pairs, MAX_PAIRS_PER_LANGUAGE * 9 / 10)
+            if (mine.triples.size > MAX_PAIRS_PER_LANGUAGE) prune(mine.triples, MAX_PAIRS_PER_LANGUAGE * 9 / 10)
+        }
+        dirty = true
+        saveIfDue(force = true)
+        return true
+    }
+
     /** Forgets everything that was learned. */
     @Synchronized
     fun clear(context: Context) {
