@@ -228,6 +228,8 @@ Restore result card (2026-12-15, untested, not compiled): `RestoreScreen.perform
 
 Numeric panel + logo tile pictures (2026-12-16, untested, not compiled): `NumericPanel.kt` keys now use custom-theme pictures (digits, `#`, `*` and the symbol column = LETTERS, delete = DELETE, back = SYMBOLS, space = SPACE, enter = ENTER); logo grid tiles: `UiCustomSlotPicture(bleed = 4.dp, alpha)` grows the picture over the tile's 4dp inner padding (no dark rim) and shows it faded (40%) on disabled tiles (e.g. copy / cut without a selection).
 
+Soft ready themes REMOVED (2026-12-16, Khaled's request): the Soft Day / Soft Night templates (neumorphic keys, commits 227d742 + 2ba24c0) were reverted completely (`UiSoftKeys.kt`, `withShadowElevation`, theme entries and changelog card are gone). A saved theme number >= `UiThemes.size` resets to -1 automatically. Do not propose neumorphic / soft keys again unless he asks.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
