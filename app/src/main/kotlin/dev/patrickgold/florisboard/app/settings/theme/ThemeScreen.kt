@@ -104,6 +104,7 @@ fun ThemeScreen() = FlorisScreen {
             icon = Icons.Default.Brightness2,
             enabledIf = { prefs.theme.mode isEqualTo ThemeMode.FOLLOW_TIME },
         )
+        UiKeyShineSettings()
         KeyboardFontSettings()
 
         UiCustomThemesCard(onClick = { navController.navigate(Routes.Settings.CustomThemes) })

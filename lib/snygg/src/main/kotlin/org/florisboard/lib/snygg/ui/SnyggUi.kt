@@ -32,11 +32,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.DefaultShadowColor
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.FontFamily
@@ -377,6 +381,66 @@ internal fun Modifier.snyggBackground(
         return modifier.clip(shape)
     }
     return modifier
+}
+
+/**
+ * Draws a glossy rim and a glow in the upper left corner over the element (after its content), cut to [shape].
+ * The effect is black on a light face and white on a dark face. [strength] is 0..1 (0 = nothing, 0.6 = standard look).
+ */
+internal fun Modifier.snyggShine(
+    style: SnyggSinglePropertySet,
+    shape: Shape,
+    strength: Float,
+): Modifier {
+    if (strength <= 0f) return this
+    val bg = style.background.colorOrDefault(default = Color.Unspecified)
+    val light = if (bg.isSpecified && bg.alpha > 0.3f) {
+        bg.luminance() > 0.52f
+    } else {
+        // A key without a face (borderless): the letters tell what is behind them
+        val fg = style.foreground.colorOrDefault(default = Color.Unspecified)
+        fg.isSpecified && fg.luminance() < 0.5f
+    }
+    val base = if (light) Color.Black else Color.White
+    val factor = strength / 0.6f
+    val rimStart = base.copy(alpha = ((if (light) 0.55f else 0.95f) * factor).coerceIn(0f, 1f))
+    val rimMid = base.copy(alpha = ((if (light) 0.06f else 0.12f) * factor).coerceIn(0f, 1f))
+    val rimEnd = base.copy(alpha = ((if (light) 0.20f else 0.35f) * factor).coerceIn(0f, 1f))
+    val glow = base.copy(alpha = ((if (light) 0.14f else 0.30f) * factor).coerceIn(0f, 1f))
+    return this.drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val path = androidx.compose.ui.graphics.Path()
+        when (outline) {
+            is androidx.compose.ui.graphics.Outline.Rectangle -> path.addRect(outline.rect)
+            is androidx.compose.ui.graphics.Outline.Rounded -> path.addRoundRect(outline.roundRect)
+            is androidx.compose.ui.graphics.Outline.Generic -> path.addPath(outline.path)
+        }
+        val rimWidth = 1.3.dp.toPx()
+        val rimBrush = androidx.compose.ui.graphics.Brush.linearGradient(
+            0f to rimStart,
+            0.5f to rimMid,
+            1f to rimEnd,
+            start = androidx.compose.ui.geometry.Offset.Zero,
+            end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+        )
+        val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
+            colors = listOf(glow, Color.Transparent),
+            center = androidx.compose.ui.geometry.Offset.Zero,
+            radius = (maxOf(size.width, size.height) * 0.66f).coerceAtLeast(1f),
+        )
+        onDrawWithContent {
+            drawContent()
+            clipPath(path) {
+                drawRect(brush = glowBrush)
+                // The rim is drawn twice as wide and cut to the shape, so only the inner half shows
+                drawPath(
+                    path = path,
+                    brush = rimBrush,
+                    style = Stroke(width = rimWidth * 2f),
+                )
+            }
+        }
+    }
 }
 
 internal fun Modifier.snyggBorder(

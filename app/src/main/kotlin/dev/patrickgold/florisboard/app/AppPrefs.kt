@@ -876,6 +876,15 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "theme__ui_theme_image_path",
             default = "",
         )
+        /** Glossy rim and corner glow on every key (Settings > Appearance > Key shine) and its strength in percent. */
+        val uiKeyShine = boolean(
+            key = "theme__ui_key_shine",
+            default = false,
+        )
+        val uiKeyShineStrength = int(
+            key = "theme__ui_key_shine_strength",
+            default = 60,
+        )
         /** Id of the active custom theme (Settings > Appearance > Custom themes), empty when none is active. */
         val uiCustomThemeId = string(
             key = "theme__ui_custom_theme_id",

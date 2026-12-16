@@ -102,6 +102,11 @@ fun QuickActionButton(
             attributes = attributes,
             selector = selector,
             modifier = modifier,
+            shine = if (type == QuickActionBarType.INTERACTIVE_TILE) {
+                dev.patrickgold.florisboard.ime.uikb.rememberKeyShine()
+            } else {
+                0f
+            },
             clickAndSemanticsModifier = Modifier
                 .aspectRatio(1f)
                 .indication(interactionSource, LocalIndication.current)

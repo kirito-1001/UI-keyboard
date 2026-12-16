@@ -62,6 +62,15 @@ private const val DisabledAlpha = 0.38f
 
 private val ActiveDotColor = Color(0xFF2ECC71)
 
+/** Strength (0..1) of the key shine (glossy rim + corner glow); 0 while the switch in Settings > Appearance is off. */
+@Composable
+fun rememberKeyShine(): Float {
+    val prefs by FlorisPreferenceStore
+    val on by prefs.theme.uiKeyShine.observeAsState()
+    val strength by prefs.theme.uiKeyShineStrength.observeAsState()
+    return if (on) (strength / 100f).coerceIn(0f, 1f) else 0f
+}
+
 /** The shape override for keys chosen in Settings > Keyboard > Key corners, or null to use the theme shape. */
 @Composable
 fun rememberKeyShapeOverride(): androidx.compose.ui.graphics.Shape? {
@@ -107,6 +116,7 @@ fun UiDispatchKey(
         selector = if (!enabled) SnyggSelector.DISABLED else if (isPressed) SnyggSelector.PRESSED else SnyggSelector.NONE,
         modifier = modifier.padding(2.dp).alpha(if (enabled) 1f else DisabledAlpha),
         shapeOverride = keyShape,
+        shine = rememberKeyShine(),
         clickAndSemanticsModifier = Modifier
             .indication(interactionSource, ripple())
             .pointerInput(keyData, enabled) {
@@ -168,6 +178,7 @@ fun UiTapKey(
         selector = selector,
         modifier = modifier.padding(2.dp).alpha(if (enabled) 1f else DisabledAlpha),
         shapeOverride = keyShape,
+        shine = rememberKeyShine(),
         clickAndSemanticsModifier = Modifier.clickable(
             interactionSource = interactionSource,
             indication = ripple(),

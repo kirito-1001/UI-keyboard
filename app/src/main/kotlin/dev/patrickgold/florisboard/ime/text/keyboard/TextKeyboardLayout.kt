@@ -382,6 +382,7 @@ private fun TextKeyButton(
         attributes = attributes,
         selector = selector,
         shapeOverride = keyShape,
+        shine = dev.patrickgold.florisboard.ime.uikb.rememberKeyShine(),
         modifier = Modifier
             .requiredSize(size)
             .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() },
