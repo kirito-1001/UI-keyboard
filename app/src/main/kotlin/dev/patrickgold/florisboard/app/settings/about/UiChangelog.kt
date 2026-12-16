@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "d3ff341",
+        ar = listOf(
+            "ميزة جديدة في المظهر: لمعة المفاتيح. حافة لامعة وتوهج في الزاوية العليا اليسرى لكل مفتاح، أسود على المفاتيح الفاتحة وأبيض على الداكنة، مع شريط للتحكم بالشدة. مطفأة افتراضيًا.",
+        ),
+        en = listOf(
+            "New in Appearance: Key shine. A glossy rim and a glow in the upper left corner of every key, black on light keys and white on dark keys, with a strength slider. Off by default.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "64bc7c0",
         ar = listOf(
             "بطاقات اختيار الثيم الجاهز (النهاري والليلي) بتصميم جديد: أزرار اللوحة بأيقونات، وتحتها رمز الشمس أو القمر.",
