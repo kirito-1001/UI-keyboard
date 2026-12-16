@@ -56,7 +56,6 @@ import org.florisboard.lib.snygg.ui.SnyggBackdrop
 import org.florisboard.lib.snygg.ui.LocalSnyggStyleTransform
 import org.florisboard.lib.snygg.ui.SnyggStyleTransform
 import org.florisboard.lib.snygg.ui.withColors
-import org.florisboard.lib.snygg.ui.withShadowElevation
 import java.io.File
 
 /**
@@ -72,10 +71,6 @@ data class UiThemeDef(
     val gradient: List<Color>? = null,
     val text: Color? = null,
     val hidden: Boolean = false,
-    /** A soft ("neumorphic") theme: keys with a soft glow on one side and shade on the other ([softLight] / [softDark]). */
-    val soft: Boolean = false,
-    val softLight: Color = Color.White,
-    val softDark: Color = Color.Black,
 )
 
 /** The ready-made themes, in the order they are shown in the settings. */
@@ -98,20 +93,10 @@ val UiThemes = listOf(
     UiThemeDef(Color(0xFF000000), Color(0xFF727272), Color(0xFF80CBC4)),
     UiThemeDef(Color(0xFF161616), Color(0xFF7E7E7E), Color(0xFF003D5C)),
     UiThemeDef(Color(0xFF161616), Color(0xFF7E7E7E), Color(0xFF282828)),
-    // Soft day and soft night (added last so that saved theme numbers stay the same, shown first)
-    UiThemeDef(
-        Color(0xFFDEE4EE), Color(0xFFE9EEF5), Color(0xFF6B83B0), text = Color(0xFF6B7A93),
-        soft = true, softLight = Color(0xFFFFFFFF), softDark = Color(0xFFA9B6CC),
-    ),
-    UiThemeDef(
-        Color(0xFF161A23), Color(0xFF1F2430), Color(0xFF7C8FB8), text = Color(0xFFA7B0C2),
-        soft = true, softLight = Color(0xFF343C4D), softDark = Color(0xFF07090D),
-    ),
 )
 
 /** Numbers (positions in [UiThemes]) of the themes in the order the settings show them (hidden themes are left out). */
-val UiThemeDisplayOrder: List<Int> =
-    UiThemes.indices.filter { !UiThemes[it].hidden }.sortedBy { if (UiThemes[it].soft) 0 else 1 }
+val UiThemeDisplayOrder: List<Int> = UiThemes.indices.filter { !UiThemes[it].hidden }
 
 /** The brush that paints a gradient theme (top-left to bottom-right). */
 fun uiThemeBrush(colors: List<Color>): Brush = Brush.linearGradient(colors)
@@ -134,8 +119,6 @@ private class UiThemeTransform(
     private val isImage: Boolean,
     private val text: Color? = null,
     private val glass: Boolean = false,
-    private val soft: Boolean = false,
-    private val softDark: Color = Color.Black,
 ) : SnyggStyleTransform {
     private val textBg = text ?: uiThemeTextColor(if (isImage) Color.Black else background)
     private val textKey = text ?: if (isImage) Color.White else uiThemeTextColor(key)
@@ -176,13 +159,7 @@ private class UiThemeTransform(
                 val code = attributes[FlorisImeUi.Attr.Code] as? Int
                 val capsLock = code == KeyCode.SHIFT &&
                     attributes[FlorisImeUi.Attr.ShiftState] == InputShiftState.CAPS_LOCK.toString()
-                if (soft) {
-                    // Soft theme: every key (also enter) has the same face, no standard shadow (the soft layer draws it)
-                    style.withColors(
-                        background = if (pressed) lerp(key, softDark, 0.16f) else key,
-                        foreground = if (capsLock) null else textKey,
-                    ).withShadowElevation(0.dp)
-                } else if (code == KeyCode.ENTER) {
+                if (code == KeyCode.ENTER) {
                     style.withColors(
                         background = if (pressed) lerp(accent, textAccent, 0.2f) else accent,
                         foreground = textAccent,
@@ -239,7 +216,6 @@ fun ProvideUiTheme(content: @Composable () -> Unit) {
             )
             def != null -> UiThemeTransform(
                 def.background, def.key, def.accent, isImage = false, text = def.text, glass = def.gradient != null,
-                soft = def.soft, softDark = def.softDark,
             )
             imagePath.isNotBlank() && File(imagePath).exists() ->
                 UiThemeTransform(Color.Black, ImageThemeKey, ImageThemeAccent, isImage = true)
@@ -250,12 +226,8 @@ fun ProvideUiTheme(content: @Composable () -> Unit) {
     val backdrop = remember(blurred) {
         blurred?.let { SnyggBackdrop(it, setOf(FlorisImeUi.Key.elementName, FlorisImeUi.KeyPopupBox.elementName)) }
     }
-    val softTheme = remember(index, customTheme) {
-        if (customTheme != null) null else UiThemes.getOrNull(index)?.takeIf { it.soft }?.let { UiSoft(it.softLight, it.softDark) }
-    }
     CompositionLocalProvider(
         LocalSnyggStyleTransform provides transform,
-        LocalUiSoftTheme provides softTheme,
         LocalSnyggBackdrop provides backdrop,
         LocalUiCustomTheme provides (if (customTheme != null) customLoaded else null),
         content = content,

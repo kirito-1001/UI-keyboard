@@ -220,12 +220,8 @@ fun TextKeyboardLayout(
     ) {
         val keyboardWidth = constraints.maxWidth.toFloat()
         val keyboardHeight = constraints.maxHeight.toFloat()
-        val softTheme = dev.patrickgold.florisboard.ime.uikb.LocalUiSoftTheme.current
-        val softExtra = if (softTheme != null) dev.patrickgold.florisboard.ime.uikb.UiSoftExtraSpacing.toPx() else 0f
-        val keyMarginHBase by prefs.keyboard.keySpacingHorizontal.observeAsTransformingState { it.dp.toPx() }
-        val keyMarginVBase by prefs.keyboard.keySpacingVertical.observeAsTransformingState { it.dp.toPx() }
-        val keyMarginH = keyMarginHBase + softExtra
-        val keyMarginV = keyMarginVBase + softExtra
+        val keyMarginH by prefs.keyboard.keySpacingHorizontal.observeAsTransformingState { it.dp.toPx() }
+        val keyMarginV by prefs.keyboard.keySpacingVertical.observeAsTransformingState { it.dp.toPx() }
         val keyboardRowBaseHeight = FlorisImeSizing.keyboardRowBaseHeight
 
         val desiredKey = remember(
@@ -300,10 +296,6 @@ fun TextKeyboardLayout(
         popupUiController.keyHintConfiguration = prefs.keyboard.keyHintConfiguration()
         controller.popupUiController = popupUiController
         val debugShowTouchBoundaries by prefs.devtools.showKeyTouchBoundaries.observeAsState()
-        // Soft themes: shadow and glow of all keys, drawn behind the keys
-        if (softTheme != null) {
-            dev.patrickgold.florisboard.ime.uikb.UiSoftShadowLayer(keyboard, softTheme, desiredKey)
-        }
         for (textKey in keyboard.keys()) {
             TextKeyButton(
                 textKey, evaluator, desiredKey,
