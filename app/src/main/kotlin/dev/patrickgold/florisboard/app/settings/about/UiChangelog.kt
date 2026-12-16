@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "227d742",
+        ar = listOf(
+            "قالبان جاهزان جديدان بأسلوب الأزرار الناعمة: Soft Day وSoft Night، يظهران أولًا في القوالب الجاهزة. للأزرار توهج فاتح من الأعلى وظل ناعم من الأسفل وزوايا كبيرة.",
+        ),
+        en = listOf(
+            "Two new ready templates in a soft key style: Soft Day and Soft Night, shown first in the ready templates. The keys have a light glow on top, a soft shadow below and big rounded corners.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "64bc7c0",
         ar = listOf(
             "بطاقات اختيار الثيم الجاهز (النهاري والليلي) بتصميم جديد: أزرار اللوحة بأيقونات، وتحتها رمز الشمس أو القمر.",
