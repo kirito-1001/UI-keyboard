@@ -260,6 +260,13 @@ fun SnyggSinglePropertySet.withColors(
     return SnyggSinglePropertySet(map)
 }
 
+/** Returns a copy of this style with the shadow elevation set to [elevation]. */
+fun SnyggSinglePropertySet.withShadowElevation(elevation: Dp): SnyggSinglePropertySet {
+    val map = properties.toMutableMap()
+    map[Snygg.ShadowElevation] = SnyggDpSizeValue(elevation)
+    return SnyggSinglePropertySet(map)
+}
+
 val LocalSnyggStyleTransform: ProvidableCompositionLocal<SnyggStyleTransform?> =
     compositionLocalOf { null }
 

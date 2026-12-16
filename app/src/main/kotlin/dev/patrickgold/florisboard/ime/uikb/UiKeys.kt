@@ -67,8 +67,10 @@ private val ActiveDotColor = Color(0xFF2ECC71)
 fun rememberKeyShapeOverride(): androidx.compose.ui.graphics.Shape? {
     val prefs by FlorisPreferenceStore
     val percent by prefs.keyboard.keyCornerPercent.observeAsState()
-    return if (percent < 0) null else androidx.compose.foundation.shape.RoundedCornerShape(
-        percent = (percent / 2).coerceIn(0, 50),
+    // A soft theme has big soft corners unless the user chose another corner size
+    val soft = LocalUiSoftTheme.current
+    return if (percent < 0 && soft == null) null else androidx.compose.foundation.shape.RoundedCornerShape(
+        percent = uiSoftKeyPercent(percent),
     )
 }
 
