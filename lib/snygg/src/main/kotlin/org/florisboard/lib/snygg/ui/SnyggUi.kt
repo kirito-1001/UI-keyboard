@@ -384,13 +384,16 @@ internal fun Modifier.snyggBackground(
 }
 
 /**
- * Draws a glossy rim and a glow in the upper left corner over the element (after its content), cut to [shape].
- * The effect is black on a light face and white on a dark face. [strength] is 0..1 (0 = nothing, 0.6 = standard look).
+ * Draws light reflections over the element (after its content), cut to [shape]: a soft shadow falling from the top and
+ * left edges inward (about 30% of the element), a glow below it in the upper left corner and a glossy rim.
+ * [strength] is 0..1 (0 = nothing, 0.3 = standard look). [color] is the color of the rim and the glow; unspecified =
+ * black on a light face and white on a dark face. The shadow is always black.
  */
 internal fun Modifier.snyggShine(
     style: SnyggSinglePropertySet,
     shape: Shape,
     strength: Float,
+    color: Color = Color.Unspecified,
 ): Modifier {
     if (strength <= 0f) return this
     val bg = style.background.colorOrDefault(default = Color.Unspecified)
@@ -401,12 +404,16 @@ internal fun Modifier.snyggShine(
         val fg = style.foreground.colorOrDefault(default = Color.Unspecified)
         fg.isSpecified && fg.luminance() < 0.5f
     }
-    val base = if (light) Color.Black else Color.White
-    val factor = strength / 0.6f
-    val rimStart = base.copy(alpha = ((if (light) 0.55f else 0.95f) * factor).coerceIn(0f, 1f))
-    val rimMid = base.copy(alpha = ((if (light) 0.06f else 0.12f) * factor).coerceIn(0f, 1f))
-    val rimEnd = base.copy(alpha = ((if (light) 0.20f else 0.35f) * factor).coerceIn(0f, 1f))
-    val glow = base.copy(alpha = ((if (light) 0.14f else 0.30f) * factor).coerceIn(0f, 1f))
+    val base = if (color.isSpecified) color.copy(alpha = 1f) else if (light) Color.Black else Color.White
+    // A black effect is drawn softer (like on a light face), every other color like white on a dark face
+    val soft = base.luminance() < 0.1f
+    val factor = strength / 0.3f
+    fun a(value: Float) = (value * factor).coerceIn(0f, 1f)
+    val rimStart = base.copy(alpha = a(if (soft) 0.55f else 0.85f))
+    val rimMid = base.copy(alpha = a(if (soft) 0.06f else 0.12f))
+    val rimEnd = base.copy(alpha = a(if (soft) 0.20f else 0.35f))
+    val glow = base.copy(alpha = a(if (soft) 0.14f else 0.22f))
+    val shadow = Color.Black.copy(alpha = a(if (light) 0.22f else 0.50f))
     return this.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val path = androidx.compose.ui.graphics.Path()
@@ -415,23 +422,40 @@ internal fun Modifier.snyggShine(
             is androidx.compose.ui.graphics.Outline.Rounded -> path.addRoundRect(outline.roundRect)
             is androidx.compose.ui.graphics.Outline.Generic -> path.addPath(outline.path)
         }
-        val rimWidth = 1.3.dp.toPx()
+        val w = size.width.coerceAtLeast(1f)
+        val h = size.height.coerceAtLeast(1f)
+        val rimWidth = 1.6.dp.toPx()
         val rimBrush = androidx.compose.ui.graphics.Brush.linearGradient(
             0f to rimStart,
             0.5f to rimMid,
             1f to rimEnd,
             start = androidx.compose.ui.geometry.Offset.Zero,
-            end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+            end = androidx.compose.ui.geometry.Offset(w, h),
+        )
+        // Shadow from the top edge and from the left edge, about 30% deep
+        val topShadow = androidx.compose.ui.graphics.Brush.verticalGradient(
+            0f to shadow,
+            0.3f to Color.Transparent,
+            startY = 0f,
+            endY = h,
+        )
+        val leftShadow = androidx.compose.ui.graphics.Brush.horizontalGradient(
+            0f to shadow,
+            0.3f to Color.Transparent,
+            startX = 0f,
+            endX = w,
         )
         val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
             colors = listOf(glow, Color.Transparent),
-            center = androidx.compose.ui.geometry.Offset.Zero,
-            radius = (maxOf(size.width, size.height) * 0.66f).coerceAtLeast(1f),
+            center = androidx.compose.ui.geometry.Offset(w * 0.26f, h * 0.30f),
+            radius = (maxOf(w, h) * 0.55f).coerceAtLeast(1f),
         )
         onDrawWithContent {
             drawContent()
             clipPath(path) {
                 drawRect(brush = glowBrush)
+                drawRect(brush = topShadow)
+                drawRect(brush = leftShadow)
                 // The rim is drawn twice as wide and cut to the shape, so only the inner half shows
                 drawPath(
                     path = path,

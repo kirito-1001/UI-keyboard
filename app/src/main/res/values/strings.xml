@@ -1415,9 +1415,14 @@
     <string name="ui__import__label">Import theme or extension</string>
     <string name="ui__backup__custom_themes">Custom themes (saved themes and their pictures)</string>
     <string name="ui__backup__learned_words">Prediction word base (words learned from your typing)</string>
-    <string name="ui__shine__title">Key shine</string>
-    <string name="ui__shine__summary">A glossy rim and a glow in the upper left corner of every key</string>
+    <string name="ui__shine__title">Light reflections</string>
+    <string name="ui__shine__summary">A soft shadow from the top and left edges, a glow and a glossy rim on every key</string>
     <string name="ui__shine__strength">Strength</string>
+    <string name="ui__shine__color">Color</string>
+    <string name="ui__shine__auto">Automatic</string>
+    <string name="ui__shine__sky">Sky blue</string>
+    <string name="ui__shine__black">Black</string>
+    <string name="ui__shine__white">White</string>
     <string name="ui__custom__add">Add</string>
     <string name="ui__custom__add_storage">Add from storage</string>
 </resources>

@@ -383,6 +383,7 @@ private fun TextKeyButton(
         selector = selector,
         shapeOverride = keyShape,
         shine = dev.patrickgold.florisboard.ime.uikb.rememberKeyShine(),
+        shineColor = dev.patrickgold.florisboard.ime.uikb.rememberKeyShineColor(),
         modifier = Modifier
             .requiredSize(size)
             .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() },

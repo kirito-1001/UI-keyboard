@@ -107,6 +107,7 @@ fun QuickActionButton(
             } else {
                 0f
             },
+            shineColor = dev.patrickgold.florisboard.ime.uikb.rememberKeyShineColor(),
             clickAndSemanticsModifier = Modifier
                 .aspectRatio(1f)
                 .indication(interactionSource, LocalIndication.current)

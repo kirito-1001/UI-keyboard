@@ -71,6 +71,22 @@ fun rememberKeyShine(): Float {
     return if (on) (strength / 100f).coerceIn(0f, 1f) else 0f
 }
 
+/** The color of the key shine chosen in Settings > Appearance, or unspecified for automatic (black / white). */
+@Composable
+fun rememberKeyShineColor(): Color {
+    val prefs by FlorisPreferenceStore
+    val choice by prefs.theme.uiKeyShineColor.observeAsState()
+    return uiKeyShineColorOf(choice)
+}
+
+/** The colors of the light reflections by number (0 = automatic). */
+fun uiKeyShineColorOf(choice: Int): Color = when (choice) {
+    1 -> Color(0xFF4FC3F7)
+    2 -> Color.Black
+    3 -> Color.White
+    else -> Color.Unspecified
+}
+
 /** The shape override for keys chosen in Settings > Keyboard > Key corners, or null to use the theme shape. */
 @Composable
 fun rememberKeyShapeOverride(): androidx.compose.ui.graphics.Shape? {
@@ -117,6 +133,7 @@ fun UiDispatchKey(
         modifier = modifier.padding(2.dp).alpha(if (enabled) 1f else DisabledAlpha),
         shapeOverride = keyShape,
         shine = rememberKeyShine(),
+        shineColor = rememberKeyShineColor(),
         clickAndSemanticsModifier = Modifier
             .indication(interactionSource, ripple())
             .pointerInput(keyData, enabled) {
@@ -179,6 +196,7 @@ fun UiTapKey(
         modifier = modifier.padding(2.dp).alpha(if (enabled) 1f else DisabledAlpha),
         shapeOverride = keyShape,
         shine = rememberKeyShine(),
+        shineColor = rememberKeyShineColor(),
         clickAndSemanticsModifier = Modifier.clickable(
             interactionSource = interactionSource,
             indication = ripple(),

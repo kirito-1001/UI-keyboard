@@ -1183,9 +1183,14 @@
     <string name="ui__import__label">استيراد ثيم أو إضافة</string>
     <string name="ui__backup__custom_themes">الثيمات المخصصة (الثيمات المحفوظة وصورها)</string>
     <string name="ui__backup__learned_words">قاعدة كلمات التنبؤ (الكلمات التي تعلّمها التطبيق من كتابتك)</string>
-    <string name="ui__shine__title">لمعة المفاتيح</string>
-    <string name="ui__shine__summary">حافة لامعة وتوهج في الزاوية العليا اليسرى لكل مفتاح</string>
+    <string name="ui__shine__title">انعكاسات الضوء</string>
+    <string name="ui__shine__summary">ظل ناعم من الحافتين العلوية واليسرى مع توهج وحافة لامعة على كل مفتاح</string>
     <string name="ui__shine__strength">الشدة</string>
+    <string name="ui__shine__color">اللون</string>
+    <string name="ui__shine__auto">تلقائي</string>
+    <string name="ui__shine__sky">أزرق سماوي</string>
+    <string name="ui__shine__black">أسود</string>
+    <string name="ui__shine__white">أبيض</string>
     <string name="ui__custom__add">إضافة</string>
     <string name="ui__custom__add_storage">إضافة من الذاكرة</string>
 </resources>

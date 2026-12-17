@@ -883,7 +883,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val uiKeyShineStrength = int(
             key = "theme__ui_key_shine_strength",
-            default = 60,
+            default = 30,
+        )
+        /** Color of the light reflections: 0 = automatic (black on light keys, white on dark keys), 1 = sky blue, 2 = black, 3 = white. */
+        val uiKeyShineColor = int(
+            key = "theme__ui_key_shine_color",
+            default = 0,
         )
         /** Id of the active custom theme (Settings > Appearance > Custom themes), empty when none is active. */
         val uiCustomThemeId = string(
