@@ -234,6 +234,8 @@ Key shine (2026-12-16, commit d3ff341, untested, not compiled): Settings > Appea
 
 Light reflections (2026-12-17, commit bbc70ea, untested, not compiled): the key shine card is renamed "Light reflections / انعكاسات الضوء" (strings `ui__shine__*`). `snyggShine` (`lib/snygg/.../ui/SnyggUi.kt`, params `strength`, `color`) now also draws a black soft shadow falling from the top edge and the left edge inward (gradient, 30% deep; alpha 0.22 on a light face, 0.50 on a dark face), the glow centered at 26% / 30% of the key, and a 1.6dp rim; matching Khaled's reference pictures (dark and light glass keys). Standard look = strength 30% (`factor = strength / 0.3`); default strength 30, still off by default. New pref `theme.uiKeyShineColor` (0 automatic black/white, 1 sky blue 0xFF4FC3F7, 2 black, 3 white; `uiKeyShineColorOf`, `rememberKeyShineColor()`), chosen with a row of four circles under the slider; `SnyggBox(shineColor = ...)`. Gold was dropped at his request.
 
+Light reflections tuning (2026-12-17, commit de99978, untested, not compiled): `snyggShine` - inner shadow 20% lighter (alpha 0.176 light face / 0.40 dark face), rim 2.08dp (+30%), top-left glow centered at 13% / 15% with alpha +20% (0.264, soft 0.168), new corner glow at the lower right (radial, radius 0.5 of the longer side, alpha 0.168) drawn only on a dark face and not for the black color. No new changelog card.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
