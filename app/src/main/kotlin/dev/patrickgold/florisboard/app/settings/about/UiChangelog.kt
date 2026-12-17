@@ -53,6 +53,15 @@ data class UiChangelogEntry(
 
 val UiChangelogEntries = listOf(
     UiChangelogEntry(
+        version = "bbc70ea",
+        ar = listOf(
+            "تم تحسين ميزة لمعة المفاتيح وأصبح اسمها \"انعكاسات الضوء\": ظل ناعم ينزل من الحافتين العلوية واليسرى، وتوهج، وحافة لامعة أنعم. وأضفنا اختيار اللون: تلقائي أو أزرق سماوي أو أسود أو أبيض. الشدة الافتراضية 30٪ والميزة مطفأة افتراضيًا.",
+        ),
+        en = listOf(
+            "The key shine was improved and is now called \"Light reflections\": a soft shadow falling from the top and left edges, a glow and a softer glossy rim. A color choice was added: automatic, sky blue, black or white. The default strength is 30% and it is off by default.",
+        ),
+    ),
+    UiChangelogEntry(
         version = "d3ff341",
         ar = listOf(
             "ميزة جديدة في المظهر: لمعة المفاتيح. حافة لامعة وتوهج في الزاوية العليا اليسرى لكل مفتاح، أسود على المفاتيح الفاتحة وأبيض على الداكنة، مع شريط للتحكم بالشدة. مطفأة افتراضيًا.",
