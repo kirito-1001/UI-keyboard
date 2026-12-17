@@ -236,6 +236,8 @@ Light reflections (2026-12-17, commit bbc70ea, untested, not compiled): the key 
 
 Light reflections tuning (2026-12-17, commit de99978, untested, not compiled): `snyggShine` - inner shadow 20% lighter (alpha 0.176 light face / 0.40 dark face), rim 2.08dp (+30%), top-left glow centered at 13% / 15% with alpha +20% (0.264, soft 0.168), new corner glow at the lower right (radial, radius 0.5 of the longer side, alpha 0.168) drawn only on a dark face and not for the black color. No new changelog card.
 
+Light reflections tuning 2 (2026-12-17, untested, not compiled): rim back to 1.6dp, glow alpha back to 0.22 (soft 0.14) with its center raised to 13% / 12%, lower-right corner glow now also on light faces (white when the color is automatic; the chosen color otherwise; none for black), sky blue lightened 50% (`0xFFA7E1FB`).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

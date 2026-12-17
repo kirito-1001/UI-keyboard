@@ -81,7 +81,7 @@ fun rememberKeyShineColor(): Color {
 
 /** The colors of the light reflections by number (0 = automatic). */
 fun uiKeyShineColorOf(choice: Int): Color = when (choice) {
-    1 -> Color(0xFF4FC3F7)
+    1 -> Color(0xFFA7E1FB)
     2 -> Color.Black
     3 -> Color.White
     else -> Color.Unspecified

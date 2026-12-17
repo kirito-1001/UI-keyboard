@@ -412,10 +412,12 @@ internal fun Modifier.snyggShine(
     val rimStart = base.copy(alpha = a(if (soft) 0.55f else 0.85f))
     val rimMid = base.copy(alpha = a(if (soft) 0.06f else 0.12f))
     val rimEnd = base.copy(alpha = a(if (soft) 0.20f else 0.35f))
-    val glow = base.copy(alpha = a(if (soft) 0.168f else 0.264f))
-    // A second, softer glow in the lower right corner, only on a dark face
-    val cornerGlow = base.copy(alpha = a(0.168f))
-    val showCornerGlow = !light && !soft
+    val glow = base.copy(alpha = a(if (soft) 0.14f else 0.22f))
+    // A second, softer glow in the lower right corner
+    // (white on a light face when the color is automatic, the chosen color otherwise, never black)
+    val cornerColor = if (!soft) base else if (color.isUnspecified && light) Color.White else null
+    val cornerGlow = (cornerColor ?: Color.Transparent).copy(alpha = a(0.168f))
+    val showCornerGlow = cornerColor != null
     val shadow = Color.Black.copy(alpha = a(if (light) 0.176f else 0.40f))
     return this.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
@@ -427,7 +429,7 @@ internal fun Modifier.snyggShine(
         }
         val w = size.width.coerceAtLeast(1f)
         val h = size.height.coerceAtLeast(1f)
-        val rimWidth = 2.08.dp.toPx()
+        val rimWidth = 1.6.dp.toPx()
         val rimBrush = androidx.compose.ui.graphics.Brush.linearGradient(
             0f to rimStart,
             0.5f to rimMid,
@@ -450,7 +452,7 @@ internal fun Modifier.snyggShine(
         )
         val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
             colors = listOf(glow, Color.Transparent),
-            center = androidx.compose.ui.geometry.Offset(w * 0.13f, h * 0.15f),
+            center = androidx.compose.ui.geometry.Offset(w * 0.13f, h * 0.12f),
             radius = (maxOf(w, h) * 0.55f).coerceAtLeast(1f),
         )
         val cornerBrush = androidx.compose.ui.graphics.Brush.radialGradient(
