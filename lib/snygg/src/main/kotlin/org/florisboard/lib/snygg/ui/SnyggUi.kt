@@ -415,7 +415,7 @@ internal fun Modifier.snyggShine(
     val glow = base.copy(alpha = a(if (soft) 0.14f else 0.22f))
     // A second, softer glow in the lower right corner
     // (white on a light face when the color is automatic, the chosen color otherwise, never black)
-    val cornerColor = if (!soft) base else if (color.isUnspecified && light) Color.White else null
+    val cornerColor = if (!soft) base else if (!color.isSpecified && light) Color.White else null
     val cornerGlow = (cornerColor ?: Color.Transparent).copy(alpha = a(0.168f))
     val showCornerGlow = cornerColor != null
     val shadow = Color.Black.copy(alpha = a(if (light) 0.176f else 0.40f))
