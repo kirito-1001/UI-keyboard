@@ -79,11 +79,33 @@ fun rememberKeyShineColor(): Color {
     return uiKeyShineColorOf(choice)
 }
 
-/** The colors of the light reflections by number (0 = automatic). */
+/** The strength (0..1) of the rim of the light reflections chosen with the "Edge light" slider. */
+@Composable
+fun rememberKeyShineRim(): Float {
+    val prefs by FlorisPreferenceStore
+    val rim by prefs.theme.uiKeyShineRim.observeAsState()
+    return (rim / 100f).coerceIn(0f, 1f)
+}
+
+/** True when the multicolor choice is selected for the light reflections. */
+@Composable
+fun rememberKeyShineMulti(): Boolean {
+    val prefs by FlorisPreferenceStore
+    val choice by prefs.theme.uiKeyShineColor.observeAsState()
+    return choice == UiShineMulti
+}
+
+/** The number of the multicolor choice of the light reflections. */
+const val UiShineMulti = 7
+
+/** The colors of the light reflections by number (0 = automatic, 7 = multicolor has no single color). */
 fun uiKeyShineColorOf(choice: Int): Color = when (choice) {
     1 -> Color(0xFFA7E1FB)
     2 -> Color.Black
     3 -> Color.White
+    4 -> Color(0xFFFFD54F)
+    5 -> Color(0xFFC9733A)
+    6 -> Color(0xFFDC143C)
     else -> Color.Unspecified
 }
 
@@ -134,6 +156,8 @@ fun UiDispatchKey(
         shapeOverride = keyShape,
         shine = rememberKeyShine(),
         shineColor = rememberKeyShineColor(),
+        shineRim = rememberKeyShineRim(),
+        shineMulti = rememberKeyShineMulti(),
         clickAndSemanticsModifier = Modifier
             .indication(interactionSource, ripple())
             .pointerInput(keyData, enabled) {
@@ -197,6 +221,8 @@ fun UiTapKey(
         shapeOverride = keyShape,
         shine = rememberKeyShine(),
         shineColor = rememberKeyShineColor(),
+        shineRim = rememberKeyShineRim(),
+        shineMulti = rememberKeyShineMulti(),
         clickAndSemanticsModifier = Modifier.clickable(
             interactionSource = interactionSource,
             indication = ripple(),

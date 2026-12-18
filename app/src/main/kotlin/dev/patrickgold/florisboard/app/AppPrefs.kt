@@ -885,10 +885,15 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "theme__ui_key_shine_strength",
             default = 30,
         )
-        /** Color of the light reflections: 0 = automatic (black on light keys, white on dark keys), 1 = sky blue, 2 = black, 3 = white. */
+        /** Color of the light reflections: 0 = automatic (black on light keys, white on dark keys), 1 = sky blue, 2 = black, 3 = white, 4 = gold, 5 = copper, 6 = crimson, 7 = multicolor. */
         val uiKeyShineColor = int(
             key = "theme__ui_key_shine_color",
             default = 0,
+        )
+        /** Strength of the rim of the light reflections ("Edge light") in percent; 100 = the standard rim. */
+        val uiKeyShineRim = int(
+            key = "theme__ui_key_shine_rim",
+            default = 60,
         )
         /** Id of the active custom theme (Settings > Appearance > Custom themes), empty when none is active. */
         val uiCustomThemeId = string(

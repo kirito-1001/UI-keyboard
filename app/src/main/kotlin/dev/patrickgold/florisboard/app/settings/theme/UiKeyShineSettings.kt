@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.uikb.UiShineMulti
 import dev.patrickgold.florisboard.ime.uikb.uiKeyShineColorOf
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import dev.patrickgold.jetpref.datastore.ui.LocalPrefCardColor
@@ -65,9 +66,12 @@ fun UiKeyShineSettings() {
     val on by prefs.theme.uiKeyShine.observeAsState()
     val strength by prefs.theme.uiKeyShineStrength.observeAsState()
     val colorChoice by prefs.theme.uiKeyShineColor.observeAsState()
+    val rim by prefs.theme.uiKeyShineRim.observeAsState()
     var slider by remember { mutableFloatStateOf(strength.toFloat()) }
+    var rimSlider by remember { mutableFloatStateOf(rim.toFloat()) }
     // Follows the saved value (for example after a restore), but not while the finger moves the slider
     LaunchedEffect(strength) { slider = strength.toFloat() }
+    LaunchedEffect(rim) { rimSlider = rim.toFloat() }
 
     val cardColor = LocalPrefCardColor.current ?: MaterialTheme.colorScheme.surface
     Column(
@@ -121,61 +125,102 @@ fun UiKeyShineSettings() {
                 onValueChangeFinished = { scope.launch { prefs.theme.uiKeyShineStrength.set(slider.toInt()) } },
                 valueRange = 0f..100f,
             )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringRes(R.string.ui__shine__rim),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "${rimSlider.toInt()}%",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Slider(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                value = rimSlider,
+                onValueChange = { rimSlider = it },
+                onValueChangeFinished = { scope.launch { prefs.theme.uiKeyShineRim.set(rimSlider.toInt()) } },
+                valueRange = 0f..100f,
+            )
             Text(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
                 text = stringRes(R.string.ui__shine__color),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                val choices = listOf(
-                    0 to R.string.ui__shine__auto,
-                    1 to R.string.ui__shine__sky,
-                    2 to R.string.ui__shine__black,
-                    3 to R.string.ui__shine__white,
-                )
-                for ((choice, label) in choices) {
-                    Column(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { scope.launch { prefs.theme.uiKeyShineColor.set(choice) } }
-                            .padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        val selected = colorChoice == choice
-                        val fill = uiKeyShineColorOf(choice)
-                        Box(
+            val choices = listOf(
+                0 to R.string.ui__shine__auto,
+                1 to R.string.ui__shine__sky,
+                2 to R.string.ui__shine__black,
+                3 to R.string.ui__shine__white,
+                4 to R.string.ui__shine__gold,
+                5 to R.string.ui__shine__copper,
+                6 to R.string.ui__shine__crimson,
+                UiShineMulti to R.string.ui__shine__multi,
+            )
+            for (line in choices.chunked(4)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    for ((choice, label) in line) {
+                        Column(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (fill == Color.Unspecified) {
-                                        // Automatic: half black, half white
-                                        Brush.horizontalGradient(
-                                            0f to Color.Black,
-                                            0.5f to Color.Black,
-                                            0.5f to Color.White,
-                                            1f to Color.White,
-                                        )
-                                    } else {
-                                        Brush.horizontalGradient(0f to fill, 1f to fill)
-                                    },
-                                )
-                                .border(
-                                    BorderStroke(
-                                        if (selected) 3.dp else 1.dp,
-                                        if (selected) Color(0xFF2FB36A) else MaterialTheme.colorScheme.outline,
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { scope.launch { prefs.theme.uiKeyShineColor.set(choice) } }
+                                .padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val selected = colorChoice == choice
+                            val fill = uiKeyShineColorOf(choice)
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (choice == UiShineMulti) {
+                                            // Multicolor: a rainbow around the circle
+                                            Brush.sweepGradient(
+                                                listOf(
+                                                    Color(0xFFFF4FA3),
+                                                    Color(0xFFFF9A3C),
+                                                    Color(0xFFFFE23C),
+                                                    Color(0xFF5CE65C),
+                                                    Color(0xFF3CC8FF),
+                                                    Color(0xFF8A5CFF),
+                                                    Color(0xFFFF4FA3),
+                                                ),
+                                            )
+                                        } else if (fill == Color.Unspecified) {
+                                            // Automatic: half black, half white
+                                            Brush.horizontalGradient(
+                                                0f to Color.Black,
+                                                0.5f to Color.Black,
+                                                0.5f to Color.White,
+                                                1f to Color.White,
+                                            )
+                                        } else {
+                                            Brush.horizontalGradient(0f to fill, 1f to fill)
+                                        },
+                                    )
+                                    .border(
+                                        BorderStroke(
+                                            if (selected) 3.dp else 1.dp,
+                                            if (selected) Color(0xFF2FB36A) else MaterialTheme.colorScheme.outline,
+                                        ),
+                                        CircleShape,
                                     ),
-                                    CircleShape,
-                                ),
-                        )
-                        Text(
-                            modifier = Modifier.padding(top = 4.dp),
-                            text = stringRes(label),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                            )
+                            Text(
+                                modifier = Modifier.padding(top = 4.dp),
+                                text = stringRes(label),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                     }
                 }
             }

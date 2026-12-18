@@ -1423,6 +1423,11 @@
     <string name="ui__shine__sky">Sky blue</string>
     <string name="ui__shine__black">Black</string>
     <string name="ui__shine__white">White</string>
+    <string name="ui__shine__rim">Edge light</string>
+    <string name="ui__shine__gold">Gold</string>
+    <string name="ui__shine__copper">Copper</string>
+    <string name="ui__shine__crimson">Crimson</string>
+    <string name="ui__shine__multi">Multicolor</string>
     <string name="ui__custom__add">Add</string>
     <string name="ui__custom__add_storage">Add from storage</string>
 </resources>

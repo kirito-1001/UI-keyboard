@@ -1191,6 +1191,11 @@
     <string name="ui__shine__sky">أزرق سماوي</string>
     <string name="ui__shine__black">أسود</string>
     <string name="ui__shine__white">أبيض</string>
+    <string name="ui__shine__rim">إضاءة الحافة</string>
+    <string name="ui__shine__gold">ذهبي</string>
+    <string name="ui__shine__copper">نحاسي</string>
+    <string name="ui__shine__crimson">قرمزي</string>
+    <string name="ui__shine__multi">متعدد الألوان</string>
     <string name="ui__custom__add">إضافة</string>
     <string name="ui__custom__add_storage">إضافة من الذاكرة</string>
 </resources>
