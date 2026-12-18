@@ -184,7 +184,7 @@ class UiDictionary private constructor(
         }
 
         private val cache = HashMap<String, UiDictionary?>()
-        private val pairCache = HashMap<String, Map<String, List<String>>>()
+        private val pairCache = HashMap<String, Map<String, String>>()
 
         /**
          * Words that usually follow [previous], from the bundled pair list `assets/ime/dict/<language>_pairs.txt`
@@ -194,7 +194,7 @@ class UiDictionary private constructor(
             val map = synchronized(pairCache) {
                 pairCache.getOrPut(language) { runCatching { loadPairs(context, language) }.getOrDefault(emptyMap()) }
             }
-            return map[normalize(previous, language)].orEmpty().startingWith(prefix, language).take(limit)
+            return map[normalize(previous, language)].splitWords().startingWith(prefix, language).take(limit)
         }
 
         /** Only the words that start with [prefix] (compared in normalized form); all words if [prefix] is empty. */
@@ -203,7 +203,7 @@ class UiDictionary private constructor(
             return if (key.isEmpty()) this else filter { normalize(it, language).startsWith(key) && it != prefix }
         }
 
-        private val tripleCache = HashMap<String, Map<String, List<String>>>()
+        private val tripleCache = HashMap<String, Map<String, String>>()
 
         /** Words that usually follow the two words [previous2] [previous], from `<language>_triples.txt`. */
         fun nextWordsAfterTwo(
@@ -218,10 +218,23 @@ class UiDictionary private constructor(
                 tripleCache.getOrPut(language) { runCatching { loadTriples(context, language) }.getOrDefault(emptyMap()) }
             }
             val key = normalize(previous2, language) + "\t" + normalize(previous, language)
-            return map[key].orEmpty().startingWith(prefix, language).take(limit)
+            return map[key].splitWords().startingWith(prefix, language).take(limit)
         }
 
-        private fun loadTriples(context: Context, language: String): Map<String, List<String>> {
+        /** The words of a compact entry (the words of one entry are stored in one string, separated by tabs). */
+        private fun String?.splitWords(): List<String> = if (this.isNullOrEmpty()) emptyList() else split('\t')
+
+        /**
+         * Drops the loaded word lists, pairs and triples (called when the system asks for memory); they are loaded
+         * again from the assets the next time they are needed.
+         */
+        fun releaseMemory() {
+            synchronized(this) { cache.clear() }
+            synchronized(pairCache) { pairCache.clear() }
+            synchronized(tripleCache) { tripleCache.clear() }
+        }
+
+        private fun loadTriples(context: Context, language: String): Map<String, String> {
             val result = HashMap<String, MutableList<String>>()
             context.assets.open("ime/dict/${language}_triples.txt").bufferedReader(Charsets.UTF_8).useLines { lines ->
                 for (line in lines) {
@@ -231,10 +244,17 @@ class UiDictionary private constructor(
                         .let { if (it.size < PAIRS_PER_WORD) it.add(parts[2]) }
                 }
             }
+            return compact(result)
+        }
+
+        /** One string per entry (words separated by tabs) instead of a list of strings: far fewer objects in memory. */
+        private fun compact(lists: HashMap<String, MutableList<String>>): Map<String, String> {
+            val result = HashMap<String, String>(lists.size * 2)
+            for ((key, words) in lists) result[key] = words.joinToString("\t")
             return result
         }
 
-        private fun loadPairs(context: Context, language: String): Map<String, List<String>> {
+        private fun loadPairs(context: Context, language: String): Map<String, String> {
             val result = HashMap<String, MutableList<String>>()
             context.assets.open("ime/dict/${language}_pairs.txt").bufferedReader(Charsets.UTF_8).useLines { lines ->
                 for (line in lines) {
@@ -243,7 +263,7 @@ class UiDictionary private constructor(
                     result.getOrPut(parts[0]) { ArrayList(PAIRS_PER_WORD) }.let { if (it.size < PAIRS_PER_WORD) it.add(parts[1]) }
                 }
             }
-            return result
+            return compact(result)
         }
 
         private const val PAIRS_PER_WORD = 5
@@ -265,7 +285,8 @@ class UiDictionary private constructor(
                     val word = line.substring(0, tab)
                     val count = line.substring(tab + 1).trim().toIntOrNull() ?: continue
                     val key = normalize(word, language)
-                    if (key.isNotEmpty()) entries.add(Triple(key, word, count))
+                    // When the key equals the word the same string is kept once (saves a third of the memory)
+                    if (key.isNotEmpty()) entries.add(Triple(key, if (key == word) key else word, count))
                 }
             }
             if (entries.isEmpty()) return null

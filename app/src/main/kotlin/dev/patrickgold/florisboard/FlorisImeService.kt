@@ -347,6 +347,17 @@ class FlorisImeService : LifecycleInputMethodService() {
         themeManager.configurationChangeCounter.update { it + 1 }
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // The word lists are big; the system asks for memory (critical, or the process is in the background): drop them,
+        // they are loaded again from the assets when suggestions need them.
+        if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+        ) {
+            dev.patrickgold.florisboard.ime.nlp.UiDictionary.releaseMemory()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         unregisterReceiver(wallpaperChangeReceiver)
