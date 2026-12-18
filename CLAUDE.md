@@ -239,6 +239,8 @@ Light reflections tuning (2026-12-17, commit de99978, untested, not compiled): `
 
 Light reflections tuning 2 (2026-12-17, untested, not compiled): rim back to 1.6dp, glow alpha back to 0.22 (soft 0.14) with its center raised to 13% / 12%, lower-right corner glow now also on light faces (white when the color is automatic; the chosen color otherwise; none for black), sky blue lightened 50% (`0xFFA7E1FB`).
 
+Light reflections tuning 3 (2026-12-18, untested, not compiled): `snyggShine` - the upper-left glow is a diagonal linear gradient (corner to corner, alpha 0.34 -> 0.18 at 17% -> 0 at 40%; soft/black 0.216 / 0.115), the top and left inner shadow uses the key face color (alpha 0.92 x strength factor, fading to transparent at 30%; black as before when the key has no face) and is drawn over the glow, the lower-right corner glow stays radial. No changelog card (standing rule).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

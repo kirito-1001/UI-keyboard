@@ -412,13 +412,22 @@ internal fun Modifier.snyggShine(
     val rimStart = base.copy(alpha = a(if (soft) 0.55f else 0.85f))
     val rimMid = base.copy(alpha = a(if (soft) 0.06f else 0.12f))
     val rimEnd = base.copy(alpha = a(if (soft) 0.20f else 0.35f))
-    val glow = base.copy(alpha = a(if (soft) 0.14f else 0.22f))
+    // The diagonal glow: strongest in the upper left corner, gone at 40% of the diagonal
+    val glowStart = base.copy(alpha = a(if (soft) 0.216f else 0.34f))
+    val glowMid = base.copy(alpha = a(if (soft) 0.115f else 0.18f))
     // A second, softer glow in the lower right corner
     // (white on a light face when the color is automatic, the chosen color otherwise, never black)
     val cornerColor = if (!soft) base else if (!color.isSpecified && light) Color.White else null
     val cornerGlow = (cornerColor ?: Color.Transparent).copy(alpha = a(0.168f))
     val showCornerGlow = cornerColor != null
-    val shadow = Color.Black.copy(alpha = a(if (light) 0.176f else 0.40f))
+    // The top and left shadow has the color of the key face (black when the key has no face)
+    val hasFace = bg.isSpecified && bg.alpha > 0.3f
+    val shadow = if (hasFace) {
+        bg.copy(alpha = a(0.92f))
+    } else {
+        Color.Black.copy(alpha = a(if (light) 0.176f else 0.40f))
+    }
+    val shadowEdge = shadow.copy(alpha = 0f)
     return this.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val path = androidx.compose.ui.graphics.Path()
@@ -440,20 +449,22 @@ internal fun Modifier.snyggShine(
         // Shadow from the top edge and from the left edge, about 30% deep
         val topShadow = androidx.compose.ui.graphics.Brush.verticalGradient(
             0f to shadow,
-            0.3f to Color.Transparent,
+            0.3f to shadowEdge,
             startY = 0f,
             endY = h,
         )
         val leftShadow = androidx.compose.ui.graphics.Brush.horizontalGradient(
             0f to shadow,
-            0.3f to Color.Transparent,
+            0.3f to shadowEdge,
             startX = 0f,
             endX = w,
         )
-        val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
-            colors = listOf(glow, Color.Transparent),
-            center = androidx.compose.ui.geometry.Offset(w * 0.13f, h * 0.12f),
-            radius = (maxOf(w, h) * 0.55f).coerceAtLeast(1f),
+        val glowBrush = androidx.compose.ui.graphics.Brush.linearGradient(
+            0f to glowStart,
+            0.17f to glowMid,
+            0.4f to glowStart.copy(alpha = 0f),
+            start = androidx.compose.ui.geometry.Offset.Zero,
+            end = androidx.compose.ui.geometry.Offset(w, h),
         )
         val cornerBrush = androidx.compose.ui.graphics.Brush.radialGradient(
             colors = listOf(cornerGlow, Color.Transparent),
