@@ -417,9 +417,18 @@ internal fun Modifier.snyggShine(
     val rimMid = base.copy(alpha = r(if (soft) 0.06f else 0.12f))
     val rimEnd = base.copy(alpha = r(if (soft) 0.20f else 0.35f))
     // Multicolor: a rainbow around the rim and a band of colors for the glow
-    val rainbow = listOf(0xFFFF4FA3, 0xFFFF9A3C, 0xFFFFE23C, 0xFF5CE65C, 0xFF3CC8FF, 0xFF8A5CFF).map { Color(it) }
-    val rimRainbow = (rainbow + rainbow.first()).map { it.copy(alpha = r(1f)) }
-    val glowBand = listOf(0.34f, 0.30f, 0.26f, 0.22f, 0.16f).mapIndexed { i, v -> rainbow[i].copy(alpha = a(v)) }
+    // (only built for the multicolor choice, so ordinary keys do not allocate these lists)
+    val rainbow = if (multi) {
+        listOf(0xFFFF4FA3, 0xFFFF9A3C, 0xFFFFE23C, 0xFF5CE65C, 0xFF3CC8FF, 0xFF8A5CFF).map { Color(it) }
+    } else {
+        emptyList()
+    }
+    val rimRainbow = if (multi) (rainbow + rainbow.first()).map { it.copy(alpha = r(1f)) } else emptyList()
+    val glowBand = if (multi) {
+        listOf(0.34f, 0.30f, 0.26f, 0.22f, 0.16f).mapIndexed { i, v -> rainbow[i].copy(alpha = a(v)) }
+    } else {
+        emptyList()
+    }
     // The diagonal glow: strongest in the upper left corner, gone at 40% of the diagonal
     val glowStart = base.copy(alpha = a(if (soft) 0.216f else 0.34f))
     val glowMid = base.copy(alpha = a(if (soft) 0.115f else 0.18f))
