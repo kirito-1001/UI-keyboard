@@ -12,6 +12,7 @@ with Khaled. He has only a phone, no computer and no programming experience, so 
 - **Agree on the complete change list first.** Do not edit anything until he says he is done explaining and
   tells you to start ("ابدأ"). Reading code to understand a request is fine.
 - **Do not add or change anything in `README.md` until he says development is finished.**
+- **Do not add anything to the in-app changelog (`UiChangelog.kt`) unless he tells you to (standing rule since 2026-12-18).** When he asks for a card, follow the changelog rule below.
 - Commit and push **directly to `main`** (his decision, 2026-11-07). Keep code changes careful, because they cannot be
   compiled in Claude's session (see below).
 - Never invent features: describe only what exists in the code.
