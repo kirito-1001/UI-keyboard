@@ -48,9 +48,12 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,6 +77,7 @@ import dev.patrickgold.florisboard.ime.uikb.UiThemes
 import dev.patrickgold.florisboard.ime.uikb.uiThemeBrush
 import dev.patrickgold.florisboard.ime.uikb.uiThemeTextColor
 import dev.patrickgold.jetpref.datastore.model.observeAsState
+import dev.patrickgold.jetpref.datastore.ui.LocalPrefCardColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -170,9 +174,22 @@ fun UiThemesSettings() {
             )
         }
 
-        SectionLabel(stringRes(R.string.ui__themes__pick_image))
-        CardsRow {
-            // Same size as a ready-made theme card
+        val cardColor = LocalPrefCardColor.current ?: MaterialTheme.colorScheme.surface
+        val blur by prefs.theme.uiThemeBlur.observeAsState()
+        val dim by prefs.theme.uiThemeKeyDim.observeAsState()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(23.dp))
+                .background(cardColor)
+                .padding(vertical = 8.dp),
+        ) {
+            SectionLabel(stringRes(R.string.ui__themes__pick_image))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             ThemeCard(
                 modifier = Modifier
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
@@ -219,8 +236,21 @@ fun UiThemesSettings() {
                     }
                 }
             }
-            Box(modifier = Modifier.weight(1f))
-            Box(modifier = Modifier.weight(1f))
+                Column(modifier = Modifier.weight(2f).padding(horizontal = 8.dp)) {
+                    if (hasImage) {
+                        ThemeSlider(
+                            label = stringRes(R.string.ui__themes__blur),
+                            saved = blur,
+                            onFinished = { value -> scope.launch { prefs.theme.uiThemeBlur.set(value) } },
+                        )
+                        ThemeSlider(
+                            label = stringRes(R.string.ui__themes__key_dim),
+                            saved = dim,
+                            onFinished = { value -> scope.launch { prefs.theme.uiThemeKeyDim.set(value) } },
+                        )
+                    }
+                }
+            }
         }
 
         SectionLabel(stringRes(R.string.ui__themes__ready))
@@ -258,6 +288,33 @@ fun UiThemesSettings() {
             shape = RoundedCornerShape(50),
         ) { Text(stringRes(R.string.ui__themes__cancel)) }
     }
+}
+
+/** A labeled 0..100 slider that saves its value when the finger is lifted. */
+@Composable
+private fun ThemeSlider(label: String, saved: Int, onFinished: (Int) -> Unit) {
+    var slider by remember { mutableFloatStateOf(saved.toFloat()) }
+    // Follows the saved value (for example after a restore), but not while the finger moves the slider
+    LaunchedEffect(saved) { slider = saved.toFloat() }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = "${slider.toInt()}%",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    Slider(
+        modifier = Modifier.fillMaxWidth(),
+        value = slider,
+        onValueChange = { slider = it },
+        onValueChangeFinished = { onFinished(slider.toInt()) },
+        valueRange = 0f..100f,
+    )
 }
 
 @Composable

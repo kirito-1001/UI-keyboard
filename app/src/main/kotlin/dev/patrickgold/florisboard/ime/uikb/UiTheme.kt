@@ -107,7 +107,6 @@ fun uiThemeTextColor(background: Color): Color {
     return if (lum > 0.59f) Color(0xFF141418) else Color(0xFFF5F5F5)
 }
 
-private val ImageThemeKey = Color.Black.copy(alpha = 0.36f)
 private val ImageThemePopup = Color.Black.copy(alpha = 0.50f)
 private val ImageThemeAccent = Color(0xFF4CB6AC)
 private val GlassPopup = Color(0xFFF6F1FF)
@@ -210,7 +209,9 @@ fun ProvideUiTheme(content: @Composable () -> Unit) {
             }
         }
     }
-    val transform = remember(index, imagePath, customTheme) {
+    val keyDim by prefs.theme.uiThemeKeyDim.observeAsState()
+    val blurStrength by prefs.theme.uiThemeBlur.observeAsState()
+    val transform = remember(index, imagePath, customTheme, keyDim) {
         val def = UiThemes.getOrNull(index)
         when {
             customTheme != null -> UiThemeTransform(
@@ -224,11 +225,11 @@ fun ProvideUiTheme(content: @Composable () -> Unit) {
                 def.background, def.key, def.accent, isImage = false, text = def.text, glass = def.gradient != null,
             )
             imagePath.isNotBlank() && File(imagePath).exists() ->
-                UiThemeTransform(Color.Black, ImageThemeKey, ImageThemeAccent, isImage = true)
+                UiThemeTransform(Color.Black, Color.Black.copy(alpha = (keyDim / 100f).coerceIn(0f, 1f)), ImageThemeAccent, isImage = true)
             else -> null
         }
     }
-    val blurred = if (transform != null && index < 0) rememberUiThemeBlur(imagePath) else null
+    val blurred = if (transform != null && index < 0) rememberUiThemeBlur(imagePath, blurStrength) else null
     val backdrop = remember(blurred) {
         blurred?.let { SnyggBackdrop(
             it,
@@ -327,15 +328,17 @@ fun rememberUiThemeImage(path: String): ImageBitmap? {
  * reduced size (the blur hides the missing detail), and then scaled up behind the keys.
  */
 @Composable
-fun rememberUiThemeBlur(path: String): ImageBitmap? {
-    val state = produceState<ImageBitmap?>(initialValue = null, path) {
+fun rememberUiThemeBlur(path: String, strength: Int = 50): ImageBitmap? {
+    // Radius 10 at the default strength 50; 0 = no blur (a sharper, bigger copy is used then)
+    val radius = (strength.coerceIn(0, 100) / 100f * 20f).toInt()
+    val state = produceState<ImageBitmap?>(initialValue = null, path, radius) {
         value = if (path.isBlank()) {
             null
         } else {
             withContext(Dispatchers.IO) {
                 runCatching {
                     val full = BitmapFactory.decodeFile(path) ?: return@runCatching null
-                    val scale = BlurWorkSide.toFloat() / maxOf(full.width, full.height)
+                    val scale = minOf(1f, (if (radius == 0) SharpWorkSide else BlurWorkSide).toFloat() / maxOf(full.width, full.height))
                     val w = (full.width * scale).toInt().coerceAtLeast(1)
                     val h = (full.height * scale).toInt().coerceAtLeast(1)
                     val small = android.graphics.Bitmap.createScaledBitmap(full, w, h, true)
@@ -343,7 +346,7 @@ fun rememberUiThemeBlur(path: String): ImageBitmap? {
                     val pixels = IntArray(w * h)
                     small.getPixels(pixels, 0, w, 0, 0, w, h)
                     // Three box blur passes approximate a gaussian blur
-                    repeat(3) { gaussianPass(pixels, w, h, BlurRadius) }
+                    if (radius > 0) repeat(3) { gaussianPass(pixels, w, h, radius) }
                     small.setPixels(pixels, 0, w, 0, 0, w, h)
                     small.asImageBitmap()
                 }.getOrNull()
@@ -354,7 +357,7 @@ fun rememberUiThemeBlur(path: String): ImageBitmap? {
 }
 
 private const val BlurWorkSide = 360
-private const val BlurRadius = 10
+private const val SharpWorkSide = 1000
 
 /** One horizontal + one vertical box blur pass over [px] (ARGB, edges clamped). */
 internal fun gaussianPass(px: IntArray, w: Int, h: Int, r: Int) {

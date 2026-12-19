@@ -876,6 +876,16 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "theme__ui_theme_image_path",
             default = "",
         )
+        /** Blur strength (0..100, 50 = the original look) of the picture behind the keys of a picture background. */
+        val uiThemeBlur = int(
+            key = "theme__ui_theme_blur",
+            default = 50,
+        )
+        /** Darkness (0..100 percent, 36 = the original look) of the keys over a picture background. */
+        val uiThemeKeyDim = int(
+            key = "theme__ui_theme_key_dim",
+            default = 36,
+        )
         /** Glossy rim and corner glow on every key (Settings > Appearance > Key shine) and its strength in percent. */
         val uiKeyShine = boolean(
             key = "theme__ui_key_shine",

@@ -1424,6 +1424,8 @@
     <string name="ui__shine__black">Black</string>
     <string name="ui__shine__white">White</string>
     <string name="ui__shine__rim">Edge light</string>
+    <string name="ui__themes__blur">Blur strength</string>
+    <string name="ui__themes__key_dim">Key darkness</string>
     <string name="ui__shine__gold">Gold</string>
     <string name="ui__shine__copper">Copper</string>
     <string name="ui__shine__crimson">Crimson</string>

@@ -1192,6 +1192,8 @@
     <string name="ui__shine__black">أسود</string>
     <string name="ui__shine__white">أبيض</string>
     <string name="ui__shine__rim">إضاءة الحافة</string>
+    <string name="ui__themes__blur">شدة التمويه</string>
+    <string name="ui__themes__key_dim">تعتيم المفاتيح</string>
     <string name="ui__shine__gold">ذهبي</string>
     <string name="ui__shine__copper">نحاسي</string>
     <string name="ui__shine__crimson">قرمزي</string>

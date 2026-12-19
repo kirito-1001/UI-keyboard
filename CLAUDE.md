@@ -253,6 +253,8 @@ Light reflections tuning 5 (2026-12-19, untested, not compiled): the lower-right
 
 Shine fixes (2026-12-19, untested, not compiled): `rememberKeyShine()` returns at least 0.001 while the switch is on (strength 0 made `snyggShine` draw nothing, so the edge light vanished); on a picture background the logo-grid tiles (`SmartbarActionTile`) get the dark glass key color in `UiThemeTransform` and are in the `SnyggBackdrop` element set, so they show the blurred picture like the keys (before: black tiles).
 
+Picture background card + blur / key darkness sliders (2026-12-19, untested, not compiled): Settings > Appearance > Ready themes: "Choose a background picture" is now a card (like the font card) with the picture tile on the right and, once a picture is chosen, two sliders on its left (`ThemeSlider` in `UiThemesSettings.kt`, applied on release): blur strength (`theme.uiThemeBlur`, 0..100, default 50 = old radius 10, radius = strength/100*20, 0 = sharp copy at 1000 px; `rememberUiThemeBlur(path, strength)`) and key darkness (`theme.uiThemeKeyDim`, default 36 = old alpha 0.36, read in `ProvideUiTheme` for the picture `UiThemeTransform`). Strings `ui__themes__blur`, `ui__themes__key_dim`. No changelog card.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
