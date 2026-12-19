@@ -249,6 +249,8 @@ Shared theme picture size fix (2026-12-19, untested, not compiled): `UiThemeShar
 
 Light reflections tuning 4 (2026-12-19, untested, not compiled): `snyggShine` - the key-colored top/left inner shadow was removed; the upper-left glow is drawn in a layer (`saveLayer`) and faded with two `BlendMode.DstIn` gradients (transparent at the top / left edge -> opaque at 25% depth), so it just fades out near those edges (Khaled's request, depth 25%). Lower-right glow and rim unchanged. No changelog card (standing rule).
 
+Light reflections tuning 5 (2026-12-19, untested, not compiled): the lower-right corner glow on a light face with the automatic color is now a soft black shadow (alpha 0.12 x strength factor) instead of white, which was invisible on white keys (Khaled's request, option 1). Dark faces and chosen colors unchanged. No changelog card.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
