@@ -462,6 +462,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "internal__is_ime_set_up",
             default = false,
         )
+        /** True once the introduction screens (shown after the setup) were seen or skipped. */
+        val uiIntroSeen = boolean(
+            key = "internal__ui_intro_seen",
+            default = false,
+        )
         val versionOnInstall = string(
             key = "internal__version_on_install",
             default = VersionName.DEFAULT_RAW,

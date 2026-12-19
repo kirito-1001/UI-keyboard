@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Info
@@ -54,6 +55,7 @@ import dev.patrickgold.jetpref.datastore.ui.Preference
 import org.florisboard.lib.android.stringRes
 import org.florisboard.lib.compose.FlorisCanvasIcon
 import org.florisboard.lib.compose.stringRes
+import kotlinx.coroutines.launch
 
 @Composable
 fun AboutScreen() = FlorisScreen {
@@ -65,6 +67,8 @@ fun AboutScreen() = FlorisScreen {
 
     val appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
     var showChangelog by remember { mutableStateOf(false) }
+    val prefs by dev.patrickgold.florisboard.app.FlorisPreferenceStore
+    val introScope = androidx.compose.runtime.rememberCoroutineScope()
     if (showChangelog) UiChangelogDialog(onDismiss = { showChangelog = false })
 
     content {
@@ -123,6 +127,13 @@ fun AboutScreen() = FlorisScreen {
             title = stringRes(R.string.about__changelog__title),
             summary = stringRes(R.string.about__changelog__summary),
             onClick = { showChangelog = true },
+        )
+        Preference(
+            icon = Icons.Default.Slideshow,
+            title = stringRes(R.string.ui__intro__about_title),
+            summary = stringRes(R.string.ui__intro__about_summary),
+            // The introduction is shown again (it appears over this screen as soon as the setting is cleared)
+            onClick = { introScope.launch { prefs.internal.uiIntroSeen.set(false) } },
         )
         Preference(
             icon = Icons.Default.Code,

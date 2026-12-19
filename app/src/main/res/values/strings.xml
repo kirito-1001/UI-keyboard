@@ -1432,4 +1432,18 @@
     <string name="ui__shine__multi">Multicolor</string>
     <string name="ui__custom__add">Add</string>
     <string name="ui__custom__add_storage">Add from storage</string>
+    <string name="ui__intro__skip">Skip</string>
+    <string name="ui__intro__next">Next</string>
+    <string name="ui__intro__back">Back</string>
+    <string name="ui__intro__start">Start</string>
+    <string name="ui__intro__title_1">UI Keyboard is completely safe, with no internet connection</string>
+    <string name="ui__intro__text_1">Everything you type stays on your phone.</string>
+    <string name="ui__intro__title_2">An encrypted wallet for quick access to your cards and passkeys</string>
+    <string name="ui__intro__text_2">It opens with your fingerprint and fills in your details with one tap.</string>
+    <string name="ui__intro__title_3">A fully customizable keyboard</string>
+    <string name="ui__intro__text_3">Merge keys, color them, or delete them.</string>
+    <string name="ui__intro__title_4">Customize your themes the way you want</string>
+    <string name="ui__intro__text_4">Pictures of your choice and different effects.</string>
+    <string name="ui__intro__about_title">Show the introduction</string>
+    <string name="ui__intro__about_summary">See the features of the keyboard again</string>
 </resources>

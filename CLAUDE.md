@@ -257,6 +257,8 @@ Picture background card + blur / key darkness sliders (2026-12-19, untested, not
 
 Space key glow (2026-12-19, untested, not compiled): `snyggShine(compact = true)` (`SnyggBox(shineCompact)`, set for `KeyCode.SPACE` in `TextKeyboardLayout`'s key box) sizes the upper-left glow by the key HEIGHT (gradient to (2.4h, 1.32h), mid stop 25%, gone at 70%, left fade over h instead of w) and the lower-right glow radius 1.4h, so the wide space key no longer gets a stretched glow (Khaled's option 1). Other keys unchanged. No changelog card.
 
+Introduction (2026-12-20, untested, not compiled): `app/UiIntro.kt` `UiIntroScreen` - four swipeable screens (HorizontalPager, parallax + fade while swiping, stretching dots, Next / Back pill buttons with press scale, Start pulses, Skip) with Canvas animations driven by one looping `t` per page (design space 250x290; secure shield + crossed-out internet, wallet cards + lock + fingerprint, keys that appear / merge / color / delete with a moving finger, theme pictures that change with a light sweep). Shown by `FlorisAppActivity` as an overlay AFTER the setup (`isImeSetUp && !uiIntroSeen`, pref `internal.uiIntroSeen`); About > "Show the introduction" clears the pref to show it again. Existing users see it once too. Strings `ui__intro__*`. No changelog card.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
@@ -273,6 +275,8 @@ Space key glow (2026-12-19, untested, not compiled): `snyggShine(compact = true)
   with `git ls-remote --heads origin`; running `git fetch origin +BRANCH:refs/remotes/origin/BRANCH` fixes the warning.
 - Claude's session cannot delete remote branches (git and API deletes are refused); Khaled deletes them in GitHub.
 - Commit messages end with the `Co-Authored-By` and `Claude-Session` lines the session asks for.
+
+- REORGANIZE THE IN-APP CHANGELOG CARDS (Khaled, 2026-12-20: "we need to reorganize the changelog cards"): not started; ask him how he wants them organized (e.g. fewer / grouped cards, one per release) before touching `UiChangelog.kt`.
 
 ## Keep this file current
 At the end of every task, update "Done so far" and "Pending / open" in a few lines (this file only, not the README).

@@ -25,6 +25,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -75,6 +77,7 @@ import org.florisboard.lib.kotlin.collectIn
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class AppTheme(val id: String) {
@@ -151,6 +154,16 @@ class FlorisAppActivity : ComponentActivity() {
                         Box {
                             Surface(color = MaterialTheme.colorScheme.background) {
                                 AppContent()
+                            }
+                            val introScope = rememberCoroutineScope()
+                            val setUp by prefs.internal.isImeSetUp.observeAsState()
+                            val introSeen by prefs.internal.uiIntroSeen.observeAsState()
+                            AnimatedVisibility(
+                                visible = setUp && !introSeen && !showSplash,
+                                enter = fadeIn(tween(300)),
+                                exit = fadeOut(tween(300)),
+                            ) {
+                                UiIntroScreen(onFinish = { introScope.launch { prefs.internal.uiIntroSeen.set(true) } })
                             }
                             AnimatedVisibility(
                                 visible = showSplash,
