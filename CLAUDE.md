@@ -251,6 +251,8 @@ Light reflections tuning 4 (2026-12-19, untested, not compiled): `snyggShine` - 
 
 Light reflections tuning 5 (2026-12-19, untested, not compiled): the lower-right corner glow on a light face with the automatic color is now a soft black shadow (alpha 0.12 x strength factor) instead of white, which was invisible on white keys (Khaled's request, option 1). Dark faces and chosen colors unchanged. No changelog card.
 
+Shine fixes (2026-12-19, untested, not compiled): `rememberKeyShine()` returns at least 0.001 while the switch is on (strength 0 made `snyggShine` draw nothing, so the edge light vanished); on a picture background the logo-grid tiles (`SmartbarActionTile`) get the dark glass key color in `UiThemeTransform` and are in the `SnyggBackdrop` element set, so they show the blurred picture like the keys (before: black tiles).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

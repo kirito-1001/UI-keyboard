@@ -138,6 +138,12 @@ private class UiThemeTransform(
                 style.withColors(background = Color.Transparent, foreground = textBg)
             elementName == FlorisImeUi.SmartbarActionsOverflow.elementName ->
                 style.withColors(background = Color.Transparent, foreground = textBg)
+            // Logo grid tiles on a picture background: dark glass like the keys (the blurred picture shows behind them)
+            isImage && elementName == FlorisImeUi.SmartbarActionTile.elementName ->
+                style.withColors(
+                    background = if (pressed) lerp(key, textKey, 0.2f) else key,
+                    foreground = if (selector == SnyggSelector.DISABLED) textKey.copy(alpha = 0.4f) else textKey,
+                )
             elementName.startsWith("smartbar") ->
                 style.withColors(foreground = textBg)
             elementName == FlorisImeUi.KeyPopupBox.elementName ->
@@ -224,7 +230,14 @@ fun ProvideUiTheme(content: @Composable () -> Unit) {
     }
     val blurred = if (transform != null && index < 0) rememberUiThemeBlur(imagePath) else null
     val backdrop = remember(blurred) {
-        blurred?.let { SnyggBackdrop(it, setOf(FlorisImeUi.Key.elementName, FlorisImeUi.KeyPopupBox.elementName)) }
+        blurred?.let { SnyggBackdrop(
+            it,
+            setOf(
+                FlorisImeUi.Key.elementName,
+                FlorisImeUi.KeyPopupBox.elementName,
+                FlorisImeUi.SmartbarActionTile.elementName,
+            ),
+        ) }
     }
     CompositionLocalProvider(
         LocalSnyggStyleTransform provides transform,

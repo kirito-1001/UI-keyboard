@@ -68,7 +68,8 @@ fun rememberKeyShine(): Float {
     val prefs by FlorisPreferenceStore
     val on by prefs.theme.uiKeyShine.observeAsState()
     val strength by prefs.theme.uiKeyShineStrength.observeAsState()
-    return if (on) (strength / 100f).coerceIn(0f, 1f) else 0f
+    // Strength 0 must still draw the edge light (snyggShine draws nothing at exactly 0), so a tiny value is used
+    return if (on) (strength / 100f).coerceIn(0.001f, 1f) else 0f
 }
 
 /** The color of the key shine chosen in Settings > Appearance, or unspecified for automatic (black / white). */
