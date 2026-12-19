@@ -386,6 +386,7 @@ private fun TextKeyButton(
         shineColor = dev.patrickgold.florisboard.ime.uikb.rememberKeyShineColor(),
         shineRim = dev.patrickgold.florisboard.ime.uikb.rememberKeyShineRim(),
         shineMulti = dev.patrickgold.florisboard.ime.uikb.rememberKeyShineMulti(),
+        shineCompact = key.computedData.code == KeyCode.SPACE,
         modifier = Modifier
             .requiredSize(size)
             .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() },

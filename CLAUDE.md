@@ -255,6 +255,8 @@ Shine fixes (2026-12-19, untested, not compiled): `rememberKeyShine()` returns a
 
 Picture background card + blur / key darkness sliders (2026-12-19, untested, not compiled): Settings > Appearance > Ready themes: "Choose a background picture" is now a card (like the font card) with the picture tile on the right and, once a picture is chosen, two sliders on its left (`ThemeSlider` in `UiThemesSettings.kt`, applied on release): blur strength (`theme.uiThemeBlur`, 0..100, default 50 = old radius 10, radius = strength/100*20, 0 = sharp copy at 1000 px; `rememberUiThemeBlur(path, strength)`) and key darkness (`theme.uiThemeKeyDim`, default 36 = old alpha 0.36, read in `ProvideUiTheme` for the picture `UiThemeTransform`). Strings `ui__themes__blur`, `ui__themes__key_dim`. No changelog card.
 
+Space key glow (2026-12-19, untested, not compiled): `snyggShine(compact = true)` (`SnyggBox(shineCompact)`, set for `KeyCode.SPACE` in `TextKeyboardLayout`'s key box) sizes the upper-left glow by the key HEIGHT (gradient to (2.4h, 1.32h), mid stop 25%, gone at 70%, left fade over h instead of w) and the lower-right glow radius 1.4h, so the wide space key no longer gets a stretched glow (Khaled's option 1). Other keys unchanged. No changelog card.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

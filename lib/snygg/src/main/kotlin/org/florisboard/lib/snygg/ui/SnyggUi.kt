@@ -397,6 +397,7 @@ internal fun Modifier.snyggShine(
     color: Color = Color.Unspecified,
     rim: Float = 1f,
     multi: Boolean = false,
+    compact: Boolean = false,
 ): Modifier {
     if (strength <= 0f) return this
     val bg = style.background.colorOrDefault(default = Color.Unspecified)
@@ -472,12 +473,19 @@ internal fun Modifier.snyggShine(
             startY = 0f,
             endY = h,
         )
+        // A compact key (the wide, low space key) sizes the glow by its height instead of its width
+        val glowSide = h * 2.4f
         val fadeLeft = androidx.compose.ui.graphics.Brush.horizontalGradient(
             0f to Color.Transparent,
             0.25f to Color.Black,
             startX = 0f,
-            endX = w,
+            endX = if (compact) h else w,
         )
+        val glowEnd = if (compact) {
+            androidx.compose.ui.geometry.Offset(glowSide, glowSide * 0.55f)
+        } else {
+            androidx.compose.ui.geometry.Offset(w, h)
+        }
         val layerPaint = androidx.compose.ui.graphics.Paint()
         val layerBounds = androidx.compose.ui.geometry.Rect(0f, 0f, w, h)
         val glowBrush = if (multi) {
@@ -489,21 +497,21 @@ internal fun Modifier.snyggShine(
                 0.36f to glowBand[4],
                 0.46f to glowBand[4].copy(alpha = 0f),
                 start = androidx.compose.ui.geometry.Offset.Zero,
-                end = androidx.compose.ui.geometry.Offset(w, h),
+                end = glowEnd,
             )
         } else {
             androidx.compose.ui.graphics.Brush.linearGradient(
                 0f to glowStart,
-                0.17f to glowMid,
-                0.4f to glowStart.copy(alpha = 0f),
+                (if (compact) 0.25f else 0.17f) to glowMid,
+                (if (compact) 0.7f else 0.4f) to glowStart.copy(alpha = 0f),
                 start = androidx.compose.ui.geometry.Offset.Zero,
-                end = androidx.compose.ui.geometry.Offset(w, h),
+                end = glowEnd,
             )
         }
         val cornerBrush = androidx.compose.ui.graphics.Brush.radialGradient(
             colors = listOf(cornerGlow, Color.Transparent),
             center = androidx.compose.ui.geometry.Offset(w, h),
-            radius = (maxOf(w, h) * 0.5f).coerceAtLeast(1f),
+            radius = (if (compact) h * 1.4f else maxOf(w, h) * 0.5f).coerceAtLeast(1f),
         )
         onDrawWithContent {
             drawContent()

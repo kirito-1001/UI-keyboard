@@ -71,6 +71,7 @@ fun SnyggBox(
     shineColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
     shineRim: Float = 1f,
     shineMulti: Boolean = false,
+    shineCompact: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     ProvideSnyggStyle(elementName, attributes, selector) { style ->
@@ -93,7 +94,7 @@ fun SnyggBox(
                 .snyggBackdrop(elementName, shape)
                 .snyggBackground(style, shape = shape, allowClip = allowClip)
                 .then(clickAndSemanticsModifier)
-                .snyggShine(style, shape, shine, shineColor, shineRim, shineMulti)
+                .snyggShine(style, shape, shine, shineColor, shineRim, shineMulti, shineCompact)
                 .snyggPadding(style),
             contentAlignment = contentAlignment,
             propagateMinConstraints = propagateMinConstraints,
