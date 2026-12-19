@@ -247,6 +247,8 @@ Memory reduction (2026-12-19, untested, not compiled): `UiDictionary` keeps one 
 
 Shared theme picture size fix (2026-12-19, untested, not compiled): `UiThemeShare.import` shrinks a received picture whose longest side is above 1600 px (background) / 1200 px (other slots) with `shrunk` (JPEG 90) before storing it, because the keyboard decodes every picture of the active theme at full size (a shared file could hold 4096 px pictures x 11 slots). Pictures within the limits (all that this app exports) are stored unchanged, so the duplicate check by fingerprint still works. A broader code review was started at Khaled's request (2026-12-19) and stopped by him after this fix.
 
+Light reflections tuning 4 (2026-12-19, untested, not compiled): `snyggShine` - the key-colored top/left inner shadow was removed; the upper-left glow is drawn in a layer (`saveLayer`) and faded with two `BlendMode.DstIn` gradients (transparent at the top / left edge -> opaque at 25% depth), so it just fades out near those edges (Khaled's request, depth 25%). Lower-right glow and rim unchanged. No changelog card (standing rule).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

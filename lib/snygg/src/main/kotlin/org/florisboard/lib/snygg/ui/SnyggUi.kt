@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
@@ -384,10 +385,10 @@ internal fun Modifier.snyggBackground(
 }
 
 /**
- * Draws light reflections over the element (after its content), cut to [shape]: a soft shadow falling from the top and
- * left edges inward (about 30% of the element), a glow below it in the upper left corner and a glossy rim.
+ * Draws light reflections over the element (after its content), cut to [shape]: a glow in the upper left corner that
+ * fades out toward the top and left edges (25% deep), a softer glow in the lower right corner and a glossy rim.
  * [strength] is 0..1 (0 = nothing, 0.3 = standard look). [color] is the color of the rim and the glow; unspecified =
- * black on a light face and white on a dark face. The shadow is always black.
+ * black on a light face and white on a dark face.
  */
 internal fun Modifier.snyggShine(
     style: SnyggSinglePropertySet,
@@ -437,14 +438,6 @@ internal fun Modifier.snyggShine(
     val cornerColor = if (!soft) base else if (!color.isSpecified && light) Color.White else null
     val cornerGlow = (cornerColor ?: Color.Transparent).copy(alpha = a(0.168f))
     val showCornerGlow = cornerColor != null && !multi
-    // The top and left shadow has the color of the key face (black when the key has no face)
-    val hasFace = bg.isSpecified && bg.alpha > 0.3f
-    val shadow = if (hasFace) {
-        bg.copy(alpha = a(0.92f))
-    } else {
-        Color.Black.copy(alpha = a(if (light) 0.176f else 0.40f))
-    }
-    val shadowEdge = shadow.copy(alpha = 0f)
     return this.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val path = androidx.compose.ui.graphics.Path()
@@ -470,19 +463,21 @@ internal fun Modifier.snyggShine(
                 end = androidx.compose.ui.geometry.Offset(w, h),
             )
         }
-        // Shadow from the top edge and from the left edge, about 30% deep
-        val topShadow = androidx.compose.ui.graphics.Brush.verticalGradient(
-            0f to shadow,
-            0.3f to shadowEdge,
+        // The glow fades out toward the top and left edges (25% deep): no shadow, the glow itself disappears
+        val fadeTop = androidx.compose.ui.graphics.Brush.verticalGradient(
+            0f to Color.Transparent,
+            0.25f to Color.Black,
             startY = 0f,
             endY = h,
         )
-        val leftShadow = androidx.compose.ui.graphics.Brush.horizontalGradient(
-            0f to shadow,
-            0.3f to shadowEdge,
+        val fadeLeft = androidx.compose.ui.graphics.Brush.horizontalGradient(
+            0f to Color.Transparent,
+            0.25f to Color.Black,
             startX = 0f,
             endX = w,
         )
+        val layerPaint = androidx.compose.ui.graphics.Paint()
+        val layerBounds = androidx.compose.ui.geometry.Rect(0f, 0f, w, h)
         val glowBrush = if (multi) {
             androidx.compose.ui.graphics.Brush.linearGradient(
                 0f to glowBand[0],
@@ -511,10 +506,14 @@ internal fun Modifier.snyggShine(
         onDrawWithContent {
             drawContent()
             clipPath(path) {
-                drawRect(brush = glowBrush)
+                drawIntoCanvas { canvas ->
+                    canvas.saveLayer(layerBounds, layerPaint)
+                    drawRect(brush = glowBrush)
+                    drawRect(brush = fadeTop, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                    drawRect(brush = fadeLeft, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                    canvas.restore()
+                }
                 if (showCornerGlow) drawRect(brush = cornerBrush)
-                drawRect(brush = topShadow)
-                drawRect(brush = leftShadow)
                 // The rim is drawn twice as wide and cut to the shape, so only the inner half shows
                 drawPath(
                     path = path,
