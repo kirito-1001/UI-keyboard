@@ -245,6 +245,8 @@ Light reflections: edge light + more colors (2026-12-18, untested, not compiled)
 
 Memory reduction (2026-12-19, untested, not compiled): `UiDictionary` keeps one string when the normalized key equals the word, stores the bundled pairs / triples as one tab-separated string per entry (`compact`, `splitWords`) instead of a list of strings, and `UiDictionary.releaseMemory()` clears the word list, pair and triple caches; `FlorisImeService.onTrimMemory` calls it at TRIM_MEMORY_RUNNING_CRITICAL and from TRIM_MEMORY_BACKGROUND up (lists reload lazily from the assets). Lowering the word limits (`tools/build_dict.py` LIMIT, ar 150000 / en 100000) was offered and NOT done (Khaled's choice, it would drop rare words). Battery check by reading: no idle polling loops (voice watchdog and login-save timers only run while active).
 
+Shared theme picture size fix (2026-12-19, untested, not compiled): `UiThemeShare.import` shrinks a received picture whose longest side is above 1600 px (background) / 1200 px (other slots) with `shrunk` (JPEG 90) before storing it, because the keyboard decodes every picture of the active theme at full size (a shared file could hold 4096 px pictures x 11 slots). Pictures within the limits (all that this app exports) are stored unchanged, so the duplicate check by fingerprint still works. A broader code review was started at Khaled's request (2026-12-19) and stopped by him after this fix.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

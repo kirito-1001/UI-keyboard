@@ -17,6 +17,7 @@
 package dev.patrickgold.florisboard.ime.uikb
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import java.io.ByteArrayOutputStream
@@ -41,6 +42,10 @@ object UiThemeShare {
     private const val MaxTotalBytes = 30 * 1024 * 1024
     private const val MaxEntries = 40
     private const val MaxSide = 4096
+
+    /** Longest side kept for a received picture (the editor saves at most 1600 px wide backgrounds and about 1100 px tall key pictures). */
+    private const val BackgroundSide = 1600
+    private const val OtherSide = 1200
 
     /** [alreadyHad] = a saved theme with exactly the same pictures and letter color existed, so nothing was added. */
     class Imported(val theme: UiCustomTheme, val alreadyHad: Boolean)
@@ -154,11 +159,46 @@ object UiThemeShare {
 
         var id = UiCustomThemes.newId()
         while (UiCustomThemes.find(id) != null) id += "1"
-        val paths = pictures.mapValues { (slot, bytes) -> UiCustomThemes.storeImageBytes(context, bytes, id, slot) }
+        val paths = pictures.mapValues { (slot, bytes) ->
+            val limit = if (slot == UiCustomSlot.BACKGROUND) BackgroundSide else OtherSide
+            UiCustomThemes.storeImageBytes(context, shrunk(bytes, limit), id, slot)
+        }
         val theme = UiCustomTheme(id, paths, light, name)
         UiCustomThemes.save(context, theme)
         Imported(theme, false)
     }.getOrNull()
+
+    /**
+     * A received picture longer than [limit] pixels is shrunk: a shared theme may hold pictures up to 4096 px and the
+     * keyboard decodes every picture of the active theme at full size, which would use a lot of memory. Pictures that
+     * are small enough (every picture the editor saves, so a theme shared by this app) are stored unchanged.
+     */
+    private fun shrunk(bytes: ByteArray, limit: Int): ByteArray {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val longest = maxOf(bounds.outWidth, bounds.outHeight)
+        if (longest <= limit) return bytes
+        var sample = 1
+        while (longest / (sample * 2) >= limit) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return bytes
+        val scale = limit.toFloat() / maxOf(decoded.width, decoded.height)
+        val bitmap = if (scale < 1f) {
+            Bitmap.createScaledBitmap(
+                decoded,
+                (decoded.width * scale).toInt().coerceAtLeast(1),
+                (decoded.height * scale).toInt().coerceAtLeast(1),
+                true,
+            )
+        } else {
+            decoded
+        }
+        if (bitmap !== decoded) decoded.recycle()
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+        bitmap.recycle()
+        return out.toByteArray()
+    }
 
     private fun fingerprint(light: Boolean, images: Map<UiCustomSlot, ByteArray>): String {
         val digest = MessageDigest.getInstance("SHA-256")
