@@ -263,6 +263,8 @@ Intro + space glow tweaks (2026-12-20, untested, not compiled): the space key gl
 
 Intro fifth screen (2026-12-20, untested, not compiled): `UiIntro.kt` now has 5 pages (`PageCount = 5`); page 5 `IllustrationThanks` shows the big app logo (`R.drawable.ui_splash_logo`) that pops in once with a spring bounce then floats, expanding light rings and twinkling stars; title "Thank you for using our app" / "شكراً لإستخدامك تطبيقنا" (`ui__intro__title_5`), no subtitle; "Start" button moved to page 5 (page 4 has "Next").
 
+Intro wallet screen redo (2026-12-20, untested, not compiled): `IllustrationWallet` has two white pill fields at the top ("user name" / "password" placeholders) that fill in turn (generic text "username", then 7 dots; teal border when filled; fade out at the end of the loop), the cards moved down 46 units, and the lock badge is gone: the real fingerprint sits in the white badge (glow, pop, expanding ring). The generic text is on purpose (do not use Khaled's name in mocks or UI).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

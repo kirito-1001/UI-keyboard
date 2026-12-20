@@ -458,55 +458,75 @@ private fun IllustrationSecure(t: Float) {
 
 @Composable
 private fun IllustrationWallet(t: Float) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val unitSp = 1f / (density.density * density.fontScale)
     Canvas(modifier = Modifier.fillMaxSize()) {
         designSpace {
             val bob = sin(2f * PI.toFloat() * t) * 5f
             val purple = Color(0xFF4A3FB0)
-            // The back card sways, the front card floats
-            rotate(degrees = -9f + sin(2f * PI.toFloat() * t) * 3f, pivot = Offset(125f, 150f)) {
-                rr(34f, 92f + bob * 0.5f, 170f, 106f, 16f, Color(0xFF8F86D9))
-            }
-            rr(46f, 100f + bob, 170f, 106f, 16f, purple)
-            rr(62f, 122f + bob, 30f, 22f, 5f, Color(0xFFF2C94C))
-            for (k in 0..3) rr(62f + 28f * k, 162f + bob, 22f, 7f, 3f, Color.White, 0.85f)
-            rr(62f, 182f + bob, 60f, 6f, 3f, Color.White, 0.5f)
-            // The lock badge pops when the lock closes
-            val pop = 1f + 0.25f * sin(PI.toFloat() * seg(t, 0.15f, 0.35f))
-            val lift = ((1f - seg(t, 0.15f, 0.3f)) + seg(t, 0.9f, 1f)).coerceIn(0f, 1f) * 8f
-            scale(scaleX = pop, scaleY = pop, pivot = Offset(196f, 205f + bob)) {
-                drawCircle(Color.White, 34f, Offset(196f, 198f + bob))
-                drawArc(
-                    Teal, 180f, 180f, false, Offset(186f, 177f + bob - lift), Size(20f, 20f),
-                    style = Stroke(5f, cap = StrokeCap.Round),
+            val dy = 46f
+            // The two fields fill in one after the other, then empty again at the end of the loop
+            val fadeOut = 1f - seg(t, 0.9f, 1f)
+            val typed = seg(t, 0.25f, 0.45f)
+            val dots = seg(t, 0.5f, 0.7f)
+            val userText = "username"
+            val userShown = (typed * userText.length).toInt().coerceIn(0, userText.length)
+            val dotsShown = (dots * 7f).toInt().coerceIn(0, 7)
+            val userDone = typed >= 1f
+            val passDone = dots >= 1f
+            fun field(y: Float, placeholder: String, content: String, done: Boolean) {
+                val edge = if (done) Teal else Color(0xFFC9C2EE)
+                rr(34f, y, 182f, 34f, 17f, edge)
+                rr(36f, y + 2f, 178f, 30f, 15f, Color.White)
+                val shown = content.isNotEmpty()
+                val text = if (shown) content else placeholder
+                val color = if (shown) Color(0xFF333333) else Color(0xFF9A94C4)
+                val layout = measurer.measure(
+                    text = text,
+                    style = TextStyle(color = color.copy(alpha = if (shown) fadeOut else 1f), fontSize = (15f * unitSp).sp),
                 )
-                drawLine(Teal, Offset(186f, 187f + bob - lift), Offset(186f, 194f + bob), 5f, StrokeCap.Round)
-                drawLine(Teal, Offset(206f, 187f + bob - lift), Offset(206f, 194f + bob), 5f, StrokeCap.Round)
-                rr(180f, 194f + bob, 32f, 26f, 6f, Teal)
+                drawText(layout, topLeft = Offset(48f, y + 17f - layout.size.height / 2f))
             }
-            // The fingerprint glows and sends out a ring
-            val glow = 0.45f + 0.55f * (0.5f + 0.5f * sin(4f * PI.toFloat() * t))
-            val c = purple.copy(alpha = glow)
-            // Ridges of a real fingerprint: nested arches with legs of different lengths
-            val cx = 70f
-            val cy = 256f
-            val ridges = listOf(
-                Triple(4f, 13f, 15f),
-                Triple(9f, 10f, 17f),
-                Triple(14f, 7f, 11f),
-                Triple(19f, 4f, 9f),
-            )
-            for ((r, legL, legR) in ridges) {
-                val ridge = Path().apply {
-                    moveTo(cx - r, cy + legL)
-                    lineTo(cx - r, cy)
-                    arcTo(Rect(cx - r, cy - r, cx + r, cy + r), 180f, 180f, false)
-                    lineTo(cx + r, cy + legR)
-                }
-                drawPath(ridge, c, style = Stroke(2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            field(20f, "user name", userText.take(userShown), userDone)
+            field(62f, "password", "\u2022".repeat(dotsShown), passDone)
+            // The back card sways, the front card floats
+            rotate(degrees = -9f + sin(2f * PI.toFloat() * t) * 3f, pivot = Offset(125f, 150f + dy)) {
+                rr(34f, 92f + dy + bob * 0.5f, 170f, 106f, 16f, Color(0xFF8F86D9))
             }
-            drawCircle(c, 1.6f, Offset(cx, cy + 4f))
+            rr(46f, 100f + dy + bob, 170f, 106f, 16f, purple)
+            rr(62f, 122f + dy + bob, 30f, 22f, 5f, Color(0xFFF2C94C))
+            for (k in 0..3) rr(62f + 28f * k, 162f + dy + bob, 22f, 7f, 3f, Color.White, 0.85f)
+            rr(62f, 182f + dy + bob, 60f, 6f, 3f, Color.White, 0.5f)
+            // The fingerprint sits in the white badge: it glows and sends out a ring
+            val center = Offset(196f, 244f + bob)
+            val pop = 1f + 0.1f * sin(PI.toFloat() * seg(t, 0.15f, 0.3f))
             val ring = (t * 2f) % 1f
-            drawCircle(purple.copy(alpha = (1f - ring) * 0.4f), mix(10f, 34f, ring), Offset(70f, 258f), style = Stroke(2f))
+            drawCircle(purple.copy(alpha = (1f - ring) * 0.4f), mix(34f, 56f, ring), center, style = Stroke(2f))
+            scale(scaleX = pop, scaleY = pop, pivot = center) {
+                drawCircle(Color.White, 34f, center)
+                val glow = 0.45f + 0.55f * (0.5f + 0.5f * sin(4f * PI.toFloat() * t))
+                val c = purple.copy(alpha = glow)
+                // Ridges of a real fingerprint: nested arches with legs of different lengths
+                val cx = center.x
+                val cy = center.y - 2f
+                val ridges = listOf(
+                    Triple(4f, 13f, 15f),
+                    Triple(9f, 10f, 17f),
+                    Triple(14f, 7f, 11f),
+                    Triple(19f, 4f, 9f),
+                )
+                for ((r, legL, legR) in ridges) {
+                    val ridge = Path().apply {
+                        moveTo(cx - r, cy + legL)
+                        lineTo(cx - r, cy)
+                        arcTo(Rect(cx - r, cy - r, cx + r, cy + r), 180f, 180f, false)
+                        lineTo(cx + r, cy + legR)
+                    }
+                    drawPath(ridge, c, style = Stroke(2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+                drawCircle(c, 1.6f, Offset(cx, cy + 4f))
+            }
         }
     }
 }
