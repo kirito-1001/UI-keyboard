@@ -267,6 +267,8 @@ Intro wallet screen redo (2026-12-20, untested, not compiled): `IllustrationWall
 
 Intro wallet icons (2026-12-20, untested, not compiled): three icons Khaled sent as pictures (person, fingerprint, key) were TRACED (contours as even-odd polygons, 0..1000 box, strings in `app/UiIntroIcons.kt`: `IntroGlyph`, `drawGlyph`, `IntroUserGlyph` / `IntroFingerprintGlyph` / `IntroKeyGlyph`). In `IllustrationWallet` the person icon sits at the left end of the "user name" pill, the key icon in the "password" pill (text starts at x=68), and the traced fingerprint replaces the hand-drawn ridges in the white badge. Only the intro uses them.
 
+Space key glow weaker (2026-12-20, untested, not compiled): `snyggShine` `glowScale` = 0.7 for compact keys (the space key): glow start / mid, multicolor band and the lower-right corner glow alphas are 30% lower (Khaled's request); the rim is unchanged.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

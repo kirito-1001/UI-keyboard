@@ -427,20 +427,22 @@ internal fun Modifier.snyggShine(
         emptyList()
     }
     val rimRainbow = if (multi) (rainbow + rainbow.first()).map { it.copy(alpha = r(1f)) } else emptyList()
+    // The glow of the space key (compact) is 30% weaker
+    val glowScale = if (compact) 0.7f else 1f
     val glowBand = if (multi) {
-        listOf(0.34f, 0.30f, 0.26f, 0.22f, 0.16f).mapIndexed { i, v -> rainbow[i].copy(alpha = a(v)) }
+        listOf(0.34f, 0.30f, 0.26f, 0.22f, 0.16f).mapIndexed { i, v -> rainbow[i].copy(alpha = a(v * glowScale)) }
     } else {
         emptyList()
     }
     // The diagonal glow: strongest in the upper left corner, gone at 40% of the diagonal
-    val glowStart = base.copy(alpha = a(if (soft) 0.216f else 0.34f))
-    val glowMid = base.copy(alpha = a(if (soft) 0.115f else 0.18f))
+    val glowStart = base.copy(alpha = a((if (soft) 0.216f else 0.34f) * glowScale))
+    val glowMid = base.copy(alpha = a((if (soft) 0.115f else 0.18f) * glowScale))
     // A second, softer glow in the lower right corner
     // (a light gray shadow on a light face when the color is automatic, the chosen color otherwise, never black)
     // On a light face with the automatic color a white glow would be invisible, so a light gray shadow is drawn instead
     val grayCorner = soft && !color.isSpecified && light
     val cornerColor = if (!soft) base else if (grayCorner) Color.Black else null
-    val cornerGlow = (cornerColor ?: Color.Transparent).copy(alpha = a(if (grayCorner) 0.12f else 0.168f))
+    val cornerGlow = (cornerColor ?: Color.Transparent).copy(alpha = a((if (grayCorner) 0.12f else 0.168f) * glowScale))
     val showCornerGlow = cornerColor != null && !multi
     return this.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
