@@ -1447,4 +1447,6 @@
     <string name="ui__intro__about_title">Show the introduction</string>
     <string name="ui__intro__about_summary">See the features of the keyboard again</string>
     <string name="ui__intro__title_5">Thank you for using our app</string>
+    <string name="ui__about__based_title">Based on FlorisBoard</string>
+    <string name="ui__about__based_summary">UI Keyboard is a fork of FlorisBoard, © The FlorisBoard Contributors, licensed under Apache 2.0. Tap to open the original project</string>
 </resources>

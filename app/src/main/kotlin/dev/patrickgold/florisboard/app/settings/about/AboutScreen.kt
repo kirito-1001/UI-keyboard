@@ -82,7 +82,7 @@ fun AboutScreen() = FlorisScreen {
             FlorisCanvasIcon(
                 modifier = Modifier.requiredSize(64.dp),
                 iconId = R.mipmap.floris_app_icon,
-                contentDescription = "FlorisBoard app icon",
+                contentDescription = "UI Keyboard app icon",
             )
             Text(
                 text = stringRes(R.string.floris_app_name),
@@ -140,6 +140,12 @@ fun AboutScreen() = FlorisScreen {
             title = stringRes(R.string.about__repository__title),
             summary = stringRes(R.string.about__repository__summary),
             onClick = { context.launchUrl(R.string.florisboard__repo_url) },
+        )
+        Preference(
+            icon = Icons.Outlined.Description,
+            title = stringRes(R.string.ui__about__based_title),
+            summary = stringRes(R.string.ui__about__based_summary),
+            onClick = { context.launchUrl(R.string.ui__florisboard_url) },
         )
         Preference(
             icon = Icons.Outlined.Policy,

@@ -1215,4 +1215,6 @@
     <string name="ui__intro__about_title">عرض المقدمة</string>
     <string name="ui__intro__about_summary">شاهد مميزات لوحة المفاتيح مرة أخرى</string>
     <string name="ui__intro__title_5">شكراً لإستخدامك تطبيقنا</string>
+    <string name="ui__about__based_title">مبني على FlorisBoard</string>
+    <string name="ui__about__based_summary">UI Keyboard نسخة معدّلة من FlorisBoard، حقوق النشر © The FlorisBoard Contributors، بترخيص Apache 2.0. اضغط لفتح المشروع الأصلي</string>
 </resources>
