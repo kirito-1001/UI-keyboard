@@ -265,6 +265,8 @@ Intro fifth screen (2026-12-20, untested, not compiled): `UiIntro.kt` now has 5 
 
 Intro wallet screen redo (2026-12-20, untested, not compiled): `IllustrationWallet` has two white pill fields at the top ("user name" / "password" placeholders) that fill in turn (generic text "username", then 7 dots; teal border when filled; fade out at the end of the loop), the cards moved down 46 units, and the lock badge is gone: the real fingerprint sits in the white badge (glow, pop, expanding ring). The generic text is on purpose (do not use Khaled's name in mocks or UI).
 
+Intro wallet icons (2026-12-20, untested, not compiled): three icons Khaled sent as pictures (person, fingerprint, key) were TRACED (contours as even-odd polygons, 0..1000 box, strings in `app/UiIntroIcons.kt`: `IntroGlyph`, `drawGlyph`, `IntroUserGlyph` / `IntroFingerprintGlyph` / `IntroKeyGlyph`). In `IllustrationWallet` the person icon sits at the left end of the "user name" pill, the key icon in the "password" pill (text starts at x=68), and the traced fingerprint replaces the hand-drawn ridges in the white badge. Only the intro uses them.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

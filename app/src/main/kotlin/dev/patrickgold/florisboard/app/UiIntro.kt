@@ -475,7 +475,7 @@ private fun IllustrationWallet(t: Float) {
             val dotsShown = (dots * 7f).toInt().coerceIn(0, 7)
             val userDone = typed >= 1f
             val passDone = dots >= 1f
-            fun field(y: Float, placeholder: String, content: String, done: Boolean) {
+            fun field(y: Float, glyph: IntroGlyph, placeholder: String, content: String, done: Boolean) {
                 val edge = if (done) Teal else Color(0xFFC9C2EE)
                 rr(34f, y, 182f, 34f, 17f, edge)
                 rr(36f, y + 2f, 178f, 30f, 15f, Color.White)
@@ -486,10 +486,12 @@ private fun IllustrationWallet(t: Float) {
                     text = text,
                     style = TextStyle(color = color.copy(alpha = if (shown) fadeOut else 1f), fontSize = (15f * unitSp).sp),
                 )
-                drawText(layout, topLeft = Offset(48f, y + 17f - layout.size.height / 2f))
+                // The icon sits at the left end of the field, the text follows it
+                drawGlyph(glyph, Offset(53f, y + 17f), 17f, purple.copy(alpha = 0.85f * if (shown) fadeOut else 1f))
+                drawText(layout, topLeft = Offset(68f, y + 17f - layout.size.height / 2f))
             }
-            field(20f, "user name", userText.take(userShown), userDone)
-            field(62f, "password", "\u2022".repeat(dotsShown), passDone)
+            field(20f, IntroUserGlyph, "user name", userText.take(userShown), userDone)
+            field(62f, IntroKeyGlyph, "password", "\u2022".repeat(dotsShown), passDone)
             // The back card sways, the front card floats
             rotate(degrees = -9f + sin(2f * PI.toFloat() * t) * 3f, pivot = Offset(125f, 150f + dy)) {
                 rr(34f, 92f + dy + bob * 0.5f, 170f, 106f, 16f, Color(0xFF8F86D9))
@@ -507,25 +509,7 @@ private fun IllustrationWallet(t: Float) {
                 drawCircle(Color.White, 34f, center)
                 val glow = 0.45f + 0.55f * (0.5f + 0.5f * sin(4f * PI.toFloat() * t))
                 val c = purple.copy(alpha = glow)
-                // Ridges of a real fingerprint: nested arches with legs of different lengths
-                val cx = center.x
-                val cy = center.y - 2f
-                val ridges = listOf(
-                    Triple(4f, 13f, 15f),
-                    Triple(9f, 10f, 17f),
-                    Triple(14f, 7f, 11f),
-                    Triple(19f, 4f, 9f),
-                )
-                for ((r, legL, legR) in ridges) {
-                    val ridge = Path().apply {
-                        moveTo(cx - r, cy + legL)
-                        lineTo(cx - r, cy)
-                        arcTo(Rect(cx - r, cy - r, cx + r, cy + r), 180f, 180f, false)
-                        lineTo(cx + r, cy + legR)
-                    }
-                    drawPath(ridge, c, style = Stroke(2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                }
-                drawCircle(c, 1.6f, Offset(cx, cy + 4f))
+                drawGlyph(IntroFingerprintGlyph, center, 42f, c)
             }
         }
     }
