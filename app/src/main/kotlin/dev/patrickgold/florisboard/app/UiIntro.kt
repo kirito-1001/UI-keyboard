@@ -474,12 +474,27 @@ private fun IllustrationWallet(t: Float) {
             // The fingerprint glows and sends out a ring
             val glow = 0.45f + 0.55f * (0.5f + 0.5f * sin(4f * PI.toFloat() * t))
             val c = purple.copy(alpha = glow)
-            for (r in listOf(6f, 12f, 18f)) {
-                drawArc(c, 200f, 140f, false, Offset(70f - r, 262f - r), Size(2f * r, 2f * r), style = Stroke(3f, cap = StrokeCap.Round))
+            // Ridges of a real fingerprint: nested arches with legs of different lengths
+            val cx = 70f
+            val cy = 256f
+            val ridges = listOf(
+                Triple(4f, 13f, 15f),
+                Triple(9f, 10f, 17f),
+                Triple(14f, 7f, 11f),
+                Triple(19f, 4f, 9f),
+            )
+            for ((r, legL, legR) in ridges) {
+                val ridge = Path().apply {
+                    moveTo(cx - r, cy + legL)
+                    lineTo(cx - r, cy)
+                    arcTo(Rect(cx - r, cy - r, cx + r, cy + r), 180f, 180f, false)
+                    lineTo(cx + r, cy + legR)
+                }
+                drawPath(ridge, c, style = Stroke(2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
-            drawLine(c, Offset(70f, 256f), Offset(70f, 266f), 3f, StrokeCap.Round)
+            drawCircle(c, 1.6f, Offset(cx, cy + 4f))
             val ring = (t * 2f) % 1f
-            drawCircle(purple.copy(alpha = (1f - ring) * 0.4f), mix(10f, 34f, ring), Offset(70f, 262f), style = Stroke(2f))
+            drawCircle(purple.copy(alpha = (1f - ring) * 0.4f), mix(10f, 34f, ring), Offset(70f, 258f), style = Stroke(2f))
         }
     }
 }
@@ -583,6 +598,10 @@ private val ThemeSkies = listOf(
     listOf(Color(0xFF6DD5FA), Color(0xFF2193B0), Color(0xFF1B3A6B)),
     listOf(Color(0xFFA8E063), Color(0xFF56AB2F), Color(0xFF1D4E3A)),
 )
+// The numbered keys change through these colors, each key starting at a different place
+private val KeyColors = listOf(
+    Color(0xFF2FB36A), Color(0xFFF2994A), Color(0xFFEB5C8A), Color(0xFF4FA3F7), Color(0xFF9B6BE0), Color(0xFFE8C547),
+)
 private val ThemeAccents = listOf(Color(0xFF4CB6AC), Color(0xFFFF5C8A), Color(0xFF56AB2F))
 
 @Composable
@@ -621,7 +640,16 @@ private fun IllustrationThemes(t: Float) {
             val shape = Path()
             keys.forEachIndexed { i, r ->
                 shape.addRoundRect(RoundRect(r, CornerRadius(12f, 12f)))
-                val fill = if (i == 3) accent else Color.Black.copy(alpha = 0.3f)
+                val fill = if (i == 3) {
+                    accent
+                } else {
+                    val ks = t * 6f
+                    val ki = ks.toInt().coerceAtMost(5)
+                    val kb = seg(ks - ki, 0.6f, 1f)
+                    val from = KeyColors[(ki + i * 2) % KeyColors.size]
+                    val to = KeyColors[(ki + 1 + i * 2) % KeyColors.size]
+                    lerp(from, to, kb).copy(alpha = 0.8f)
+                }
                 drawRoundRect(fill, r.topLeft, r.size, CornerRadius(12f, 12f))
                 drawRoundRect(
                     Color.White.copy(alpha = 0.55f), r.topLeft, r.size, CornerRadius(12f, 12f), style = Stroke(2f),

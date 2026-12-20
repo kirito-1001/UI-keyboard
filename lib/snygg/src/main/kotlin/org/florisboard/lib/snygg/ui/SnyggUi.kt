@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
@@ -508,6 +509,22 @@ internal fun Modifier.snyggShine(
                 end = glowEnd,
             )
         }
+        // The space key glow: a right triangle in the upper left corner whose hypotenuse is a curve bent toward the
+        // corner; the edge is feathered by drawing the shape several times at slightly different sizes
+        val useTriangle = compact && !multi
+        val triangle = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, 0f)
+            lineTo(h * 1.2f, 0f)
+            quadraticBezierTo(h * 0.26f, h * 0.14f, 0f, h * 0.7f)
+            close()
+        }
+        val triangleBrush = androidx.compose.ui.graphics.Brush.radialGradient(
+            0f to glowStart,
+            0.5f to glowMid,
+            1f to glowStart.copy(alpha = 0f),
+            center = androidx.compose.ui.geometry.Offset.Zero,
+            radius = (h * 1.5f).coerceAtLeast(1f),
+        )
         val cornerBrush = androidx.compose.ui.graphics.Brush.radialGradient(
             colors = listOf(cornerGlow, Color.Transparent),
             center = androidx.compose.ui.geometry.Offset(w, h),
@@ -518,7 +535,16 @@ internal fun Modifier.snyggShine(
             clipPath(path) {
                 drawIntoCanvas { canvas ->
                     canvas.saveLayer(layerBounds, layerPaint)
-                    drawRect(brush = glowBrush)
+                    if (useTriangle) {
+                        for (i in 0 until 8) {
+                            val sc = 0.65f + 0.08f * i
+                            scale(sc, sc, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+                                drawPath(path = triangle, brush = triangleBrush, alpha = 0.3f)
+                            }
+                        }
+                    } else {
+                        drawRect(brush = glowBrush)
+                    }
                     drawRect(brush = fadeTop, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                     drawRect(brush = fadeLeft, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                     canvas.restore()
