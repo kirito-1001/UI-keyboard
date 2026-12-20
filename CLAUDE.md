@@ -56,7 +56,7 @@ with Khaled. He has only a phone, no computer and no programming experience, so 
 - Suggestions only, never auto-correct (Khaled's decision).
 - The in-app changelog: add a new `UiChangelogEntry` **at the top** of `UiChangelogEntries`. `version` is the 7-character
   commit sha of the code commit, so commit the code first and then add the entry in a second commit.
-- Fastlane store text/images (cleaned 2026-12-20): `fastlane/metadata/android/en-US` and `ar` hold UI Keyboard text, icon, new `featureGraphic.png` (1024x500, made from Khaled's keyboard screenshots), two phone screenshots (1080x1920, captions) and `changelogs/1.txt`; the FlorisBoard es-AR / es-ES / pl-PL folders and old changelogs were deleted. More store screenshots (wallet, themes, key customization) can be added when Khaled sends clean phone screenshots.
+- Fastlane store text/images (cleaned 2026-12-20): `fastlane/metadata/android/en-US` and `ar` hold UI Keyboard text, icon, new `featureGraphic.png` (1024x500, made from Khaled's keyboard screenshots), six phone screenshots (1080x1920, captions: Arabic keyboard, English keyboard, wallet, ready themes, custom themes, logo panel; made from Khaled's phone screenshots with his personal data cropped out; no third-party bank/brand logos) and `changelogs/1.txt`; the FlorisBoard es-AR / es-ES / pl-PL folders and old changelogs were deleted. More store screenshots (key customization, light reflections, suggestions) can be added when Khaled sends clean phone screenshots.
 
 ## Done so far
 Language add + switch, toolbar slots and icon size/order settings, per-key customization with reset, key corner
