@@ -1446,4 +1446,5 @@
     <string name="ui__intro__text_4">Pictures of your choice and different effects.</string>
     <string name="ui__intro__about_title">Show the introduction</string>
     <string name="ui__intro__about_summary">See the features of the keyboard again</string>
+    <string name="ui__intro__title_5">Thank you for using our app</string>
 </resources>

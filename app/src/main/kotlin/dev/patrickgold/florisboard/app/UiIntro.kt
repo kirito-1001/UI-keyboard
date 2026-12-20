@@ -19,6 +19,9 @@ package dev.patrickgold.florisboard.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -32,6 +35,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,6 +58,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.painterResource
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,7 +104,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 private val Teal = Color(0xFF4CB6AC)
-private const val PageCount = 4
+private const val PageCount = 5
 
 private fun seg(t: Float, a: Float, b: Float): Float {
     val x = ((t - a) / (b - a)).coerceIn(0f, 1f)
@@ -119,7 +126,7 @@ private fun rememberLoop(durationMs: Int): Float {
 }
 
 /**
- * The introduction shown once after the setup: four swipeable screens with animated pictures. [onFinish] is called by
+ * The introduction shown once after the setup: five swipeable screens with animated pictures. [onFinish] is called by
  * "Start" and by "Skip".
  */
 @Composable
@@ -270,6 +277,7 @@ private fun IntroPage(page: Int, pageOffset: Float) {
         R.string.ui__intro__title_2,
         R.string.ui__intro__title_3,
         R.string.ui__intro__title_4,
+        R.string.ui__intro__title_5,
     )
     val texts = listOf(
         R.string.ui__intro__text_1,
@@ -282,6 +290,7 @@ private fun IntroPage(page: Int, pageOffset: Float) {
         Brush.linearGradient(listOf(Color(0xFFE7E3FB), Color(0xFFCFC8F3))),
         Brush.linearGradient(listOf(Color(0xFFE9ECF1), Color(0xFFD3D8E2))),
         Brush.linearGradient(listOf(Color(0xFFFF9A76), Color(0xFFFF6F91))),
+        Brush.linearGradient(listOf(Color(0xFFE6E0FA), Color(0xFFD3CBF3))),
     )
     val t = rememberLoop(if (page == 3) 9000 else 5200)
     Column(
@@ -308,7 +317,8 @@ private fun IntroPage(page: Int, pageOffset: Float) {
                 0 -> IllustrationSecure(t)
                 1 -> IllustrationWallet(t)
                 2 -> IllustrationKeys(t)
-                else -> IllustrationThemes(t)
+                3 -> IllustrationThemes(t)
+                else -> IllustrationThanks(t)
             }
         }
         Column(
@@ -327,14 +337,16 @@ private fun IntroPage(page: Int, pageOffset: Float) {
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = stringRes(texts[page]),
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (page < PageCount - 1) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringRes(texts[page]),
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(Modifier.height(8.dp))
         }
     }
@@ -603,6 +615,72 @@ private val KeyColors = listOf(
     Color(0xFF2FB36A), Color(0xFFF2994A), Color(0xFFEB5C8A), Color(0xFF4FA3F7), Color(0xFF9B6BE0), Color(0xFFE8C547),
 )
 private val ThemeAccents = listOf(Color(0xFF4CB6AC), Color(0xFFFF5C8A), Color(0xFF56AB2F))
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 5: thank you
+// ---------------------------------------------------------------------------------------------------------------------
+
+private val SparklePoints = listOf(
+    Offset(30f, 50f), Offset(220f, 62f), Offset(40f, 232f), Offset(214f, 218f),
+    Offset(125f, 14f), Offset(10f, 145f), Offset(240f, 145f),
+)
+private val SparkleColors = listOf(Color(0xFFF2C94C), Color(0xFFEB5C8A), Color(0xFF4FB6AC), Color(0xFF7B6FE0))
+
+@Composable
+private fun IllustrationThanks(t: Float) {
+    // The logo pops in once (with a small bounce) when the screen is shown, then floats slowly
+    val pop = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow))
+    }
+    val purple = Color(0xFF7B6FE0)
+    Box(modifier = Modifier.fillMaxSize()) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            designSpace {
+                val shown = pop.value.coerceIn(0f, 1f)
+                // Rings of light spread from the logo
+                for (k in 0..2) {
+                    val ph = (t * 1.5f + k / 3f) % 1f
+                    drawCircle(
+                        purple.copy(alpha = (1f - ph) * 0.35f * shown), mix(60f, 125f, ph), Offset(125f, 145f),
+                        style = Stroke(2.5f),
+                    )
+                }
+                // Little stars twinkle around it
+                SparklePoints.forEachIndexed { k, c ->
+                    val tw = 0.5f + 0.5f * sin(2f * PI.toFloat() * (t * 2f + k * 0.23f))
+                    val r = (3f + 7f * tw) * shown
+                    val star = Path().apply {
+                        moveTo(c.x, c.y - r)
+                        lineTo(c.x + r * 0.3f, c.y - r * 0.3f)
+                        lineTo(c.x + r, c.y)
+                        lineTo(c.x + r * 0.3f, c.y + r * 0.3f)
+                        lineTo(c.x, c.y + r)
+                        lineTo(c.x - r * 0.3f, c.y + r * 0.3f)
+                        lineTo(c.x - r, c.y)
+                        lineTo(c.x - r * 0.3f, c.y - r * 0.3f)
+                        close()
+                    }
+                    drawPath(star, SparkleColors[k % SparkleColors.size].copy(alpha = tw * shown))
+                }
+            }
+        }
+        Image(
+            painter = painterResource(R.drawable.ui_splash_logo),
+            contentDescription = null,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.62f)
+                .aspectRatio(1f)
+                .graphicsLayer {
+                    val s = pop.value.coerceAtLeast(0f)
+                    scaleX = s
+                    scaleY = s
+                    translationY = sin(2f * PI.toFloat() * t) * 6.dp.toPx()
+                },
+        )
+    }
+}
 
 @Composable
 private fun IllustrationThemes(t: Float) {

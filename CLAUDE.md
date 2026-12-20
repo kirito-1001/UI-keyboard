@@ -261,6 +261,8 @@ Introduction (2026-12-20, untested, not compiled; first build failed only on a m
 
 Intro + space glow tweaks (2026-12-20, untested, not compiled): the space key glow (`snyggShine(compact = true)`, not multicolor) is now a right triangle in the upper left corner with a hypotenuse curved toward the corner (`triangle` path, 1.2h x 0.7h), feathered by drawing it 8 times at scales 0.65..1.21 (alpha 0.3 each) with a radial brush; it stays inside the same `saveLayer`, so the top/left fade, strength slider and color still apply. Intro wallet screen: the old wifi-like icon is replaced by real fingerprint ridges (4 nested arches with legs, `ridges`). Intro themes screen: keys 1-3 and the long key cycle through `KeyColors` (6 colors, each key offset), the 4th small key keeps the accent color.
 
+Intro fifth screen (2026-12-20, untested, not compiled): `UiIntro.kt` now has 5 pages (`PageCount = 5`); page 5 `IllustrationThanks` shows the big app logo (`R.drawable.ui_splash_logo`) that pops in once with a spring bounce then floats, expanding light rings and twinkling stars; title "Thank you for using our app" / "شكراً لإستخدامك تطبيقنا" (`ui__intro__title_5`), no subtitle; "Start" button moved to page 5 (page 4 has "Next").
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
