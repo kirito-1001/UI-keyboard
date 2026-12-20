@@ -288,7 +288,7 @@ Space key glow softer edge (2026-12-20, untested, not compiled): the curved edge
 - Claude's session cannot delete remote branches (git and API deletes are refused); Khaled deletes them in GitHub.
 - Commit messages end with the `Co-Authored-By` and `Claude-Session` lines the session asks for.
 
-- REORGANIZE THE IN-APP CHANGELOG CARDS (Khaled, 2026-12-20: "we need to reorganize the changelog cards"): not started; ask him how he wants them organized (e.g. fewer / grouped cards, one per release) before touching `UiChangelog.kt`.
+- Changelog reorganized (2026-12-20, option 2 chosen by Khaled): the 89 per-commit cards were merged into 14 feature cards (light reflections, custom themes, ready themes, backup, wallet, key customization, suggestions, settings design, keyboard look, toolbar/logo menu, edit panel/clipboard, voice, about/start, plus the Waleed joke card). Khaled's own lines ("أم كرما وحموزة" in custom themes, "ملاحظة المطور" CVV note in wallet, and the Waleed review card) are kept word for word. Release plan agreed 2026-12-20: GitHub Releases + Google Play, version 1.0.0, no minify for 1.0.0, delete fastlane es-AR/es-ES/pl-PL, add fastlane `ar`, new featureGraphic (show a mock first), signing keystore as GitHub secrets, release workflow, About attribution, privacy page, README last, Al Rajhi retest after the store release. Not started yet.
 
 ## Keep this file current
 At the end of every task, update "Done so far" and "Pending / open" in a few lines (this file only, not the README).
