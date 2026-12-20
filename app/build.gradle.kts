@@ -105,6 +105,20 @@ android {
         compose = true
     }
 
+    signingConfigs {
+        // Release signing: the CI release workflow passes the keystore through environment variables
+        // (GitHub secrets). Without them the release build stays unsigned (local builds are not affected).
+        val keystorePath = System.getenv("UIKB_KEYSTORE_PATH")
+        if (!keystorePath.isNullOrBlank()) {
+            create("uikbRelease") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("UIKB_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("UIKB_KEY_ALIAS")
+                keyPassword = System.getenv("UIKB_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         named("debug") {
             applicationIdSuffix = ".debug"
@@ -135,10 +149,13 @@ android {
 
         named("release") {
             versionNameSuffix = projectVersionNameSuffix
+            signingConfigs.findByName("uikbRelease")?.let { signingConfig = it }
 
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // 1.0.0 ships without code shrinking on purpose: the app cannot be compiled and tested where the code is
+            // written, so shrinking (which can silently break classes found by name) is postponed to a later release.
+            isMinifyEnabled = false
+            isShrinkResources = false
 
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_stable")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_stable_round")
