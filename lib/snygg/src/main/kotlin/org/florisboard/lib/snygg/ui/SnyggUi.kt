@@ -538,10 +538,10 @@ internal fun Modifier.snyggShine(
                 drawIntoCanvas { canvas ->
                     canvas.saveLayer(layerBounds, layerPaint)
                     if (useTriangle) {
-                        for (i in 0 until 8) {
-                            val sc = 0.65f + 0.08f * i
+                        for (i in 0 until 12) {
+                            val sc = 0.51f + 0.0764f * i
                             scale(sc, sc, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-                                drawPath(path = triangle, brush = triangleBrush, alpha = 0.3f)
+                                drawPath(path = triangle, brush = triangleBrush, alpha = 0.22f)
                             }
                         }
                     } else {

@@ -269,6 +269,8 @@ Intro wallet icons (2026-12-20, untested, not compiled): three icons Khaled sent
 
 Space key glow weaker (2026-12-20, untested, not compiled): `snyggShine` `glowScale` = 0.7 for compact keys (the space key): glow start / mid, multicolor band and the lower-right corner glow alphas are 30% lower (Khaled's request); the rim is unchanged.
 
+Space key glow softer edge (2026-12-20, untested, not compiled): the curved edge of the triangle glow is 50% softer: 12 layers at scales 0.51..1.35 (was 8 at 0.65..1.21), alpha 0.22 each (was 0.3) so the core strength stays about the same.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
