@@ -1,0 +1,1 @@
+First release of UI Keyboard: Arabic and English keyboard with private word suggestions, an encrypted wallet, custom themes, key customization and encrypted backup.

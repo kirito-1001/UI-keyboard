@@ -1,13 +1,15 @@
 <p><i>UI Keyboard</i> is a free, open-source keyboard for Android with Arabic and English support. It is built on top of FlorisBoard and developed by Khaled Yagami.</p>
+<p><b>Private by design:</b> the app does not ask for the internet permission, and all your data stays on your phone.</p>
 <p><b>Features:</b></p>
 <ul>
     <li>Arabic and English layouts, with quick language switching from the toolbar</li>
-    <li>Word suggestions and next-word prediction in Arabic and English (turn them on in Settings, Typing)</li>
-    <li>Learns from your typing; the data stays on your phone only and can be cleared at any time</li>
-    <li>Quick toolbar: clipboard and history, undo / redo, emoji, text editing, voice input</li>
-    <li>Ready-made themes and your own image as the keyboard background</li>
-    <li>Custom keyboard font (ttf / otf), adjustable key corner roundness</li>
-    <li>Key customization with reset options</li>
-    <li>Incognito mode</li>
+    <li>Word suggestions and next-word prediction in Arabic and English; the keyboard learns from your typing and you can clear what it learned at any time</li>
+    <li>Encrypted wallet for cards and logins (the CVV is never stored), with auto-fill and fingerprint unlock</li>
+    <li>Key customization: merge letters, move long-press items between keys, change colors and corners</li>
+    <li>Ready-made themes and custom themes made from your own pictures, with a picture editor and theme sharing</li>
+    <li>Light reflections on the keys, in the colors you choose</li>
+    <li>Voice input, edit-text panel, clipboard, emoji and a numeric pad</li>
+    <li>Back up and restore, with an optional password</li>
+    <li>Custom keyboard font (ttf / otf) and incognito mode</li>
 </ul>
 <p>Word suggestions use the FrequencyWords lists (CC BY-SA 4.0). UI Keyboard is released under the Apache License 2.0.</p>
