@@ -43,7 +43,7 @@ The app is not directed to children and collects no personal data from anyone.
 
 ### Changes and contact
 If this policy changes, the new version will be published at this address with a new date.
-Questions: open an issue at https://github.com/kirito-1001/UI-keyboard/issues · Source code: https://github.com/kirito-1001/UI-keyboard
+Questions: open an issue at https://github.com/kirito-1001/UI-keyboard-privacy/issues
 
 ---
 
@@ -86,6 +86,6 @@ Questions: open an issue at https://github.com/kirito-1001/UI-keyboard/issues ·
 
 ### التغييرات والتواصل
 إذا تغيّرت هذه السياسة فستُنشر النسخة الجديدة في هذا العنوان بتاريخ جديد.
-للاستفسار: افتح موضوعًا (Issue) في https://github.com/kirito-1001/UI-keyboard/issues · الكود المصدري: https://github.com/kirito-1001/UI-keyboard
+للاستفسار: افتح موضوعًا (Issue) في https://github.com/kirito-1001/UI-keyboard-privacy/issues
 
 </div>

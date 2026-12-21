@@ -136,12 +136,6 @@ fun AboutScreen() = FlorisScreen {
             onClick = { introScope.launch { prefs.internal.uiIntroSeen.set(false) } },
         )
         Preference(
-            icon = Icons.Default.Code,
-            title = stringRes(R.string.about__repository__title),
-            summary = stringRes(R.string.about__repository__summary),
-            onClick = { context.launchUrl(R.string.florisboard__repo_url) },
-        )
-        Preference(
             icon = Icons.Outlined.Description,
             title = stringRes(R.string.ui__about__based_title),
             summary = stringRes(R.string.ui__about__based_summary),
