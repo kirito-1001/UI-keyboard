@@ -165,5 +165,11 @@ fun AboutScreen() = FlorisScreen {
             summary = stringRes(R.string.ui__about__dictionary__summary),
             onClick = { context.launchUrl(R.string.ui__about__dictionary__url) },
         )
+        Preference(
+            icon = Icons.Outlined.Description,
+            title = stringRes(R.string.ui__about__texts__title),
+            summary = stringRes(R.string.ui__about__texts__summary),
+            onClick = { context.launchUrl(R.string.ui__about__texts__url) },
+        )
     }
 }
