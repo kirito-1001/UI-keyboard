@@ -76,6 +76,8 @@ fun NumericPanel(modifier: Modifier = Modifier) {
     val symbols = listOf(".", "+", "-", "×", "÷", decimalSeparator, "=", "%", "(", ")")
 
     val panelHeight: Dp = FlorisImeSizing.keyboardUiHeight()
+    // The enter key looks like the enter key of the letters keyboard
+    val enterOverride = rememberEnterColorOverride()
 
     fun commit(text: String) {
         editorInstance.commitText(text)
@@ -161,6 +163,7 @@ fun NumericPanel(modifier: Modifier = Modifier) {
                 inputEventDispatcher = dispatcher,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 pictureSlot = UiCustomSlot.ENTER,
+                colorOverride = enterOverride,
             ) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardReturn, contentDescription = null)
             }

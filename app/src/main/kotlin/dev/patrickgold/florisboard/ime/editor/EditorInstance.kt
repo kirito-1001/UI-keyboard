@@ -257,6 +257,12 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val text = candidate.text.toString()
         if (text.isEmpty() || activeInfo.isRawInputEditor) return false
         val content = activeContent
+        // A provider name after the "@" or a domain ending after the "." of an address is not followed by a space,
+        // because the address goes on ("name@gmail" + ".com")
+        val addressPart = candidate is WordSuggestionCandidate && content.selection.isCursorMode &&
+            dev.patrickgold.florisboard.ime.nlp.UiEmailHints.isHint(
+                content.textBeforeSelection.toString().dropLastWhile { it.isLetter() }, text,
+            )
         // The cursor is in front of letters of an existing word (for example a new word is typed in the middle of a sentence)
         if (candidate is WordSuggestionCandidate && content.selection.isCursorMode) {
             val isWordChar: (Char) -> Boolean = {
@@ -290,7 +296,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
                 // A chosen word is followed by a real space (instead of the phantom space)
                 if (candidate is WordSuggestionCandidate) {
                     phantomSpace.setInactive()
-                    super.commitText(SPACE)
+                    if (!addressPart) super.commitText(SPACE)
                 }
             }
         } else {
@@ -316,8 +322,10 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             }
             if (candidate is WordSuggestionCandidate) {
                 phantomSpace.setInactive()
-                super.commitText(SPACE)
-                updateLastCommitPosition()
+                if (!addressPart) {
+                    super.commitText(SPACE)
+                    updateLastCommitPosition()
+                }
             }
             return committed
         }

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,7 +53,9 @@ import dev.patrickgold.florisboard.ime.keyboard.KeyData
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import org.florisboard.lib.snygg.SnyggSelector
+import org.florisboard.lib.snygg.ui.LocalSnyggColorOverride
 import org.florisboard.lib.snygg.ui.ProvideSnyggFontScale
+import org.florisboard.lib.snygg.ui.SnyggColorOverride
 import org.florisboard.lib.snygg.ui.SnyggBox
 import org.florisboard.lib.snygg.ui.SnyggIcon
 import org.florisboard.lib.snygg.ui.SnyggText
@@ -131,6 +134,39 @@ fun rememberPopupShapeOverride(): androidx.compose.ui.graphics.Shape? {
 }
 
 /**
+ * The colors of the enter key of the letters keyboard: the colors chosen in Settings > Key customization, or the default
+ * green when no theme is chosen. Null when the theme decides (a theme colors the enter key by its key code). The edit
+ * panel and the numeric panel use it so their enter key looks like the one on the letters keyboard.
+ */
+@Composable
+fun rememberEnterColorOverride(): SnyggColorOverride? {
+    val prefs by FlorisPreferenceStore
+    val customizations by prefs.keyboard.keyCustomizations.observeAsState()
+    val themeIndex by prefs.theme.uiThemeIndex.observeAsState()
+    val themeImage by prefs.theme.uiThemeImagePath.observeAsState()
+    val customThemeId by prefs.theme.uiCustomThemeId.observeAsState()
+    val noUiTheme = themeIndex < 0 && themeImage.isBlank() && customThemeId.isBlank()
+    val custom = customizations.find(KeyCode.ENTER)
+    return remember(custom, noUiTheme) {
+        if (custom != null && (custom.background != null || custom.foreground != null)) {
+            SnyggColorOverride(
+                elementName = FlorisImeUi.Key.elementName,
+                background = custom.background?.let { Color(it) },
+                foreground = custom.foreground?.let { Color(it) },
+            )
+        } else if (noUiTheme) {
+            SnyggColorOverride(
+                elementName = FlorisImeUi.Key.elementName,
+                background = Color(0xFF43D17A),
+                foreground = Color.White,
+            )
+        } else {
+            null
+        }
+    }
+}
+
+/**
  * A key which looks like a normal keyboard key (same theme element) and sends a [KeyData] through the
  * [InputEventDispatcher], so repeat-on-hold, feedback and the normal key handling work as for the letter keys.
  */
@@ -142,6 +178,8 @@ fun UiDispatchKey(
     showDot: Boolean = false,
     enabled: Boolean = true,
     pictureSlot: UiCustomSlot? = null,
+    colorOverride: SnyggColorOverride? = null,
+    styleCode: Int? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val feedback = LocalInputFeedbackController.current
@@ -149,9 +187,11 @@ fun UiDispatchKey(
     val isPressed by interactionSource.collectIsPressedAsState()
     val prefs by FlorisPreferenceStore
     val keyShape = rememberKeyShapeOverride()
+    // [styleCode] makes the key look like the key with that code (the select key looks like enter while it is active)
+    CompositionLocalProvider(LocalSnyggColorOverride provides colorOverride) {
     SnyggBox(
         elementName = FlorisImeUi.Key.elementName,
-        attributes = mapOf(FlorisImeUi.Attr.Code to keyData.code),
+        attributes = mapOf(FlorisImeUi.Attr.Code to (styleCode ?: keyData.code)),
         selector = if (!enabled) SnyggSelector.DISABLED else if (isPressed) SnyggSelector.PRESSED else SnyggSelector.NONE,
         modifier = modifier.padding(2.dp).alpha(if (enabled) 1f else DisabledAlpha),
         shapeOverride = keyShape,
@@ -190,6 +230,7 @@ fun UiDispatchKey(
         if (pictureSlot != null && enabled) UiCustomSlotPicture(pictureSlot, keyShape, isPressed)
         content()
         if (showDot) ActiveDot()
+    }
     }
 }
 

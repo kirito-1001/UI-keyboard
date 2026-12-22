@@ -25,6 +25,7 @@ import dev.patrickgold.florisboard.ime.nlp.SpellingResult
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionProvider
 import dev.patrickgold.florisboard.ime.nlp.UiDictionary
+import dev.patrickgold.florisboard.ime.nlp.UiEmailHints
 import dev.patrickgold.florisboard.ime.nlp.UiLearned
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
@@ -123,8 +124,10 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         val words = withContext(Dispatchers.Default) {
             if (typed.isBlank()) {
                 // Nothing is being typed: learn the last finished word and predict the next one
+                // Right after the "@" or the "." of an e-mail / web address the address parts come first
+                val addressHints = UiEmailHints.words(UiEmailHints.slot(content.textBeforeSelection), "")
                 val (previous2, previous, last) = lastWords(content.textBeforeSelection)
-                if (last == null) return@withContext emptyList<String>()
+                if (last == null) return@withContext addressHints
                 if (!isPrivateSession) learnOnce(language, previous2, previous, last, content.selection.start)
                 // What you wrote after this word before comes first, then the common pairs of the language
                 // The last two words give the best guess, the last word alone is the fallback
@@ -133,7 +136,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                     UiLearned.next(appContext, language, last, "", limit)).map { it.first }.distinct()
                 val listed = ((if (twoWords) UiDictionary.nextWordsAfterTwo(appContext, language, previous!!, last, limit) else emptyList()) +
                     UiDictionary.nextWords(appContext, language, last, limit)).distinct()
-                interleave(learned, listed).take(limit)
+                (addressHints + interleave(learned, listed)).distinct().take(limit)
             } else {
                 // A word is being typed. Slots from left to right:
                 // 1. the closest correct word, if the typed word is not a known word (a typo such as "tha" -> "the")
@@ -166,6 +169,8 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                     emptyList()
                 }
                 val result = LinkedHashSet<String>()
+                // Inside an address ("name@gm", "name@gmail.co") the matching provider / ending comes first
+                result.addAll(UiEmailHints.words(UiEmailHints.slot(head), typed))
                 corrections.firstOrNull()?.let { result.add(it) }
                 result.addAll(interleave(learned, fromList))
                 result.addAll(corrections)

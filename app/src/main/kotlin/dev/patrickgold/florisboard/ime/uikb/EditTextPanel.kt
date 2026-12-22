@@ -91,10 +91,15 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
     val canRight = !known || hasSelection || content.textAfterSelection.isNotEmpty()
     val canPaste = primaryClip != null
 
+    // The enter key colors of the letters keyboard (also used by the select key while selecting)
+    val enterOverride = rememberEnterColorOverride()
+
     @Composable
     fun RowScope.Key(
         data: dev.patrickgold.florisboard.ime.keyboard.KeyData,
         enabled: Boolean = true,
+        // The whole key takes the color of the enter key (the select key while selecting)
+        active: Boolean = false,
         content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
     ) {
         UiDispatchKey(
@@ -103,6 +108,8 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
             modifier = Modifier.weight(1f).fillMaxHeight(),
             enabled = enabled,
             pictureSlot = UiCustomSlot.EDIT,
+            colorOverride = if (active) enterOverride else null,
+            styleCode = if (active) KeyCode.ENTER else null,
             content = content,
         )
     }
@@ -156,9 +163,8 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
                 Key(TextKeyData.ARROW_LEFT) {
                     Icon(UiIcons.ChevronLeft, contentDescription = null)
                 }
-                Key(TextKeyData.CLIPBOARD_SELECT) {
+                Key(TextKeyData.CLIPBOARD_SELECT, active = selectionModeOn) {
                     UiKeyLabel(uiString(R.string.ui__edit__select))
-                    if (selectionModeOn) ActiveDot()
                 }
                 Key(TextKeyData.ARROW_RIGHT) {
                     Icon(UiIcons.ChevronRight, contentDescription = null)
@@ -245,6 +251,7 @@ fun EditTextPanel(modifier: Modifier = Modifier) {
                 keyData = EnterKeyData,
                 inputEventDispatcher = dispatcher,
                 pictureSlot = UiCustomSlot.EDIT,
+                colorOverride = enterOverride,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 Icon(

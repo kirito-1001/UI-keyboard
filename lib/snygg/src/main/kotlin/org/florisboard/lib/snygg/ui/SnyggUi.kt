@@ -429,14 +429,16 @@ internal fun Modifier.snyggShine(
     val rimRainbow = if (multi) (rainbow + rainbow.first()).map { it.copy(alpha = r(1f)) } else emptyList()
     // The glow of the space key (compact) is 30% weaker
     val glowScale = if (compact) 0.7f else 1f
+    // The upper left glow of the space key is another 30% weaker (the lower right corner glow keeps [glowScale])
+    val upperGlowScale = if (compact) glowScale * 0.7f else 1f
     val glowBand = if (multi) {
-        listOf(0.34f, 0.30f, 0.26f, 0.22f, 0.16f).mapIndexed { i, v -> rainbow[i].copy(alpha = a(v * glowScale)) }
+        listOf(0.34f, 0.30f, 0.26f, 0.22f, 0.16f).mapIndexed { i, v -> rainbow[i].copy(alpha = a(v * upperGlowScale)) }
     } else {
         emptyList()
     }
     // The diagonal glow: strongest in the upper left corner, gone at 40% of the diagonal
-    val glowStart = base.copy(alpha = a((if (soft) 0.216f else 0.34f) * glowScale))
-    val glowMid = base.copy(alpha = a((if (soft) 0.115f else 0.18f) * glowScale))
+    val glowStart = base.copy(alpha = a((if (soft) 0.216f else 0.34f) * upperGlowScale))
+    val glowMid = base.copy(alpha = a((if (soft) 0.115f else 0.18f) * upperGlowScale))
     // A second, softer glow in the lower right corner
     // (a light gray shadow on a light face when the color is automatic, the chosen color otherwise, never black)
     // On a light face with the automatic color a white glow would be invisible, so a light gray shadow is drawn instead
