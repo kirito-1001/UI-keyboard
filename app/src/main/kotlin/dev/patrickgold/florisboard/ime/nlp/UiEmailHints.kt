@@ -23,6 +23,10 @@ package dev.patrickgold.florisboard.ime.nlp
 object UiEmailHints {
     enum class Slot { NONE, PROVIDER, ENDING }
 
+    /** True while the edit field is an address field (browser address bar); set by NlpManager before each request. */
+    @Volatile
+    var uriField: Boolean = false
+
     private val providers = listOf("gmail", "hotmail")
     private val endings = listOf("com", "net")
 
@@ -49,7 +53,7 @@ object UiEmailHints {
                     Slot.NONE
                 }
             }
-            if (lower.startsWith("www.") || lower.contains("://")) {
+            if (uriField || lower.startsWith("www.") || lower.contains("://")) {
                 val host = lower.substringAfter("://").removePrefix("www.")
                 return if (host.length >= 2 && host.first() != '.' && !host.contains('/') &&
                     host.count { it == '.' } == 1

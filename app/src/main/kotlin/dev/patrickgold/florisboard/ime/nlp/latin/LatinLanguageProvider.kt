@@ -116,11 +116,14 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         lastPrivate = isPrivateSession
         val limit = maxCandidateCount.coerceAtMost(5)
         // Some apps report the composing region / current word late or not at all: then take the letters before the cursor
-        val typed = content.composingText.ifBlank { content.currentWordText }.ifBlank {
+        val typedRaw = content.composingText.ifBlank { content.currentWordText }.ifBlank {
             content.textBeforeSelection.toString().takeLast(40).takeLastWhile {
                 it.isLetter() || it == '\'' || it.category == CharCategory.NON_SPACING_MARK
             }
         }
+        // Some apps report a lone "@" or "." as the current word: that is no word, so nothing is being typed
+        val typed = if (typedRaw.any { it.isLetter() }) typedRaw else ""
+
         val words = withContext(Dispatchers.Default) {
             if (typed.isBlank()) {
                 // Nothing is being typed: learn the last finished word and predict the next one

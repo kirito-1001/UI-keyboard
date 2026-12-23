@@ -225,6 +225,8 @@ class NlpManager(context: Context) {
                 // Word suggestions (completion, correction, next word, learning) only run while the suggestions switch is on
                 !prefs.suggestion.enabled.get() -> emptyList()
                 else -> {
+                    UiEmailHints.uriField = editorInstance.activeInfo.inputAttributes.variation ==
+                        dev.patrickgold.florisboard.ime.editor.InputAttributes.Variation.URI
                     getSuggestionProvider(subtype).suggest(
                         subtype = subtype,
                         content = content,
