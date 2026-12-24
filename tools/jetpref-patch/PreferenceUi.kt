@@ -77,8 +77,12 @@ val LocalPrefCardColor = staticCompositionLocalOf<Color?> { null }
  * (UI Keyboard patch) Keeps the vertical position of every card of one [PreferenceGroup] so each card can find out if
  * it is the first / last one of the group (first and last get bigger corners).
  */
-class PrefGroupState {
+class PrefGroupState(
+    /** True for the implicit group of a whole screen: only cards that touch each other form one group (a run). */
+    val contiguous: Boolean = false,
+) {
     val tops = mutableStateMapOf<Any, Float>()
+    val bottoms = mutableStateMapOf<Any, Float>()
 }
 
 /** (UI Keyboard patch) The group state of the surrounding [PreferenceGroup], null outside of a group. */

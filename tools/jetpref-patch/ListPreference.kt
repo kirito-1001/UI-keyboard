@@ -262,7 +262,6 @@ fun <V : Any> ListPreference(
         } else { summarySwitchDisabled },
         trailing = {
             if (switchPrefValue != null) {
-                val dividerColor = MaterialTheme.colorScheme.outlineVariant
                 Box(
                     modifier = Modifier
                         .size(LocalViewConfiguration.current.minimumTouchTargetSize + DpSize(8.dp, 0.dp))
@@ -275,15 +274,7 @@ fun <V : Any> ListPreference(
                                     switchPref.set(it)
                                 }
                             },
-                        )
-                        .drawBehind {
-                            drawLine(
-                                color = dividerColor,
-                                start = Offset(0f, size.height * 0.1f),
-                                end = Offset(0f, size.height * 0.9f),
-                                strokeWidth = 2f
-                            )
-                        },
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Switch(

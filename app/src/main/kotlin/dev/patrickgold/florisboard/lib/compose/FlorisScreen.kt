@@ -43,6 +43,8 @@ import dev.patrickgold.florisboard.app.FlorisPreferenceModel
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.jetpref.datastore.ui.LocalPrefCardColor
+import dev.patrickgold.jetpref.datastore.ui.LocalPrefGroupState
+import dev.patrickgold.jetpref.datastore.ui.PrefGroupState
 import dev.patrickgold.jetpref.datastore.ui.PreferenceLayout
 import dev.patrickgold.jetpref.datastore.ui.PreferenceUiContent
 import org.florisboard.lib.android.AndroidVersion
@@ -152,7 +154,11 @@ private class FlorisScreenScopeImpl : FlorisScreenScope {
         val pageColor = if (isDarkPage) Color(0xFF121212) else Color(0xFFEFEFF1)
         val cardColor = if (isDarkPage) Color(0xFF1E1E1E) else Color(0xFFF8F8FA)
 
-        CompositionLocalProvider(LocalPrefCardColor provides cardColor) {
+        val screenGroupState = remember { PrefGroupState(contiguous = true) }
+        CompositionLocalProvider(
+            LocalPrefCardColor provides cardColor,
+            LocalPrefGroupState provides screenGroupState,
+        ) {
             Scaffold(
                 modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                 containerColor = pageColor,

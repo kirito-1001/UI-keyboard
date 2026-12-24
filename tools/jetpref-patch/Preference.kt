@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.Role
@@ -118,14 +119,34 @@ fun Preference(
                 val cardId = remember { Any() }
                 val big = 23.dp
                 val small = 7.dp
+                val density = LocalDensity.current
                 val cardShape = if (groupState == null) {
                     RoundedCornerShape(20.dp)
                 } else {
-                    DisposableEffect(cardId) { onDispose { groupState.tops.remove(cardId) } }
+                    DisposableEffect(cardId) {
+                        onDispose {
+                            groupState.tops.remove(cardId)
+                            groupState.bottoms.remove(cardId)
+                        }
+                    }
                     val myTop = groupState.tops[cardId]
-                    val tops = groupState.tops.values
-                    val isFirst = myTop != null && tops.all { it >= myTop }
-                    val isLast = myTop != null && tops.all { it <= myTop }
+                    val myBottom = groupState.bottoms[cardId]
+                    val isFirst: Boolean
+                    val isLast: Boolean
+                    if (groupState.contiguous) {
+                        // a card is first / last of its run when no other card touches it above / below
+                        val tol = with(density) { 10.dp.toPx() }
+                        isFirst = myTop != null && groupState.bottoms.entries.none {
+                            it.key != cardId && it.value <= myTop + 1f && it.value >= myTop - tol
+                        }
+                        isLast = myBottom != null && groupState.tops.entries.none {
+                            it.key != cardId && it.value >= myBottom - 1f && it.value <= myBottom + tol
+                        }
+                    } else {
+                        val tops = groupState.tops.values
+                        isFirst = myTop != null && tops.all { it >= myTop }
+                        isLast = myTop != null && tops.all { it <= myTop }
+                    }
                     RoundedCornerShape(
                         topStart = if (isFirst) big else small, topEnd = if (isFirst) big else small,
                         bottomStart = if (isLast) big else small, bottomEnd = if (isLast) big else small,
@@ -139,6 +160,8 @@ fun Preference(
                             if (groupState != null) {
                                 val y = coords.positionInParent().y
                                 if (groupState.tops[cardId] != y) groupState.tops[cardId] = y
+                                val b = y + coords.size.height
+                                if (groupState.bottoms[cardId] != b) groupState.bottoms[cardId] = b
                             }
                         },
                     shape = cardShape,
