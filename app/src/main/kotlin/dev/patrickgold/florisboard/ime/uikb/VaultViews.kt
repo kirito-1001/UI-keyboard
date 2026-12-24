@@ -296,7 +296,7 @@ fun VaultEntryCard(
             .padding(5.dp)
             // The card's own frame lies on the page behind it, so it follows the theme; the frames of the cells and
             // the pill lie on the picture (white)
-            .vaultOutsideFrame(pageFrameColor, 16.dp, 3.dp, 1.dp)
+            .vaultOutsideFrame(pageFrameColor, 16.dp, 2.25.dp, 1.dp)
             .onGloballyPositioned {
                 cardPos = it.positionInRoot()
                 cardSize = Size(it.size.width.toFloat(), it.size.height.toFloat())
@@ -329,7 +329,7 @@ fun VaultEntryCard(
                         CompositionLocalProvider(LocalDensity provides bigger, LocalContentColor provides textColor) {
                         Row(
                             modifier = Modifier
-                                .vaultOutsideFrame(frameColor, null, 2.5.dp, 0.8.dp)
+                                .vaultOutsideFrame(frameColor, null, 1.9.dp, 0.8.dp)
                                 .clip(RoundedCornerShape(50))
                                 .vaultCellBackground(blurred, cardPos, cardSize)
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -371,7 +371,7 @@ fun VaultEntryCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .vaultOutsideFrame(frameColor, 10.dp, 2.5.dp, 0.8.dp)
+                            .vaultOutsideFrame(frameColor, 10.dp, 1.9.dp, 0.8.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .vaultCellBackground(blurred, cardPos, cardSize)
                             .let {
