@@ -280,6 +280,8 @@ Crowdin workflow removed + release builds only (2026-12-22, at Khaled's request)
 
 Wallet double frame (2026-12-24) was tried (commit 1ec4a27) and REVERTED the same day at Khaled's request (commit 88b8149): the wallet cards, cells and title pill are drawn as before, without frame lines. Do not propose frames / rims / guilloche patterns for the wallet again unless he asks.
 
+Wallet outside frame (2026-12-24, untested, not compiled): after the double frame was reverted Khaled asked for ONLY the thin frame, drawn slightly outside the boxes. `VaultViews.kt` `Modifier.vaultOutsideFrame` (drawWithContent before `clip`, stroke centered outside the edge, brighter upper left, fading to the lower right) on the entry card (gap 3dp, 1dp line; the card got 6dp padding around it so the ring fits), the three cells (gap 2.5dp, 0.8dp; the gap between cells grew from 6dp to 10dp) and the round title pill (gap 2.5dp, 0.8dp). Color: white when the entry has a picture, else the theme's `onSurface`. `VaultEntryCard` is shared by the settings and the keyboard wallet panel (cards and logins). Preview: `wallet_outside_frame_preview.png`. No changelog card (standing rule).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

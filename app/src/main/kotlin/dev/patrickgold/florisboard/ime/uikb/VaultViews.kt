@@ -40,6 +40,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.translate
@@ -231,6 +236,33 @@ private fun Modifier.vaultCellBackground(blurred: ImageBitmap?, cardPos: Offset,
 }
 
 /**
+ * Thin frame drawn OUTSIDE the box (a small gap away from its edge), brighter at the upper left and fading toward the
+ * lower right. Put it BEFORE `clip` in the modifier chain, otherwise the clip would cut it off. [corner] null = fully round.
+ */
+private fun Modifier.vaultOutsideFrame(base: Color, corner: Dp?, gap: Dp, thick: Dp): Modifier =
+    this.drawWithContent {
+        drawContent()
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@drawWithContent
+        val gapPx = gap.toPx()
+        val thickPx = thick.toPx()
+        val off = gapPx + thickPx / 2f
+        val cornerPx = (corner?.toPx() ?: (minOf(w, h) / 2f)) + off
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(base.copy(alpha = 0.85f), base.copy(alpha = 0.3f)),
+                start = Offset(-off, -off),
+                end = Offset(w + off, h + off),
+            ),
+            topLeft = Offset(-off, -off),
+            size = Size(w + 2f * off, h + 2f * off),
+            cornerRadius = CornerRadius(cornerPx),
+            style = Stroke(width = thickPx),
+        )
+    }
+
+/**
  * Card drawn for one entry: the picture (if any) faded to 50% behind the title pill and the values.
  *
  * @param label draws a text (the keyboard uses the theme colours, the settings use Material text).
@@ -252,6 +284,7 @@ fun VaultEntryCard(
     var cardPos by remember { mutableStateOf(Offset.Zero) }
     var cardSize by remember { mutableStateOf(Size.Zero) }
     // Texts on the dark frosted cells are white (the settings texts follow LocalContentColor)
+    val frameColor = if (image != null || blurred != null) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     val textColor = if (blurred != null) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     val frostedLabel: @Composable (String, Boolean) -> Unit = { t, b ->
         WhiteTextOnFrosted(blurred != null) { label(t, b) }
@@ -259,6 +292,8 @@ fun VaultEntryCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 6.dp, vertical = 6.dp)
+            .vaultOutsideFrame(frameColor, 16.dp, 3.dp, 1.dp)
             .onGloballyPositioned {
                 cardPos = it.positionInRoot()
                 cardSize = Size(it.size.width.toFloat(), it.size.height.toFloat())
@@ -291,6 +326,7 @@ fun VaultEntryCard(
                         CompositionLocalProvider(LocalDensity provides bigger, LocalContentColor provides textColor) {
                         Row(
                             modifier = Modifier
+                                .vaultOutsideFrame(frameColor, null, 2.5.dp, 0.8.dp)
                                 .clip(RoundedCornerShape(50))
                                 .vaultCellBackground(blurred, cardPos, cardSize)
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -326,12 +362,13 @@ fun VaultEntryCard(
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 entry.fields.forEach { field ->
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .vaultOutsideFrame(frameColor, 10.dp, 2.5.dp, 0.8.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .vaultCellBackground(blurred, cardPos, cardSize)
                             .let {
