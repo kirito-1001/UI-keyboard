@@ -278,6 +278,8 @@ Settings cards grouping at screen level + no switch divider (2026-12-24, unteste
 
 Crowdin workflow removed + release builds only (2026-12-22, at Khaled's request): `.github/workflows/crowdin-upload.yml` (inherited from FlorisBoard, failed on every push because Crowdin is not set up) was deleted. From now on Khaled wants every change tested with the signed "Build release" workflow (installs `com.k.uikeyboard`, replaces the real app, data stays because the signature is the same); tell him to run "Build release", not "Build APK". Never change `versionCode` / `versionName` unless he asks (Play upload needs a higher versionCode only at upload time).
 
+Wallet double frame (2026-12-24) was tried (commit 1ec4a27) and REVERTED the same day at Khaled's request (commit 88b8149): the wallet cards, cells and title pill are drawn as before, without frame lines. Do not propose frames / rims / guilloche patterns for the wallet again unless he asks.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
