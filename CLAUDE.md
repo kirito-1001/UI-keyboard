@@ -278,8 +278,6 @@ Settings cards grouping at screen level + no switch divider (2026-12-24, unteste
 
 Crowdin workflow removed + release builds only (2026-12-22, at Khaled's request): `.github/workflows/crowdin-upload.yml` (inherited from FlorisBoard, failed on every push because Crowdin is not set up) was deleted. From now on Khaled wants every change tested with the signed "Build release" workflow (installs `com.k.uikeyboard`, replaces the real app, data stays because the signature is the same); tell him to run "Build release", not "Build APK". Never change `versionCode` / `versionName` unless he asks (Play upload needs a higher versionCode only at upload time).
 
-Wallet double frame (2026-12-24, untested, not compiled): `VaultViews.kt` `Modifier.vaultDoubleFrame` (drawWithContent: thick outer line + thin inner line, brighter upper left, fading toward the lower right) on the entry card (2dp + 0.8dp, inset 5dp, corner 16dp), the three data cells (1.5dp + 0.6dp, inset 3.5dp, corner 10dp) and the round title pill. Frame color: white when the entry has a picture, else the theme's `onSurface` (dark on light, light on dark). `VaultEntryCard` is shared, so the settings and the keyboard wallet panel, cards and logins all get it. Khaled's reference picture had a guilloche (banknote) background; he asked to drop that and keep only the double frames (previews `wallet_guilloche_preview.png` / `wallet_double_frame_preview.png`). No changelog card (standing rule).
-
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

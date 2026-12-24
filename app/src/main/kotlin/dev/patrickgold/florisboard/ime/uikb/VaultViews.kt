@@ -40,11 +40,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.translate
@@ -236,45 +231,6 @@ private fun Modifier.vaultCellBackground(blurred: ImageBitmap?, cardPos: Offset,
 }
 
 /**
- * Double frame drawn over the content: a thicker outer line and a thin line inside it. Both are brighter at the upper
- * left and fade toward the lower right. [corner] null = fully round (the title pill).
- */
-private fun Modifier.vaultDoubleFrame(base: Color, corner: Dp?, outer: Dp, inner: Dp, inset: Dp): Modifier =
-    this.drawWithContent {
-        drawContent()
-        val w = size.width
-        val h = size.height
-        if (w <= 0f || h <= 0f) return@drawWithContent
-        val outerPx = outer.toPx()
-        val innerPx = inner.toPx()
-        val insetPx = inset.toPx()
-        val cornerPx = corner?.toPx() ?: (minOf(w, h) / 2f)
-        fun frameBrush(a: Float) = Brush.linearGradient(
-            colors = listOf(base.copy(alpha = 0.85f * a), base.copy(alpha = 0.3f * a)),
-            start = Offset.Zero,
-            end = Offset(w, h),
-        )
-        drawRoundRect(
-            brush = frameBrush(1f),
-            topLeft = Offset(outerPx / 2f, outerPx / 2f),
-            size = Size(w - outerPx, h - outerPx),
-            cornerRadius = CornerRadius(max(0f, cornerPx - outerPx / 2f)),
-            style = Stroke(width = outerPx),
-        )
-        val iw = w - 2f * insetPx
-        val ih = h - 2f * insetPx
-        if (iw > innerPx && ih > innerPx) {
-            drawRoundRect(
-                brush = frameBrush(0.7f),
-                topLeft = Offset(insetPx, insetPx),
-                size = Size(iw, ih),
-                cornerRadius = CornerRadius(max(0f, cornerPx - insetPx)),
-                style = Stroke(width = innerPx),
-            )
-        }
-    }
-
-/**
  * Card drawn for one entry: the picture (if any) faded to 50% behind the title pill and the values.
  *
  * @param label draws a text (the keyboard uses the theme colours, the settings use Material text).
@@ -296,7 +252,6 @@ fun VaultEntryCard(
     var cardPos by remember { mutableStateOf(Offset.Zero) }
     var cardSize by remember { mutableStateOf(Size.Zero) }
     // Texts on the dark frosted cells are white (the settings texts follow LocalContentColor)
-    val frameColor = if (image != null || blurred != null) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     val textColor = if (blurred != null) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     val frostedLabel: @Composable (String, Boolean) -> Unit = { t, b ->
         WhiteTextOnFrosted(blurred != null) { label(t, b) }
@@ -309,8 +264,7 @@ fun VaultEntryCard(
                 cardSize = Size(it.size.width.toFloat(), it.size.height.toFloat())
             }
             .clip(shape)
-            .background(Color.Gray.copy(alpha = 0.25f))
-            .vaultDoubleFrame(frameColor, 16.dp, 2.dp, 0.8.dp, 5.dp),
+            .background(Color.Gray.copy(alpha = 0.25f)),
     ) {
         if (image != null) {
             Image(
@@ -339,7 +293,6 @@ fun VaultEntryCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .vaultCellBackground(blurred, cardPos, cardSize)
-                                .vaultDoubleFrame(frameColor, null, 1.5.dp, 0.6.dp, 3.5.dp)
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -381,7 +334,6 @@ fun VaultEntryCard(
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
                             .vaultCellBackground(blurred, cardPos, cardSize)
-                            .vaultDoubleFrame(frameColor, 10.dp, 1.5.dp, 0.6.dp, 3.5.dp)
                             .let {
                                 if (onField != null) {
                                     it.clickable {
