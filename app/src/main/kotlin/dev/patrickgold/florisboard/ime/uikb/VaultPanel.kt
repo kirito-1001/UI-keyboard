@@ -108,7 +108,7 @@ fun VaultPanel(modifier: Modifier = Modifier) {
                         label(uiString(R.string.ui__vault__empty), false)
                     }
                 } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         items(entries, key = { it.id }) { entry ->
                             VaultEntryCard(
                                 entry = entry,

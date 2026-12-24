@@ -284,6 +284,7 @@ fun VaultEntryCard(
     var cardPos by remember { mutableStateOf(Offset.Zero) }
     var cardSize by remember { mutableStateOf(Size.Zero) }
     // Texts on the dark frosted cells are white (the settings texts follow LocalContentColor)
+    val pageFrameColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     val frameColor = if (image != null || blurred != null) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     val textColor = if (blurred != null) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     val frostedLabel: @Composable (String, Boolean) -> Unit = { t, b ->
@@ -292,8 +293,10 @@ fun VaultEntryCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 6.dp)
-            .vaultOutsideFrame(frameColor, 16.dp, 3.dp, 1.dp)
+            .padding(5.dp)
+            // The card's own frame lies on the page behind it, so it follows the theme; the frames of the cells and
+            // the pill lie on the picture (white)
+            .vaultOutsideFrame(pageFrameColor, 16.dp, 3.dp, 1.dp)
             .onGloballyPositioned {
                 cardPos = it.positionInRoot()
                 cardSize = Size(it.size.width.toFloat(), it.size.height.toFloat())

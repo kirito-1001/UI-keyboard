@@ -283,6 +283,8 @@ private fun VaultScreenBody() {
         if (entries.isEmpty()) {
             Text(text = stringRes(R.string.ui__vault__empty), style = MaterialTheme.typography.bodyMedium)
         }
+        // The cards bring their own space (frame room), so no extra gap between them
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
         entries.forEach { entry ->
             VaultEntryCard(
                 entry = entry,
@@ -322,6 +324,7 @@ private fun VaultScreenBody() {
                     }
                 },
             )
+        }
         }
     }
 
