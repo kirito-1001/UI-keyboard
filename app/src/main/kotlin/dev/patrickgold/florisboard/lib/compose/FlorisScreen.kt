@@ -17,7 +17,21 @@
 package dev.patrickgold.florisboard.lib.compose
 
 import android.app.Activity
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -77,6 +91,9 @@ interface FlorisScreenScope {
 
     var iconSpaceReserved: Boolean
 
+    /** Optional picture (drawable id) drawn behind the whole screen, fixed; its middle sits behind the first content row. */
+    var backgroundImage: Int?
+
     fun actions(actions: FlorisScreenActions)
 
     fun bottomBar(bottomBar: FlorisScreenBottomBar)
@@ -94,6 +111,7 @@ private class FlorisScreenScopeImpl : FlorisScreenScope {
     override var previewFieldVisible: Boolean by mutableStateOf(false)
     override var scrollable: Boolean by mutableStateOf(true)
     override var iconSpaceReserved: Boolean by mutableStateOf(true)
+    override var backgroundImage: Int? by mutableStateOf(null)
 
     private var actions: FlorisScreenActions = @Composable { }
     private var bottomBar: FlorisScreenBottomBar = @Composable { }
@@ -159,16 +177,22 @@ private class FlorisScreenScopeImpl : FlorisScreenScope {
             LocalPrefCardColor provides cardColor,
             LocalPrefGroupState provides screenGroupState,
         ) {
+            val bgImage = backgroundImage
+            var contentTop by remember { mutableFloatStateOf(0f) }
+            Box(modifier = Modifier.fillMaxSize()) {
+            if (bgImage != null) {
+                ScreenPicture(bgImage, isDarkPage, contentTop)
+            }
             Scaffold(
                 modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-                containerColor = pageColor,
+                containerColor = if (bgImage != null) Color.Transparent else pageColor,
                 topBar = {
                     FlorisAppBar(
                         title,
                         navigationIcon.takeIf { navigationIconVisible },
                         actions,
                         scrollBehavior,
-                        containerColor = pageColor,
+                        containerColor = if (bgImage != null) Color.Transparent else pageColor,
                     )
                 },
                 bottomBar = bottomBar,
@@ -184,11 +208,36 @@ private class FlorisScreenScopeImpl : FlorisScreenScope {
                     modifier = Modifier
                         .padding(innerPadding)
                         .fillMaxWidth()
+                        .onGloballyPositioned { contentTop = it.positionInRoot().y }
                         .then(scrollModifier),
                     iconSpaceReserved = iconSpaceReserved,
                     content = content,
                 )
             }
+            }
         }
+    }
+}
+
+/**
+ * A picture behind the whole screen: its centre sits 56dp below the top of the content (behind the first row), it is
+ * faded on the light page and darkened on the dark page; the rest of the page has the picture's own grey.
+ */
+@Composable
+private fun ScreenPicture(drawableId: Int, dark: Boolean, contentTop: Float) {
+    val bitmap = ImageBitmap.imageResource(drawableId)
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        drawRect(if (dark) Color(0xFF333333) else Color(0xFFE8E8E8))
+        val w = 640.dp.toPx()
+        val h = w * bitmap.height / bitmap.width
+        val left = size.width / 2f - 0.52f * w
+        val top = contentTop + 56.dp.toPx() - 0.50f * h
+        drawImage(
+            image = bitmap,
+            dstOffset = IntOffset(left.roundToInt(), top.roundToInt()),
+            dstSize = IntSize(w.roundToInt(), h.roundToInt()),
+            alpha = if (dark) 1f else 0.55f,
+            colorFilter = if (dark) ColorFilter.tint(Color.Black.copy(alpha = 0.78f), BlendMode.SrcOver) else null,
+        )
     }
 }
