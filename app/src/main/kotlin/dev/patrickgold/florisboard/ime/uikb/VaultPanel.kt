@@ -286,12 +286,27 @@ private fun LockCountdown() {
             }
         }
         if (expired) {
-            androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Filled.Lock,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.8f),
-                modifier = Modifier.size(12.dp),
-            )
+            // Small padlock drawn by hand (the extended icon set is not part of the app)
+            Canvas(modifier = Modifier.size(12.dp)) {
+                val c = Color.White.copy(alpha = 0.8f)
+                val w = size.width
+                val h = size.height
+                drawRoundRect(
+                    color = c,
+                    topLeft = Offset(w * 0.12f, h * 0.45f),
+                    size = Size(w * 0.76f, h * 0.5f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.12f),
+                )
+                drawArc(
+                    color = c,
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.28f, h * 0.08f),
+                    size = Size(w * 0.44f, h * 0.7f),
+                    style = Stroke(width = w * 0.13f),
+                )
+            }
         } else AnimatedContent(
             targetState = seconds,
             transitionSpec = {
