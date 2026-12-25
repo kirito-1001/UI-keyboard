@@ -32,6 +32,34 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -90,7 +118,8 @@ fun VaultPanel(modifier: Modifier = Modifier) {
             ) {
                 TabButton(uiString(R.string.ui__vault__tab_cards), UiIcons.Cards, tab == 0, Modifier.weight(1f), label) { tab = 0 }
                 TabButton(uiString(R.string.ui__vault__tab_logins), UiIcons.Key, tab == 1, Modifier.weight(1f), label) { tab = 1 }
-                // Settings (opens the cards section) and back, as round buttons
+                // Countdown until the fingerprint is asked again, settings (opens the cards section) and back
+                LockCountdown()
                 RoundButton(UiIcons.Gear) {
                     dev.patrickgold.florisboard.FlorisImeService.launchSettings("ui://florisboard/settings/vault")
                 }
@@ -184,5 +213,99 @@ private fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, o
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.material3.Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+    }
+}
+
+/**
+ * Round countdown: the seconds left until the fingerprint / screen lock is asked again (the "unlock duration").
+ * A ring shrinks with the time (green, orange and red in the last 5 seconds), the number slides up at every second and
+ * the circle pulses gently in the last seconds. At 0 it turns grey (the next use asks the fingerprint again).
+ */
+@Composable
+private fun LockCountdown() {
+    var remaining by remember { mutableLongStateOf(UiVault.lockRemainingMs()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            remaining = UiVault.lockRemainingMs()
+            delay(100)
+        }
+    }
+    val total = (UiVault.lockSeconds() * 1000L).coerceAtLeast(1000L)
+    val seconds = ((remaining + 999L) / 1000L).toInt()
+    val expired = remaining <= 0L
+    val urgent = !expired && seconds <= 5
+    val ringColor = when {
+        expired -> Color(0xFF8A8D90)
+        urgent -> Color(0xFFE5484D)
+        seconds * 1000L < total / 2 -> Color(0xFFF5A524)
+        else -> Color(0xFF43D17A)
+    }
+    // Gentle pulse in the last seconds (only runs while urgent, so nothing animates the rest of the time)
+    val pulse = if (urgent) {
+        val transition = rememberInfiniteTransition(label = "lockPulse")
+        val value by transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.12f,
+            animationSpec = infiniteRepeatable(tween(450, easing = LinearEasing), RepeatMode.Reverse),
+            label = "lockPulseValue",
+        )
+        value
+    } else 1f
+    val fraction = (remaining.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .scale(pulse)
+            .clip(CircleShape)
+            .background(Color(0xFF4A4D50)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val stroke = 2.5.dp.toPx()
+            val inset = stroke / 2f
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            drawArc(
+                color = Color.White.copy(alpha = 0.15f),
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke),
+            )
+            if (fraction > 0f) {
+                drawArc(
+                    color = ringColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * fraction,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+            }
+        }
+        if (expired) {
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.Filled.Lock,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.size(12.dp),
+            )
+        } else AnimatedContent(
+            targetState = seconds,
+            transitionSpec = {
+                (slideInVertically(tween(220)) { it } + fadeIn(tween(220)))
+                    .togetherWith(slideOutVertically(tween(220)) { -it } + fadeOut(tween(150)))
+                    .using(SizeTransform(clip = false))
+            },
+            label = "lockSeconds",
+        ) { value ->
+            Text(
+                text = value.toString(),
+                color = Color.White,
+                style = TextStyle(fontSize = if (value >= 100) 8.sp else if (value >= 10) 10.sp else 12.sp, fontWeight = FontWeight.Bold),
+            )
+        }
     }
 }

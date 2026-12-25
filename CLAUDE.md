@@ -284,6 +284,8 @@ Wallet outside frame (2026-12-24, untested, not compiled): after the double fram
 
 Wallet picture editor (2026-12-25, untested, not compiled): Settings > Wallet > "Background" for a card / login now opens the theme picture editor (`UiImageEditorDialog`, frame aspect `VaultImageAspect` = 2.4, about the shape of an entry card) after the picture is picked (`uiDecodeBitmap` max side 2400); on Done the cropped / adjusted picture is rendered with `uiRenderEdited` (900 px wide) and saved with the new `UiVault.saveBitmap` (JPEG 82), then `hasImage = true` is stored as before. The original picture is not kept; older pictures stay as they were (change the background again to re-crop). `UiVault.saveImage` (uncropped copy) is now unused. No changelog card (standing rule).
 
+Wallet countdown + one-line cells (2026-12-25, untested, not compiled): `VaultPanel.kt` `LockCountdown` - a round 28dp countdown between the "Logins" tab and the gear: ring shrinking with the remaining time (`UiVault.lockRemainingMs()`, `lockSeconds()`; green, orange under half, red in the last 5 s with a gentle pulse), the seconds slide up at every tick (`AnimatedContent`), grey lock icon at 0 (the panel stays open; the next use asks the fingerprint as before, `checkedRecently` logic unchanged). `VaultViews.kt` `MarqueeLine`: the caption and value in each wallet cell are one line, centered when they fit, otherwise sliding left / right with 0.9 s pauses (settings and keyboard panel, cards and logins).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

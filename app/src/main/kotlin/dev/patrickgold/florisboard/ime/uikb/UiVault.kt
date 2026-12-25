@@ -146,14 +146,22 @@ object UiVault {
     /** The time of the last real fingerprint / lock check. */
     private var lastAuthAt = 0L
 
+    /** The chosen "unlock duration" in seconds (default 20). */
+    fun lockSeconds(): Int = runCatching {
+        val prefs by dev.patrickgold.florisboard.app.FlorisPreferenceStore
+        prefs.smartbar.uiVaultLockSeconds.get()
+    }.getOrDefault(20)
+
+    /** Milliseconds left until the next real fingerprint / lock check is needed (0 = needed now). */
+    fun lockRemainingMs(): Long {
+        if (lastAuthAt == 0L) return 0L
+        return (lockSeconds() * 1000L - (SystemClock.uptimeMillis() - lastAuthAt)).coerceAtLeast(0L)
+    }
+
     /** True if the last real check was less than the chosen "unlock duration" (default 20 s) ago. */
     fun checkedRecently(): Boolean {
         if (lastAuthAt == 0L) return false
-        val seconds = runCatching {
-            val prefs by dev.patrickgold.florisboard.app.FlorisPreferenceStore
-            prefs.smartbar.uiVaultLockSeconds.get()
-        }.getOrDefault(20)
-        return SystemClock.uptimeMillis() - lastAuthAt <= seconds * 1000L
+        return SystemClock.uptimeMillis() - lastAuthAt <= lockSeconds() * 1000L
     }
 
     /** Called by the auth screen after a real check. */

@@ -16,7 +16,15 @@
 
 package dev.patrickgold.florisboard.ime.uikb
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -263,6 +271,42 @@ private fun Modifier.vaultOutsideFrame(base: Color, corner: Dp?, gap: Dp, thick:
     }
 
 /**
+ * One line of text: centered when it fits, otherwise it slides to the left and right (with a short pause at each end)
+ * so the whole text can be read. Always laid out left to right; the text keeps its own direction.
+ */
+@Composable
+private fun MarqueeLine(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    var containerW by remember { mutableIntStateOf(0) }
+    var contentW by remember { mutableIntStateOf(0) }
+    val overflow = (contentW - containerW).coerceAtLeast(0)
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(overflow) {
+        progress.snapTo(0f)
+        if (overflow <= 0) return@LaunchedEffect
+        val duration = max(900, overflow * 7)
+        while (true) {
+            delay(900)
+            progress.animateTo(1f, tween(duration, easing = LinearEasing))
+            delay(900)
+            progress.animateTo(0f, tween(duration, easing = LinearEasing))
+        }
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
+            modifier = modifier.clipToBounds().onSizeChanged { containerW = it.width },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .wrapContentWidth(Alignment.Start, unbounded = true)
+                    .onSizeChanged { contentW = it.width }
+                    .graphicsLayer { translationX = -progress.value * overflow },
+            ) { content() }
+        }
+    }
+}
+
+/**
  * Card drawn for one entry: the picture (if any) faded to 50% behind the title pill and the values.
  *
  * @param label draws a text (the keyboard uses the theme colours, the settings use Material text).
@@ -385,9 +429,9 @@ fun VaultEntryCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         CompositionLocalProvider(LocalContentColor provides textColor) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                frostedLabel(field.caption, false)
-                                frostedLabel(field.shown, false)
+                            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                MarqueeLine(Modifier.fillMaxWidth()) { frostedLabel(field.caption, false) }
+                                MarqueeLine(Modifier.fillMaxWidth()) { frostedLabel(field.shown, false) }
                             }
                         }
                     }
