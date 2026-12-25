@@ -60,6 +60,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.patrickgold.florisboard.R
 import kotlinx.coroutines.launch
+import android.graphics.Bitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import dev.patrickgold.florisboard.app.settings.theme.UiImageEditorDialog
+import dev.patrickgold.florisboard.app.settings.theme.uiDecodeBitmap
+import dev.patrickgold.florisboard.app.settings.theme.uiRenderEdited
 import dev.patrickgold.florisboard.ime.uikb.UiIcons
 import dev.patrickgold.florisboard.ime.uikb.UiVault
 import dev.patrickgold.florisboard.ime.uikb.UiVaultAuthActivity
@@ -137,18 +143,24 @@ private fun VaultScreenBody() {
     var pickFor by remember { mutableStateOf<String?>(null) }
     var pickIsCard by remember { mutableStateOf(true) }
 
+    // The picked picture is cropped / adjusted in the same editor as the theme pictures before it is saved
+    var editBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var editFor by remember { mutableStateOf<String?>(null) }
+    var editIsCard by remember { mutableStateOf(true) }
+    val vaultScope = androidx.compose.runtime.rememberCoroutineScope()
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         UiVault.pickerOpen = false
         val id = pickFor
         pickFor = null
         if (uri != null && id != null) {
-            if (UiVault.saveImage(context, id, uri)) {
-                runCatching {
-                    if (pickIsCard) {
-                        UiVault.data.cards.firstOrNull { it.id == id }?.let { UiVault.upsertCard(context, it.copy(hasImage = true)) }
-                    } else {
-                        UiVault.data.logins.firstOrNull { it.id == id }?.let { UiVault.upsertLogin(context, it.copy(hasImage = true)) }
-                    }
+            val isCard = pickIsCard
+            vaultScope.launch {
+                val bmp = withContext(Dispatchers.IO) { uiDecodeBitmap(context, uri, 2400) }
+                if (bmp != null) {
+                    editFor = id
+                    editIsCard = isCard
+                    editBitmap = bmp
                 }
             }
         }
@@ -158,6 +170,39 @@ private fun VaultScreenBody() {
         pickIsCard = isCard
         UiVault.pickerOpen = true
         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    val editing = editBitmap
+    val editId = editFor
+    if (editing != null && editId != null) {
+        UiImageEditorDialog(
+            bitmap = editing,
+            aspect = VaultImageAspect,
+            onCancel = {
+                editBitmap = null
+                editFor = null
+            },
+            onDone = { edit ->
+                val isCard = editIsCard
+                editBitmap = null
+                editFor = null
+                vaultScope.launch {
+                    val saved = withContext(Dispatchers.IO) {
+                        val out = uiRenderEdited(editing, edit, VaultImageAspect, 900)
+                        UiVault.saveBitmap(context, editId, out)
+                    }
+                    if (saved) {
+                        runCatching {
+                            if (isCard) {
+                                UiVault.data.cards.firstOrNull { it.id == editId }?.let { UiVault.upsertCard(context, it.copy(hasImage = true)) }
+                            } else {
+                                UiVault.data.logins.firstOrNull { it.id == editId }?.let { UiVault.upsertLogin(context, it.copy(hasImage = true)) }
+                            }
+                        }
+                    }
+                }
+            },
+        )
     }
 
     if (!UiVault.settingsUnlocked) {
@@ -581,3 +626,6 @@ private fun vaultJoinExpiry(month: String, year: String): String {
     val m = if (month.isEmpty()) "" else month.padStart(2, '0')
     return "$m/$year"
 }
+
+/** Width / height of the crop frame for an entry picture (about the shape of a card). */
+private const val VaultImageAspect = 2.4f

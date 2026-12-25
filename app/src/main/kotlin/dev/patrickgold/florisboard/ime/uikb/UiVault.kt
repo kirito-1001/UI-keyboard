@@ -365,6 +365,19 @@ object UiVault {
         }
     }
 
+    /** Saves an already cropped picture (from the picture editor) for an entry. Returns true on success. */
+    fun saveBitmap(context: Context, id: String, bitmap: Bitmap): Boolean {
+        return try {
+            val f = imageFile(context, id)
+            f.parentFile?.mkdirs()
+            f.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 82, it) }
+            imageVersion++
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     fun loadImage(context: Context, id: String): Bitmap? {
         return runCatching {
             val f = imageFile(context, id)
