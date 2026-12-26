@@ -60,7 +60,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun AboutScreen() = FlorisScreen {
     title = stringRes(R.string.about__title)
-    backgroundImage = R.drawable.ui_about_bg
 
     val navController = LocalNavController.current
     val context = LocalContext.current
