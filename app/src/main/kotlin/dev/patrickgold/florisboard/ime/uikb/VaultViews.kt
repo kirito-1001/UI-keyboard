@@ -284,11 +284,13 @@ private fun MarqueeLine(modifier: Modifier = Modifier, content: @Composable () -
         progress.snapTo(0f)
         if (overflow <= 0) return@LaunchedEffect
         val duration = max(900, overflow * 7)
+        // One trip there and back, then rest for 10 seconds
         while (true) {
             delay(900)
             progress.animateTo(1f, tween(duration, easing = LinearEasing))
             delay(900)
             progress.animateTo(0f, tween(duration, easing = LinearEasing))
+            delay(10_000)
         }
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
