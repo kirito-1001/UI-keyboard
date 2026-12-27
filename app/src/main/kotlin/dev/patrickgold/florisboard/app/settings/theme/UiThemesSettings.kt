@@ -48,7 +48,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
+import dev.patrickgold.jetpref.datastore.ui.UiSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -308,7 +308,7 @@ private fun ThemeSlider(label: String, saved: Int, onFinished: (Int) -> Unit) {
             color = MaterialTheme.colorScheme.primary,
         )
     }
-    Slider(
+    UiSlider(
         modifier = Modifier.fillMaxWidth(),
         value = slider,
         onValueChange = { slider = it },

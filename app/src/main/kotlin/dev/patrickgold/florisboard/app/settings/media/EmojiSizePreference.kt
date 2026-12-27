@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
+import dev.patrickgold.jetpref.datastore.ui.UiSlider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,7 +88,7 @@ fun EmojiSizePreference() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = "😀", fontSize = 16.sp)
-                Slider(
+                UiSlider(
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 8.dp),

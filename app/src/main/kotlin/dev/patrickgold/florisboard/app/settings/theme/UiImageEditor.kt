@@ -36,7 +36,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
+import dev.patrickgold.jetpref.datastore.ui.UiSlider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -297,7 +297,7 @@ private fun EditSlider(label: String, value: Float, range: ClosedFloatingPointRa
         Text(text = label, style = MaterialTheme.typography.bodyMedium)
         // Left to right in every language, so that "more" is always to the right
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Slider(value = value, onValueChange = onChange, valueRange = range)
+            UiSlider(value = value, onValueChange = onChange, valueRange = range)
         }
     }
 }

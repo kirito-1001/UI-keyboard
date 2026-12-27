@@ -22,9 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderColors
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -92,7 +89,7 @@ internal fun <V> DialogSliderPreference(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                         text = valueLabel(convertToV(sliderValue)),
                     )
-                    Slider(
+                    UiSlider(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp),
@@ -105,7 +102,6 @@ internal fun <V> DialogSliderPreference(
                             scope.launch { pref.set(newValue) }
                             onPreviewSelectedValue(newValue)
                         },
-                        colors = customSliderDialogColors(),
                     )
                     TextButton(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -174,7 +170,7 @@ internal fun <V> DialogSliderPreference(
                         Text(primaryLabel)
                         Text(valueLabel(primarySliderValue))
                     }
-                    Slider(
+                    UiSlider(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp),
@@ -187,7 +183,6 @@ internal fun <V> DialogSliderPreference(
                             scope.launch { primaryPref.set(newValue) }
                             onPreviewSelectedPrimaryValue(newValue)
                         },
-                        colors = customSliderDialogColors(),
                     )
                     Row(
                         modifier = Modifier
@@ -198,7 +193,7 @@ internal fun <V> DialogSliderPreference(
                         Text(secondaryLabel)
                         Text(valueLabel(secondarySliderValue))
                     }
-                    Slider(
+                    UiSlider(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp),
@@ -211,7 +206,6 @@ internal fun <V> DialogSliderPreference(
                             scope.launch { secondaryPref.set(newValue) }
                             onPreviewSelectedSecondaryValue(newValue)
                         },
-                        colors = customSliderDialogColors(),
                     )
                     TextButton(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -229,17 +223,6 @@ internal fun <V> DialogSliderPreference(
         } else {
             null
         },
-    )
-}
-
-@Composable
-private fun customSliderDialogColors(): SliderColors {
-    return SliderDefaults.colors(
-        thumbColor = MaterialTheme.colorScheme.primary,
-        activeTrackColor = MaterialTheme.colorScheme.primary,
-        activeTickColor = Color.Transparent,
-        inactiveTrackColor = MaterialTheme.colorScheme.primaryContainer,
-        inactiveTickColor = Color.Transparent,
     )
 }
 

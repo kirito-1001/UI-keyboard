@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
+import dev.patrickgold.jetpref.datastore.ui.UiSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,7 +67,7 @@ fun KeyCornersContent(popup: Boolean = false) {
                 stringRes(R.string.ui__key_corners__value, "v" to sliderValue.toInt())
             },
         )
-        Slider(
+        UiSlider(
             value = sliderValue,
             onValueChange = {
                 sliderValue = it
@@ -114,7 +114,7 @@ fun HintSizeContent() {
             Text(stringRes(R.string.ui__hint_size__size))
             Text(hintSize.toString())
         }
-        Slider(
+        UiSlider(
             value = hintSize.toFloat(),
             onValueChange = { v -> scope.launch { sizePref.set(v.roundToInt()) } },
             valueRange = 1f..10f,
@@ -124,7 +124,7 @@ fun HintSizeContent() {
             Text(stringRes(R.string.ui__hint_size__fade))
             Text(hintFade.toString())
         }
-        Slider(
+        UiSlider(
             value = hintFade.toFloat(),
             onValueChange = { v -> scope.launch { fadePref.set(v.roundToInt()) } },
             valueRange = 1f..10f,

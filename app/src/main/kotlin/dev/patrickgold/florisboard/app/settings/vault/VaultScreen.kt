@@ -501,7 +501,7 @@ private fun VaultScreenBody() {
                         value.toString() + " " + stringRes(R.string.ui__vault__seconds_short),
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    androidx.compose.material3.Slider(
+                    dev.patrickgold.jetpref.datastore.ui.UiSlider(
                         value = value.toFloat(),
                         onValueChange = { value = it.toInt().coerceIn(5, 60) },
                         valueRange = 5f..60f,

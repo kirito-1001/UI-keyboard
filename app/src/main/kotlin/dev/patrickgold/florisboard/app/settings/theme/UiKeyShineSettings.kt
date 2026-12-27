@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import dev.patrickgold.jetpref.datastore.ui.UiSlider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -118,7 +118,7 @@ fun UiKeyShineSettings() {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Slider(
+            UiSlider(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 value = slider,
                 onValueChange = { slider = it },
@@ -140,7 +140,7 @@ fun UiKeyShineSettings() {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Slider(
+            UiSlider(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 value = rimSlider,
                 onValueChange = { rimSlider = it },
