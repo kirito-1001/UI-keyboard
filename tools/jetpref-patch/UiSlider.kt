@@ -1,8 +1,9 @@
 /*
  * UI Keyboard: the slider used everywhere in the app.
  *
- * A thick pill track whose filled part is a soft gradient made from the app color (colorScheme.primary) with a glow
- * at its end and a white hollow bead near the end of the fill. The slider can be dragged or tapped anywhere. It always runs left to right (more = right), in every language.
+ * A thick pill track whose filled part is a soft gradient made from the app color (colorScheme.primary). No thumb and
+ * no glow: the end of the filled part follows the finger, and the slider can be dragged or tapped anywhere. It always
+ * runs left to right (more = right), in every language.
  */
 
 package dev.patrickgold.jetpref.datastore.ui
@@ -23,12 +24,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -117,17 +115,6 @@ fun UiSlider(
                     size = Size(size.width, trackH),
                     cornerRadius = radius,
                 )
-                // Soft glow around the filled part (stacked, growing, faint rounded rectangles)
-                val step = 0.64.dp.toPx()
-                for (i in 6 downTo 1) {
-                    val g = i * step
-                    drawRoundRect(
-                        color = endColor.copy(alpha = 0.045f),
-                        topLeft = Offset(-g, top - g),
-                        size = Size(fillW + 2f * g, trackH + 2f * g),
-                        cornerRadius = CornerRadius(trackH / 2f + g),
-                    )
-                }
                 // Filled part with the gradient
                 drawRoundRect(
                     brush = Brush.horizontalGradient(
@@ -139,36 +126,6 @@ fun UiSlider(
                     size = Size(fillW, trackH),
                     cornerRadius = radius,
                 )
-                // The white hollow bead (34 x 18dp, 5dp ring) inside the end of the filled part, with a soft shadow
-                val beadW = 34.dp.toPx()
-                val beadH = 18.dp.toPx()
-                val ring = 5.dp.toPx()
-                val beadLeft = fillW - 4.dp.toPx() - beadW
-                val beadTop = top + (trackH - beadH) / 2f
-                drawRoundRect(
-                    color = Color.Black.copy(alpha = 0.20f),
-                    topLeft = Offset(beadLeft, beadTop + 1.5.dp.toPx()),
-                    size = Size(beadW, beadH),
-                    cornerRadius = CornerRadius(beadH / 2f),
-                )
-                val beadPath = Path().apply {
-                    fillType = PathFillType.EvenOdd
-                    addRoundRect(
-                        RoundRect(
-                            left = beadLeft, top = beadTop, right = beadLeft + beadW, bottom = beadTop + beadH,
-                            cornerRadius = CornerRadius(beadH / 2f),
-                        ),
-                    )
-                    val hole = beadH - 2f * ring
-                    addRoundRect(
-                        RoundRect(
-                            left = beadLeft + ring + 2.dp.toPx(), top = beadTop + ring,
-                            right = beadLeft + beadW - ring - 2.dp.toPx(), bottom = beadTop + beadH - ring,
-                            cornerRadius = CornerRadius(hole / 2f),
-                        ),
-                    )
-                }
-                drawPath(beadPath, Color.White)
             }
         }
     }

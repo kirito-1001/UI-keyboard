@@ -296,6 +296,8 @@ New sliders (2026-12-27, untested, not compiled): `UiSlider` (`tools/jetpref-pat
 
 Slider bead + smaller glow (2026-12-27, untested, not compiled): `UiSlider` got a white hollow bead (34 x 18dp pill, 5dp ring, even-odd path hole so the fill shows through, soft shadow) with its right edge 4dp inside the end of the fill, like Khaled's reference picture, and the glow is smaller (step 0.64dp x 6 layers, was 1.6dp; 60% smaller in total at his request). Touch behaviour unchanged. No changelog card.
 
+Slider bead and glow removed (2026-12-27, Khaled's request, untested, not compiled): `UiSlider` no longer draws the white hollow bead or any glow (both were tried the same day and rejected); what stays is the 22dp pill track with the app-color gradient fill, touch / drag behaviour unchanged. Do not propose a thumb or glow for the sliders again unless he asks. No changelog card.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
