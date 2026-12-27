@@ -492,7 +492,10 @@ fun UiLanguageMenu(modifier: Modifier = Modifier) {
         .foreground(Color.Gray).copy(alpha = 0.5f)
     val visible = minOf(UiPanelState.MENU_VISIBLE, entries.size)
     val maxScroll = entries.size - visible
-    val slot = minOf(bar, (bar + ui) / maxOf(visible - 1, 1))
+    val iconOnly = UiPanelState.menuIconOnly
+    val fullSlot = minOf(bar, (bar + ui) / maxOf(visible - 1, 1))
+    // The language menu (text items) is 20% shorter; the icon menu keeps its size
+    val slot = if (iconOnly) fullSlot else fullSlot * 0.8f
     SideEffect { UiPanelState.menuItemHeightPx = with(density) { slot.roundToPx() }.coerceAtLeast(1) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         while (true) {
@@ -504,7 +507,6 @@ fun UiLanguageMenu(modifier: Modifier = Modifier) {
             }
         }
     }
-    val iconOnly = UiPanelState.menuIconOnly
     val menuModifier = if (iconOnly) {
         modifier
             .absoluteOffset(
