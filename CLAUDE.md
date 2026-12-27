@@ -294,6 +294,8 @@ Toolbar popup menu animation (2026-12-27, untested, not compiled): `UiLanguageMe
 
 New sliders (2026-12-27, untested, not compiled): `UiSlider` (`tools/jetpref-patch/UiSlider.kt`, public in the jetpref package `dev.patrickgold.jetpref.datastore.ui`, copied into jetpref by the CI like the other patch files) replaces every material3 `Slider` (settings sliders in `DialogSliderPreference`, light reflections, blur / key darkness, emoji size, key corners, hint size / fade, wallet unlock time, picture editor). Look from Khaled's reference picture: 22dp pill track, grey rest (`onSurface` 16%), filled part = light gradient made from the app color (`colorScheme.primary`: hue -14 deg, a bit darker at the start; hue +12 deg, lighter at the end) with a soft glow (6 stacked faint rounded rectangles), no thumb: the end of the fill follows the finger (tap or horizontal drag anywhere, snaps to `steps`), always left to right, same callbacks as the material slider (`onValueChange`, `onValueChangeFinished`). Preview: `slider_preview.png`. No changelog card (standing rule).
 
+Slider bead + smaller glow (2026-12-27, untested, not compiled): `UiSlider` got a white hollow bead (34 x 18dp pill, 5dp ring, even-odd path hole so the fill shows through, soft shadow) with its right edge 4dp inside the end of the fill, like Khaled's reference picture, and the glow is smaller (step 0.64dp x 6 layers, was 1.6dp; 60% smaller in total at his request). Touch behaviour unchanged. No changelog card.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
