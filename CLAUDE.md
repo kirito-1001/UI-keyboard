@@ -298,6 +298,8 @@ Slider bead + smaller glow (2026-12-27, untested, not compiled): `UiSlider` got 
 
 Slider bead and glow removed (2026-12-27, Khaled's request, untested, not compiled): `UiSlider` no longer draws the white hollow bead or any glow (both were tried the same day and rejected); what stays is the 22dp pill track with the app-color gradient fill, touch / drag behaviour unchanged. Do not propose a thumb or glow for the sliders again unless he asks. No changelog card.
 
+Language menu cards (2026-12-27, untested, not compiled): the text menu of the toolbar language box (`UiLanguageMenu`, language branch only; the icon menu is unchanged) is grouped like the settings cards: first card 23dp top corners, last card 23dp bottom corners, 7dp otherwise (`cardShape` by `slotIndex`), 3dp gap (`padding(vertical = 1.5.dp)`), outline 1.05dp (was 1.5dp, 30% thinner), and the icons sit 10% of the card width closer to the right edge (`padding(start = 16.8.dp)`, was 32dp). No changelog card.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

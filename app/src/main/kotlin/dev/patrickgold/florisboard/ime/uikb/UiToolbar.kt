@@ -631,19 +631,29 @@ fun UiLanguageMenu(modifier: Modifier = Modifier) {
                     animationSpec = tween(durationMillis = 120),
                     label = "menuItemColor",
                 )
+                // Cards grouped like the settings cards: big corners (23dp) at the top of the first and at the bottom of
+                // the last card, 7dp elsewhere, 3dp gap between the cards, thin (1.05dp) outline.
+                val bigCorner = 23.dp
+                val smallCorner = 7.dp
+                val cardShape = RoundedCornerShape(
+                    topStart = if (slotIndex == 0) bigCorner else smallCorner,
+                    topEnd = if (slotIndex == 0) bigCorner else smallCorner,
+                    bottomEnd = if (slotIndex == visible - 1) bigCorner else smallCorner,
+                    bottomStart = if (slotIndex == visible - 1) bigCorner else smallCorner,
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(slot)
-                        .padding(vertical = 3.dp)
+                        .padding(vertical = 1.5.dp)
                         .graphicsLayer {
                             scaleX = scaleAnim
                             scaleY = scaleAnim
                             translationY = shiftAnim * 0.05f * size.height
                         }
-                        .snyggBackdrop(FlorisImeUi.Key.elementName, MenuShape)
-                        .background(bgAnim, MenuShape)
-                        .border(1.5.dp, outlineColor, MenuShape),
+                        .snyggBackdrop(FlorisImeUi.Key.elementName, cardShape)
+                        .background(bgAnim, cardShape)
+                        .border(1.05.dp, outlineColor, cardShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     // The icons (if any) form one column at the right edge, so they all line up; the text stays
@@ -655,7 +665,8 @@ fun UiLanguageMenu(modifier: Modifier = Modifier) {
                             if (entry.icon != null) {
                                 val iconModifier = Modifier
                                     .align(Alignment.CenterStart)
-                                    .padding(start = 32.dp)
+                                    // 10% of the card width (152dp) closer to the right edge: 32dp -> 16.8dp
+                                    .padding(start = 16.8.dp)
                                     .size(22.dp)
                                 if (highlighted) {
                                     androidx.compose.material3.Icon(
