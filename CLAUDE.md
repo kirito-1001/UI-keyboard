@@ -300,6 +300,8 @@ Slider bead and glow removed (2026-12-27, Khaled's request, untested, not compil
 
 Language menu cards (2026-12-27, untested, not compiled): the text menu of the toolbar language box (`UiLanguageMenu`, language branch only; the icon menu is unchanged) is grouped like the settings cards: first card 23dp top corners, last card 23dp bottom corners, 7dp otherwise (`cardShape` by `slotIndex`), 3dp gap (`padding(vertical = 1.5.dp)`), outline 1.05dp (was 1.5dp, 30% thinner), and the icons sit 10% of the card width closer to the right edge (`padding(start = 16.8.dp)`, was 32dp). No changelog card.
 
+Khaled tested the latest release build on 2026-12-28 (up to 856a00f: language menu cards, popup menu animation, new sliders and the other pending items): "the app works well so far".
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
