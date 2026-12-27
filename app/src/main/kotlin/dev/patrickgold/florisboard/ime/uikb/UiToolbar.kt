@@ -483,7 +483,22 @@ fun UiClipboardChip(item: ClipboardItem, modifier: Modifier = Modifier) {
 @Composable
 fun UiLanguageMenu(modifier: Modifier = Modifier) {
     val entries = UiPanelState.menuEntries
-    if (!UiPanelState.languageMenuOpen || entries.isEmpty()) return
+    // Smooth show / hide: fade + scale from 90% to 100% (160 ms in, 120 ms out). The menu stays drawn while it fades
+    // out ([shown]); the entries stay in [UiPanelState] after closing, so nothing is lost. Choosing an entry still
+    // runs at once (see uiMenuGesture), it does not wait for the animation.
+    val open = UiPanelState.languageMenuOpen
+    val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(open) {
+        if (open) {
+            shown = true
+            progress.animateTo(1f, tween(durationMillis = 160))
+        } else {
+            progress.animateTo(0f, tween(durationMillis = 120))
+            shown = false
+        }
+    }
+    if (entries.isEmpty() || (!open && !shown)) return
     val density = androidx.compose.ui.platform.LocalDensity.current
     val bar = FlorisImeSizing.smartbarHeight
     val ui = FlorisImeSizing.keyboardUiHeight()
@@ -505,7 +520,7 @@ fun UiLanguageMenu(modifier: Modifier = Modifier) {
             }
         }
     }
-    val menuModifier = if (iconOnly) {
+    val baseModifier = if (iconOnly) {
         modifier
             .absoluteOffset(
                 x = with(density) { (UiPanelState.menuAnchorLeftPx + UiPanelState.menuAnchorWidthPx / 2).toDp() } -
@@ -515,6 +530,19 @@ fun UiLanguageMenu(modifier: Modifier = Modifier) {
     } else {
         // The language menu is 20% narrower than before (190dp -> 152dp)
         modifier.absoluteOffset(y = -slot).width(152.dp)
+    }
+    val menuModifier = baseModifier.graphicsLayer {
+        // Grow from the toolbar button: the icon menu starts level with the toolbar, in the language menu the second
+        // item is level with it.
+        val p = progress.value
+        val scale = 0.9f + 0.1f * p
+        scaleX = scale
+        scaleY = scale
+        alpha = p
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
+            0.5f,
+            (if (iconOnly) 0.5f else 1.5f) / visible.toFloat(),
+        )
     }
     val textColor = rememberSnyggThemeQuery(FlorisImeUi.Key.elementName).foreground(Color.White)
     Column(modifier = menuModifier) {

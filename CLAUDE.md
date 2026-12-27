@@ -290,6 +290,8 @@ About screen picture REMOVED (2026-12-26, Khaled's request): the picture backgro
 
 Language menu width (2026-12-27, untested, not compiled): `UiLanguageMenu` (`ime/uikb/UiToolbar.kt`, long press on the toolbar language box) - the text menu is 20% narrower (`width(152.dp)`, was 190dp; still centered by `TextInputLayout`); the item height and the corners are unchanged (an earlier commit 3f725d2 cut the HEIGHT by mistake: Khaled meant the width; it was undone). The icon menu is unchanged. No changelog card.
 
+Toolbar popup menu animation (2026-12-27, untested, not compiled): `UiLanguageMenu` (`ime/uikb/UiToolbar.kt`, used by the language box and the two slot buttons) fades and scales from 90% to 100% when it opens (160 ms) and back when it closes (120 ms): `progress` Animatable + `shown` flag keep it drawn while fading out (entries stay in `UiPanelState` after closing), `graphicsLayer` with the pivot at the toolbar button (icon menu: first item; language menu: second item). Choosing an entry still runs at once. No changelog card (standing rule).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
