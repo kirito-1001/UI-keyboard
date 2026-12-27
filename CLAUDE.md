@@ -288,7 +288,7 @@ Wallet countdown + one-line cells (2026-12-25, untested, not compiled): `VaultPa
 
 About screen picture REMOVED (2026-12-26, Khaled's request): the picture background of the About screen (`FlorisScreenScope.backgroundImage`, `ui_about_bg.jpg`, commit 4846be5) was reverted completely. Do not propose a picture / banner / background for the About screen again unless he asks. Wallet cell text (`MarqueeLine`) now rests 10 s between trips.
 
-Language menu height (2026-12-27, untested, not compiled): `UiLanguageMenu` (`ime/uikb/UiToolbar.kt`, long press on the toolbar language box) - the text menu's item slot is 80% of before (`slot = fullSlot * 0.8f` unless `iconOnly`; touch slots, scroll and the upward offset follow because they use `slot`); corners unchanged (Khaled first asked for half-circle corners in a preview, then chose to keep the old ones). No changelog card.
+Language menu width (2026-12-27, untested, not compiled): `UiLanguageMenu` (`ime/uikb/UiToolbar.kt`, long press on the toolbar language box) - the text menu is 20% narrower (`width(152.dp)`, was 190dp; still centered by `TextInputLayout`); the item height and the corners are unchanged (an earlier commit 3f725d2 cut the HEIGHT by mistake: Khaled meant the width; it was undone). The icon menu is unchanged. No changelog card.
 
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.

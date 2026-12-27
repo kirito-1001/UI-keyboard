@@ -493,9 +493,7 @@ fun UiLanguageMenu(modifier: Modifier = Modifier) {
     val visible = minOf(UiPanelState.MENU_VISIBLE, entries.size)
     val maxScroll = entries.size - visible
     val iconOnly = UiPanelState.menuIconOnly
-    val fullSlot = minOf(bar, (bar + ui) / maxOf(visible - 1, 1))
-    // The language menu (text items) is 20% shorter; the icon menu keeps its size
-    val slot = if (iconOnly) fullSlot else fullSlot * 0.8f
+    val slot = minOf(bar, (bar + ui) / maxOf(visible - 1, 1))
     SideEffect { UiPanelState.menuItemHeightPx = with(density) { slot.roundToPx() }.coerceAtLeast(1) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         while (true) {
@@ -515,7 +513,8 @@ fun UiLanguageMenu(modifier: Modifier = Modifier) {
             )
             .width(MenuIconBoxSize)
     } else {
-        modifier.absoluteOffset(y = -slot).width(190.dp)
+        // The language menu is 20% narrower than before (190dp -> 152dp)
+        modifier.absoluteOffset(y = -slot).width(152.dp)
     }
     val textColor = rememberSnyggThemeQuery(FlorisImeUi.Key.elementName).foreground(Color.White)
     Column(modifier = menuModifier) {
