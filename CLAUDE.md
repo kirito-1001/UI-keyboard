@@ -302,6 +302,8 @@ Language menu cards (2026-12-27, untested, not compiled): the text menu of the t
 
 Khaled tested the latest release build on 2026-12-28 (up to 856a00f: language menu cards, popup menu animation, new sliders and the other pending items): "the app works well so far".
 
+Changelog text edited by Khaled (2026-12-28, at his request): he edited an Arabic-only text export of the in-app changelog (`UiChangelog.kt`); his Arabic lines were applied word for word, the English lines were adjusted to match (the Arabic-only joke line in the custom themes card stays Arabic only), and the settings-design card (d8160e8) was removed because he deleted it from his file. Entry order and versions are unchanged. Untested, not compiled.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
