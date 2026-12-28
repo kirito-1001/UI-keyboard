@@ -529,7 +529,7 @@ fun UiLanguageMenu(modifier: Modifier = Modifier) {
             .width(MenuIconBoxSize)
     } else {
         // The language menu is 20% narrower than before (190dp -> 152dp)
-        modifier.absoluteOffset(y = -slot).width(152.dp)
+        modifier.absoluteOffset(y = -slot).width(180.dp)
     }
     val menuModifier = baseModifier.graphicsLayer {
         // Grow from the toolbar button: the icon menu starts level with the toolbar, in the language menu the second
@@ -634,7 +634,7 @@ fun UiLanguageMenu(modifier: Modifier = Modifier) {
                 // Cards grouped like the settings cards: big corners (23dp) at the top of the first and at the bottom of
                 // the last card, 7dp elsewhere, 3dp gap between the cards, thin (1.05dp) outline.
                 val bigCorner = 23.dp
-                val smallCorner = 7.dp
+                val smallCorner = 4.2.dp
                 val cardShape = RoundedCornerShape(
                     topStart = if (slotIndex == 0) bigCorner else smallCorner,
                     topEnd = if (slotIndex == 0) bigCorner else smallCorner,

@@ -304,6 +304,8 @@ Khaled tested the latest release build on 2026-12-28 (up to 856a00f: language me
 
 Changelog text edited by Khaled (2026-12-28, at his request): he edited an Arabic-only text export of the in-app changelog (`UiChangelog.kt`); his Arabic lines were applied word for word, the English lines were adjusted to match (the Arabic-only joke line in the custom themes card stays Arabic only), and the settings-design card (d8160e8) was removed because he deleted it from his file. Entry order and versions are unchanged. Untested, not compiled.
 
+Language menu size (2026-12-28, untested, not compiled): `UiLanguageMenu` text menu is 180dp wide (was 152dp; Khaled's screenshot showed he wanted about 180-188dp) and the small card corners are 4.2dp (was 7dp, 40% less); the 23dp outer corners are unchanged. No changelog card.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
