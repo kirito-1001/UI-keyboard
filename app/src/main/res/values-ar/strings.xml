@@ -1002,6 +1002,7 @@
     <string name="ui__shortcuts__button1">زر 1</string>
     <string name="ui__shortcuts__button2">زر 2</string>
     <string name="ui__shortcuts__hide">زر إخفاء اللوحة</string>
+    <string name="ui__voice__group_title">الإدخال الصوتي</string>
     <string name="ui__voice__setting_title">تفعيل الإدخال الصوتي المدمج</string>
     <string name="ui__voice__setting_summary">عند الإيقاف يستخدم الإدخال الصوتي للنظام</string>
     <string name="ui__voice__listening">الاستماع...</string>

@@ -57,6 +57,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -473,7 +474,7 @@ fun KeyCustomizationScreen() = FlorisScreen {
                     current.copy(removedPopups = (current.removedPopups + item.code).distinct())
                 }
                 val next = customizations.update(key.code) { changed }
-                edit(next.copy(tray = next.tray.filter { it.code != item.code } + item))
+                edit(next.copy(tray = next.tray.filter { it.code != item.code } + item.copy(fromKey = normalizeKeyCode(key.code))))
             }
 
             fun moveToKey(item: PopupItem) {
@@ -483,9 +484,26 @@ fun KeyCustomizationScreen() = FlorisScreen {
                 val changed = if (item.code in current.removedPopups) {
                     current.copy(removedPopups = current.removedPopups.filter { it != item.code })
                 } else {
-                    current.copy(addedPopups = current.addedPopups + item)
+                    current.copy(addedPopups = current.addedPopups + item.copy(fromKey = 0))
                 }
                 val next = customizations.update(key.code) { changed }
+                edit(next.copy(tray = next.tray.filter { it.code != item.code }))
+            }
+
+            fun returnToOrigin(item: PopupItem) {
+                // Give the item back to the key it was taken out of; without a known key it only leaves the tray
+                var next = customizations
+                if (item.fromKey != 0) {
+                    next = next.update(item.fromKey) { current ->
+                        if (item.code in current.removedPopups) {
+                            current.copy(removedPopups = current.removedPopups.filter { it != item.code })
+                        } else if (current.addedPopups.none { it.code == item.code }) {
+                            current.copy(addedPopups = current.addedPopups + item.copy(fromKey = 0))
+                        } else {
+                            current
+                        }
+                    }
+                }
                 edit(next.copy(tray = next.tray.filter { it.code != item.code }))
             }
 
@@ -554,18 +572,22 @@ fun KeyCustomizationScreen() = FlorisScreen {
                                         onDrag = { pos -> drag = drag?.copy(position = pos) },
                                         onDragEnd = { cancelled -> endDrag(cancelled) },
                                     )
-                                    // Delete the item for good
+                                    // Give the item back to the key it came from
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.TopEnd)
-                                            .size(20.dp)
-                                            .background(MaterialTheme.colorScheme.error, CircleShape)
-                                            .clickable {
-                                                edit(customizations.copy(tray = customizations.tray.filter { it != item }))
-                                            },
+                                            .size(16.dp)
+                                            .background(Color(0xFFCD2D32), CircleShape)
+                                            .clickable { returnToOrigin(item) },
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text("✕", fontSize = 11.sp, color = MaterialTheme.colorScheme.onError)
+                                        Canvas(modifier = Modifier.size(16.dp)) {
+                                            val c = size.width / 2f
+                                            val a = size.width * 0.18f
+                                            val w = 1.5.dp.toPx()
+                                            drawLine(Color.White, Offset(c - a, c - a), Offset(c + a, c + a), w, StrokeCap.Round)
+                                            drawLine(Color.White, Offset(c + a, c - a), Offset(c - a, c + a), w, StrokeCap.Round)
+                                        }
                                     }
                                 }
                             }

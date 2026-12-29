@@ -28,11 +28,16 @@ fun normalizeKeyCode(code: Int): Int {
     return if (code > 0) Character.toLowerCase(code) else code
 }
 
-/** A character which the user moved into a long-press menu: its key code and the label shown on it. */
+/**
+ * A character which the user moved into a long-press menu: its key code and the label shown on it.
+ * [fromKey] is only used for items waiting in the tray: the normalized code of the key they were taken out of
+ * (0 = unknown, e.g. saved by an older version), so that the tray button can give them back.
+ */
 @Serializable
 data class PopupItem(
     val code: Int,
     val label: String,
+    val fromKey: Int = 0,
 )
 
 /**
