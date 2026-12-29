@@ -736,6 +736,18 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "smartbar__ui_built_in_voice",
             default = true,
         )
+        val uiVoiceCommands = boolean(
+            key = "smartbar__ui_voice_commands",
+            default = true,
+        )
+        val uiVoiceAutoFormat = boolean(
+            key = "smartbar__ui_voice_auto_format",
+            default = true,
+        )
+        val uiVoiceOffline = boolean(
+            key = "smartbar__ui_voice_offline",
+            default = false,
+        )
         val uiSlotEdit = enum(
             key = "smartbar__ui_slot_edit",
             default = dev.patrickgold.florisboard.ime.uikb.UiFeature.EDIT_TEXT,

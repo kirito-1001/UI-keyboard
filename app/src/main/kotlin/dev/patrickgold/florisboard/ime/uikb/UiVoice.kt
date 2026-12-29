@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.R
+import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import org.florisboard.lib.snygg.ui.SnyggText
@@ -100,6 +101,8 @@ object UiVoice {
     var messageRes by mutableStateOf<Int?>(null)
         private set
 
+    private val prefs by FlorisPreferenceStore
+
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var appContext: Context? = null
@@ -114,6 +117,12 @@ object UiVoice {
     private var busy = false
     private var lastEvent = 0L
     private var failures = 0
+
+    /** The finished phrases written by voice (newest last), for the "delete the last phrase" command. */
+    private val written = ArrayList<String>()
+
+    /** "Recognize without internet" was on when this listening session started. */
+    private var useOffline = false
 
     /** Text of a finished phrase that could not be written (no input connection at that moment). */
     private var pending: String? = null
@@ -177,12 +186,57 @@ object UiVoice {
         mutedStreams = emptyList()
     }
 
+    /** Deletes the partial text written for the unfinished phrase (only if it is still exactly before the cursor). */
+    private fun removePartial(ic: android.view.inputmethod.InputConnection) {
+        if (partialLength > 0) {
+            val before = ic.getTextBeforeCursor(partialLength, 0)?.toString()
+            if (before == null || before == lastPartialText) {
+                ic.deleteSurroundingText(partialLength, 0)
+            }
+        }
+        partialLength = 0
+        lastPartialText = ""
+    }
+
+    /** "Delete the last phrase": removes the newest phrase written by voice if it is still right before the cursor. */
+    private fun deleteLastPhrase(ic: android.view.inputmethod.InputConnection) {
+        val last = written.lastOrNull() ?: return
+        val before = ic.getTextBeforeCursor(last.length, 0)?.toString()
+        if (before == last) {
+            ic.deleteSurroundingText(last.length, 0)
+            written.removeAt(written.size - 1)
+        } else {
+            // The user typed or moved the cursor meanwhile: nothing is deleted
+            written.clear()
+        }
+    }
+
+    private fun withTrailingSpace(text: String): String = if (text.endsWith("\n")) text else "$text "
+
     /** Writes the phrase being spoken: replaces what was written for it before. */
-    private fun writePhrase(text: String, final: Boolean) {
+    private fun writePhrase(raw: String, final: Boolean) {
+        val commands = prefs.smartbar.uiVoiceCommands.get()
+        val format = prefs.smartbar.uiVoiceAutoFormat.get()
+        // The words of the delete command are never written as text
+        if (commands && !final && UiVoiceText.isDeletePrefix(raw)) return
         val ic = FlorisImeService.currentInputConnection()
+        if (commands && final && UiVoiceText.isDeleteCommand(raw)) {
+            if (ic != null) {
+                ic.beginBatchEdit()
+                ic.finishComposingText()
+                removePartial(ic)
+                deleteLastPhrase(ic)
+                ic.endBatchEdit()
+            } else {
+                partialLength = 0
+            }
+            return
+        }
+        var text = if (commands) UiVoiceText.applyCommands(raw) else raw.trim()
+        if (text.isEmpty()) return
         if (ic == null) {
             // Keep a finished phrase; it is written as soon as the field is available again
-            if (final) pending = (pending ?: "") + "$text "
+            if (final) pending = (pending ?: "") + withTrailingSpace(text)
             return
         }
         flushPending()
@@ -192,17 +246,32 @@ object UiVoice {
         ic.finishComposingText()
         // Deletes the earlier partial text only if it is still exactly before the cursor (the user may have moved
         // the cursor or typed meanwhile: then nothing of the user's own text is deleted)
-        if (partialLength > 0) {
-            val before = ic.getTextBeforeCursor(partialLength, 0)?.toString()
-            if (before == null || before == lastPartialText) {
-                ic.deleteSurroundingText(partialLength, 0)
-            }
+        removePartial(ic)
+        var before = ic.getTextBeforeCursor(12, 0)?.toString() ?: ""
+        val startsWithSign = text[0] in UiVoiceText.MARKS || text[0] == '\n'
+        // A sign spoken as a phrase of its own comes after the space that the last phrase ended with: remove it
+        if (commands && startsWithSign && written.isNotEmpty() && written.last().endsWith(" ") && before.endsWith(" ")) {
+            ic.deleteSurroundingText(1, 0)
+            written[written.size - 1] = written.last().dropLast(1)
+            before = before.dropLast(1)
         }
-        val out = if (final) "$text " else text
+        if (format) {
+            // A space between the text before the cursor and the phrase
+            val prev = before.lastOrNull()
+            if (prev != null && !startsWithSign && !prev.isWhitespace() && prev !in "([{«“¿¡") {
+                text = " $text"
+            }
+            text = UiVoiceText.capitalize(text, UiVoiceText.endsSentence(before))
+        }
+        val out = if (final) withTrailingSpace(text) else text
         ic.commitText(out, 1)
         ic.endBatchEdit()
         lastPartialText = if (final) "" else out
         partialLength = if (final) 0 else out.length
+        if (final && out.isNotBlank()) {
+            written.add(out)
+            if (written.size > 20) written.removeAt(0)
+        }
     }
 
     private fun flushPending() {
@@ -234,6 +303,8 @@ object UiVoice {
         messageRes = null
         failures = 0
         pending = null
+        written.clear()
+        useOffline = prefs.smartbar.uiVoiceOffline.get()
         playReadyTone = true
         startListening(userInitiated = true)
         startWatchdog()
@@ -270,6 +341,7 @@ object UiVoice {
         unmuteSounds()
         partialLength = 0
         pending = null
+        written.clear()
         phase = Phase.PREPARING
         recognizer?.let {
             it.cancel()
@@ -312,10 +384,10 @@ object UiVoice {
             muteSounds()
         }
         partialLength = 0
-        val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(ctx).also {
+        val r = recognizer ?: createRecognizer(ctx)?.also {
             it.setRecognitionListener(listener)
             recognizer = it
-        }
+        } ?: return
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
@@ -323,8 +395,9 @@ object UiVoice {
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.packageName)
+        if (useOffline) intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         // Android 13+: tells the recognizer that the other language (Arabic <-> English) may also be spoken
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !useOffline) {
             val other = if (language.startsWith("ar")) "en-US" else "ar-SA"
             intent.putExtra("android.speech.extra.ADDITIONAL_LANGUAGES", arrayOf(other))
         }
@@ -332,6 +405,31 @@ object UiVoice {
         phase = Phase.PREPARING
         lastEvent = android.os.SystemClock.uptimeMillis()
         r.startListening(intent)
+    }
+
+    /**
+     * The recognizer for this session. "Recognize without internet" uses the on-device recognizer (Android 12+); when
+     * it is not available the voice typing pauses with a message. Older Android versions only get the preference
+     * extra (the recognizer may still use the network).
+     */
+    private fun createRecognizer(ctx: Context): SpeechRecognizer? {
+        if (useOffline && android.os.Build.VERSION.SDK_INT >= 31) {
+            if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx)) {
+                pauseWithMessage(R.string.ui__voice__offline_missing)
+                return null
+            }
+            return SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
+        }
+        return SpeechRecognizer.createSpeechRecognizer(ctx)
+    }
+
+    private fun pauseWithMessage(res: Int) {
+        mode = Mode.PAUSED
+        busy = false
+        unmuteSounds()
+        messageRes = res
+        handler.removeCallbacks(watchdog)
+        resetRecognizer()
     }
 
     /** Listens again after a phrase ended (the recognizer stops by itself after a silence). */
@@ -395,6 +493,15 @@ object UiVoice {
             when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH,
                 SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> restartSoon()
+                // ERROR_LANGUAGE_NOT_SUPPORTED (12) / ERROR_LANGUAGE_UNAVAILABLE (13), Android 12+: the language pack
+                // of the on-device recognizer is missing
+                12, 13 -> if (useOffline) {
+                    pauseWithMessage(R.string.ui__voice__offline_missing)
+                } else {
+                    failures++
+                    resetRecognizer()
+                    restartSoon(minOf(300L * failures, 3000L))
+                }
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                     mode = Mode.PAUSED
                     unmuteSounds()

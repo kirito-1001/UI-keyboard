@@ -102,6 +102,24 @@ fun KeyboardScreen() = FlorisScreen {
             title = stringRes(R.string.ui__voice__setting_title),
             summary = stringRes(R.string.ui__voice__setting_summary),
         )
+        SwitchPreference(
+            prefs.smartbar.uiVoiceCommands,
+            title = stringRes(R.string.ui__voice__commands_title),
+            summary = stringRes(R.string.ui__voice__commands_summary),
+            visibleIf = { prefs.smartbar.uiBuiltInVoice isEqualTo true },
+        )
+        SwitchPreference(
+            prefs.smartbar.uiVoiceAutoFormat,
+            title = stringRes(R.string.ui__voice__format_title),
+            summary = stringRes(R.string.ui__voice__format_summary),
+            visibleIf = { prefs.smartbar.uiBuiltInVoice isEqualTo true },
+        )
+        SwitchPreference(
+            prefs.smartbar.uiVoiceOffline,
+            title = stringRes(R.string.ui__voice__offline_title),
+            summary = stringRes(R.string.ui__voice__offline_summary),
+            visibleIf = { prefs.smartbar.uiBuiltInVoice isEqualTo true },
+        )
         ListPreference(
             prefs.keyboard.spaceBarMode,
             title = stringRes(R.string.pref__keyboard__space_bar_mode__label),

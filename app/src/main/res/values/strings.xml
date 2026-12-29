@@ -1245,6 +1245,13 @@
     <string name="ui__voice__need_permission">Allow the microphone</string>
     <string name="ui__voice__unavailable">Voice not available</string>
     <string name="ui__voice__network">No connection</string>
+    <string name="ui__voice__offline_missing">Offline language pack is not installed</string>
+    <string name="ui__voice__commands_title">Voice commands</string>
+    <string name="ui__voice__commands_summary">Say “period”, “comma”, “question mark”, “exclamation mark” or “new line” to type the sign, and “delete last” to remove the last phrase</string>
+    <string name="ui__voice__format_title">Spacing and capital letters</string>
+    <string name="ui__voice__format_summary">Adds a space between phrases and a capital letter after a period in English</string>
+    <string name="ui__voice__offline_title">Recognize without internet</string>
+    <string name="ui__voice__offline_summary">Uses the language pack installed on the phone (Android 12 or newer). A message appears if it is not installed</string>
     <string name="ui__popup_corners__title">Popup corners</string>
     <string name="ui__popup_corners__summary">Roundness of the popup that appears when you press and hold a key</string>
     <string name="ui__vault__action">Wallet</string>

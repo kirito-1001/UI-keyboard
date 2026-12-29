@@ -1012,6 +1012,13 @@
     <string name="ui__voice__need_permission">اسمح بالميكروفون</string>
     <string name="ui__voice__unavailable">الصوت غير متاح</string>
     <string name="ui__voice__network">لا يوجد اتصال</string>
+    <string name="ui__voice__offline_missing">حزمة اللغة غير محمّلة للعمل دون إنترنت</string>
+    <string name="ui__voice__commands_title">الأوامر الصوتية</string>
+    <string name="ui__voice__commands_summary">قل «نقطة» أو «فاصلة» أو «علامة استفهام» أو «علامة تعجب» أو «سطر جديد» لتُكتب العلامة، وقل «امسح» أو «احذف الأخيرة» لحذف آخر جملة</string>
+    <string name="ui__voice__format_title">المسافات والحروف الكبيرة</string>
+    <string name="ui__voice__format_summary">يضيف مسافة بين الجمل، وحرفًا كبيرًا بعد النقطة في الإنجليزية</string>
+    <string name="ui__voice__offline_title">التعرف دون إنترنت</string>
+    <string name="ui__voice__offline_summary">يستخدم حزمة اللغة المحمّلة على الجوال (أندرويد 12 أو أحدث). تظهر رسالة إن لم تكن محمّلة</string>
     <string name="ui__popup_corners__title">حواف النوافذ المنبثقة</string>
     <string name="ui__popup_corners__summary">التحكم في انحناء حواف النافذة التي تظهر عند الضغط المطوّل</string>
     <string name="ui__vault__action">المحفظة</string>
