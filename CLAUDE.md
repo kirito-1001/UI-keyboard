@@ -310,6 +310,10 @@ Voice typing improvements (2026-12-29, untested, not compiled): `ime/uikb/UiVoic
 
 Voice settings group + tray return button (2026-12-30, untested, not compiled): `KeyboardScreen.kt` has a titled group "Voice typing / الإدخال الصوتي" (`ui__voice__group_title`) before "Layout" holding the built-in voice switch and its three options (moved out of the loose list). Key customization tray: `PopupItem.fromKey` (default 0, old saves load) is set in `moveToTray` to the source key; the small red badge (16dp, thin white x drawn on a Canvas, Khaled's choice A) now calls `returnToOrigin`: it puts the item back into its origin key (removes the code from `removedPopups`, or re-adds it to `addedPopups`) and removes it from the tray; unknown origin = it only leaves the tray. No permanent delete (his decision). No changelog card.
 
+Slider solid color (2026-12-30, untested, not compiled): `UiSlider` fills its track with ONE solid color, exactly `colorScheme.primary` (no gradient, no hue / brightness shift; `uiSliderShift` removed), because the old start color was visibly darker than the app color (Khaled's request). No changelog card.
+
+Cancelled / postponed by Khaled (2026-12-30): an own speech engine (Vosk etc.) for voice typing - CANCELLED, do not propose again unless he asks. Voice typing fix "keep the longer partial text when the final result is a shorter prefix of it" (words lost mid-sentence) - postponed ("cancel the fixes for now"), nothing built; ask before reviving.
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.

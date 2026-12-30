@@ -1,7 +1,7 @@
 /*
  * UI Keyboard: the slider used everywhere in the app.
  *
- * A thick pill track whose filled part is a soft gradient made from the app color (colorScheme.primary). No thumb and
+ * A thick pill track whose filled part is one solid color, exactly the app color (colorScheme.primary). No thumb and
  * no glow: the end of the filled part follows the finger, and the slider can be dragged or tapped anywhere. It always
  * runs left to right (more = right), in every language.
  */
@@ -19,13 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
@@ -50,9 +48,6 @@ fun UiSlider(
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val inactive = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
-    // Light gradient made from the app color: a little darker at the start, a little lighter at the end
-    val startColor = remember(primary) { uiSliderShift(primary, -14f, 0.93f, 1f) }
-    val endColor = remember(primary) { uiSliderShift(primary, 12f, 0.85f, 1.1f) }
     val currentChange by rememberUpdatedState(onValueChange)
     val currentFinished by rememberUpdatedState(onValueChangeFinished)
     val currentRange by rememberUpdatedState(valueRange)
@@ -115,13 +110,9 @@ fun UiSlider(
                     size = Size(size.width, trackH),
                     cornerRadius = radius,
                 )
-                // Filled part with the gradient
+                // Filled part: the app color, unchanged
                 drawRoundRect(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(startColor, endColor),
-                        startX = 0f,
-                        endX = fillW,
-                    ),
+                    color = primary,
                     topLeft = Offset(0f, top),
                     size = Size(fillW, trackH),
                     cornerRadius = radius,
@@ -146,14 +137,4 @@ private fun uiSliderPick(
         frac = (frac * count).roundToInt() / count.toFloat()
     }
     return range.start + frac * (range.endInclusive - range.start)
-}
-
-/** Shifts the hue of [c] by [hueShift] degrees and multiplies its saturation / brightness. */
-private fun uiSliderShift(c: Color, hueShift: Float, saturation: Float, brightness: Float): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(c.toArgb(), hsv)
-    hsv[0] = (hsv[0] + hueShift + 360f) % 360f
-    hsv[1] = (hsv[1] * saturation).coerceIn(0f, 1f)
-    hsv[2] = (hsv[2] * brightness + if (brightness > 1f) 0.03f else 0f).coerceIn(0f, 1f)
-    return Color(android.graphics.Color.HSVToColor(hsv))
 }
