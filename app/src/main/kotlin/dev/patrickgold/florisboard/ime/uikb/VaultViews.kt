@@ -77,6 +77,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.R
+import dev.patrickgold.florisboard.app.drawGlyph
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import org.florisboard.lib.snygg.ui.LocalSnyggStyleTransform
 import org.florisboard.lib.snygg.ui.SnyggStyleTransform
@@ -101,6 +102,8 @@ class VaultEntryView(
     val fields: List<VaultFieldView>,
     /** "VISA", "Mastercard" or "AMEX" for cards whose number is recognised, otherwise null. */
     val brand: String? = null,
+    /** True for a login / passkey (its faint symbol is the person card), false for a bank card. */
+    val isLogin: Boolean = false,
 )
 
 /** Recognises the card network from the first digits of the number. */
@@ -149,6 +152,7 @@ fun vaultLoginViews(logins: List<VaultLogin>): List<VaultEntryView> {
             id = l.id,
             title = l.site,
             hasImage = l.hasImage,
+            isLogin = true,
             fields = listOf(
                 VaultFieldView(capUser, l.username, l.username),
                 VaultFieldView(capPass, "••••••••", l.password),
@@ -357,6 +361,17 @@ fun VaultEntryCard(
                 contentScale = ContentScale.Crop,
                 alpha = 0.5f,
                 modifier = Modifier.matchParentSize(),
+            )
+        }
+        if (!entry.hasImage) {
+            // No picture: a faint symbol (card / person card) in the middle of the right half, behind the cells
+            val glyph = if (entry.isLogin) VaultLoginGlyph else VaultCardGlyph
+            val glyphColor = pageFrameColor.copy(alpha = 0.094f)
+            Box(
+                modifier = Modifier.matchParentSize().drawBehind {
+                    val side = minOf(size.width * 0.35f, size.height * 0.84f / glyph.height)
+                    drawGlyph(glyph, Offset(size.width * 0.75f, size.height * 0.5f - size.height * 0.013f), side, glyphColor)
+                },
             )
         }
         Column(

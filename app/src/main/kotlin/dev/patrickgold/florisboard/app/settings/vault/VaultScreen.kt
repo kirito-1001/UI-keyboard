@@ -43,6 +43,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +91,8 @@ import org.florisboard.lib.compose.stringRes
 fun VaultScreen() = FlorisScreen {
     title = stringRes(R.string.ui__vault__title)
     previewFieldVisible = false
+    // The body scrolls itself, so that a card can be dragged to the screen edge and scroll the page
+    scrollable = false
 
     content {
         VaultScreenBody()
@@ -227,7 +239,29 @@ private fun VaultScreenBody() {
         )
     }
 
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Reordering the entries (long press + drag)
+    val pageScroll = androidx.compose.foundation.rememberScrollState()
+    val cardSizes = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    val cardWinTops = remember { HashMap<String, Float>() }
+    var dragId by remember { mutableStateOf<String?>(null) }
+    var liveOrder by remember { mutableStateOf<List<String>>(emptyList()) }
+    var dragY by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var pointerWinY by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var viewTop by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var viewBottom by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { c ->
+                val pos = c.positionInWindow()
+                viewTop = pos.y
+                viewBottom = pos.y + c.size.height
+            }
+            .verticalScroll(pageScroll)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         // The three options at the top: unlock duration, automatic filling, fallback order
         // Same look as the other settings: one group, big corners at the top and bottom, small ones between, 3dp gap
         val groupCard = dev.patrickgold.jetpref.datastore.ui.LocalPrefCardColor.current ?: MaterialTheme.colorScheme.surface
@@ -328,13 +362,118 @@ private fun VaultScreenBody() {
         if (entries.isEmpty()) {
             Text(text = stringRes(R.string.ui__vault__empty), style = MaterialTheme.typography.bodyMedium)
         }
+        val entriesNow = androidx.compose.runtime.rememberUpdatedState(entries)
+        fun topOf(list: List<String>, id: String): Float {
+            var t = 0f
+            for (x in list) {
+                if (x == id) break
+                t += (cardSizes[x] ?: 0)
+            }
+            return t
+        }
+        // Moves the dragged card by [dy]; it changes places with a neighbour when it is over half of it
+        fun applyDrag(dy: Float) {
+            val id = dragId ?: return
+            dragY += dy
+            var order = liveOrder
+            var idx = order.indexOf(id)
+            if (idx < 0) return
+            while (idx < order.size - 1) {
+                val h = (cardSizes[order[idx + 1]] ?: 0).toFloat()
+                if (h > 0f && dragY > h / 2f) {
+                    order = order.toMutableList().also { java.util.Collections.swap(it, idx, idx + 1) }
+                    dragY -= h
+                    idx++
+                } else break
+            }
+            while (idx > 0) {
+                val h = (cardSizes[order[idx - 1]] ?: 0).toFloat()
+                if (h > 0f && dragY < -h / 2f) {
+                    order = order.toMutableList().also { java.util.Collections.swap(it, idx, idx - 1) }
+                    dragY += h
+                    idx--
+                } else break
+            }
+            liveOrder = order
+        }
+        fun finishDrag(saveOrder: Boolean) {
+            val id = dragId
+            val order = liveOrder
+            dragId = null
+            dragY = 0f
+            if (id != null && saveOrder && order.isNotEmpty() && order != entriesNow.value.map { it.id }) {
+                runCatching {
+                    if (tab == 0) UiVault.reorderCards(context, order) else UiVault.reorderLogins(context, order)
+                }
+            }
+        }
+        // Near the top / bottom edge of the screen the page scrolls while a card is dragged
+        androidx.compose.runtime.LaunchedEffect(dragId) {
+            if (dragId == null) return@LaunchedEffect
+            while (true) {
+                val edge = 140f
+                var speed = 0f
+                if (pointerWinY < viewTop + edge) {
+                    speed = -((viewTop + edge - pointerWinY) / edge).coerceIn(0f, 1f) * 28f
+                } else if (pointerWinY > viewBottom - edge) {
+                    speed = ((pointerWinY - (viewBottom - edge)) / edge).coerceIn(0f, 1f) * 28f
+                }
+                if (speed != 0f) {
+                    val used = pageScroll.scrollBy(speed)
+                    if (used != 0f) applyDrag(used)
+                }
+                kotlinx.coroutines.delay(16)
+            }
+        }
         // The cards bring their own space (frame room), so no extra gap between them
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
         entries.forEach { entry ->
+          androidx.compose.runtime.key(entry.id) {
+            val ids = entries.map { it.id }
+            val isDragged = dragId == entry.id
+            val shiftTarget = if (dragId != null && liveOrder.isNotEmpty()) topOf(liveOrder, entry.id) - topOf(ids, entry.id) else 0f
+            val animatedShift by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = shiftTarget,
+                animationSpec = androidx.compose.animation.core.tween(160),
+                label = "vaultShift",
+            )
             VaultEntryCard(
                 entry = entry,
                 label = label,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { cardSizes[entry.id] = it.height }
+                    .onGloballyPositioned { cardWinTops[entry.id] = it.positionInWindow().y }
+                    .pointerInput(entry.id) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { off ->
+                                dragId = entry.id
+                                liveOrder = entriesNow.value.map { it.id }
+                                dragY = 0f
+                                pointerWinY = (cardWinTops[entry.id] ?: 0f) + off.y
+                            },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                pointerWinY += amount.y
+                                applyDrag(amount.y)
+                            },
+                            onDragEnd = { finishDrag(true) },
+                            onDragCancel = { finishDrag(false) },
+                        )
+                    }
+                    .zIndex(if (isDragged) 1f else 0f)
+                    .graphicsLayer {
+                        translationY = when {
+                            isDragged -> shiftTarget + dragY
+                            dragId != null -> animatedShift
+                            else -> 0f
+                        }
+                        if (isDragged) {
+                            shadowElevation = 24f
+                            shape = RoundedCornerShape(20.dp)
+                            clip = false
+                        }
+                    },
                 headerEnd = {
                     Row {
                         androidx.compose.foundation.layout.Box {
@@ -369,6 +508,7 @@ private fun VaultScreenBody() {
                     }
                 },
             )
+          }
         }
         }
     }

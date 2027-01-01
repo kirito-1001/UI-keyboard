@@ -333,6 +333,20 @@ object UiVault {
         save(context.applicationContext, data.copy(logins = updated))
     }
 
+    /** Saves the cards in the order of [ids] (entries that are not listed keep their order at the end). */
+    fun reorderCards(context: Context, ids: List<String>) {
+        val byId = data.cards.associateBy { it.id }
+        val sorted = ids.mapNotNull { byId[it] } + data.cards.filter { it.id !in ids }
+        save(context.applicationContext, data.copy(cards = sorted))
+    }
+
+    /** Saves the logins in the order of [ids] (entries that are not listed keep their order at the end). */
+    fun reorderLogins(context: Context, ids: List<String>) {
+        val byId = data.logins.associateBy { it.id }
+        val sorted = ids.mapNotNull { byId[it] } + data.logins.filter { it.id !in ids }
+        save(context.applicationContext, data.copy(logins = sorted))
+    }
+
     fun deleteCard(context: Context, id: String) {
         deleteImageFile(context, id)
         save(context.applicationContext, data.copy(cards = data.cards.filter { it.id != id }))
