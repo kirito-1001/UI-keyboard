@@ -444,7 +444,7 @@ private fun TextKeyButton(
                         .align(Alignment.TopEnd)
                         .padding(top = 2.dp, end = 3.dp)
                         .size((11f + delta).coerceAtLeast(6f).dp),
-                    imageVector = dev.patrickgold.florisboard.ime.uikb.UiIcons.Cards,
+                    imageVector = dev.patrickgold.florisboard.ime.uikb.UiIcons.Wallet,
                     contentDescription = null,
                 )
             }

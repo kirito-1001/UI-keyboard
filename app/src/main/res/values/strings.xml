@@ -1261,6 +1261,7 @@
     <string name="ui__home__summary__vault">Payment cards and website logins, protected by fingerprint</string>
     <string name="ui__vault__tab_cards">Cards</string>
     <string name="ui__vault__tab_logins">Passkeys</string>
+    <string name="ui__vault__tab_options">Options</string>
     <string name="ui__vault__holder">Name</string>
     <string name="ui__vault__number">Number</string>
     <string name="ui__vault__expiry">Expiry</string>

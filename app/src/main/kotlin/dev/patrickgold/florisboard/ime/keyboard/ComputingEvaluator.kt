@@ -260,7 +260,7 @@ fun ComputingEvaluator.computeImageVector(data: KeyData): ImageVector? {
             Icons.Default.ColorLens
         }
         KeyCode.VAULT -> {
-            dev.patrickgold.florisboard.ime.uikb.UiIcons.Cards
+            dev.patrickgold.florisboard.ime.uikb.UiIcons.Wallet
         }
         KeyCode.SHIFT -> {
             when (evaluator.state.inputShiftState != InputShiftState.UNSHIFTED) {

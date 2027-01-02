@@ -262,62 +262,7 @@ private fun VaultScreenBody() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // The three options at the top: unlock duration, automatic filling, fallback order
-        // Same look as the other settings: one group, big corners at the top and bottom, small ones between, 3dp gap
-        val groupCard = dev.patrickgold.jetpref.datastore.ui.LocalPrefCardColor.current ?: MaterialTheme.colorScheme.surface
-        val bigCorner = 23.dp
-        val smallCorner = 7.dp
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(bigCorner, bigCorner, smallCorner, smallCorner))
-                    .background(groupCard)
-                    .clickable { showDuration = true }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringRes(R.string.ui__vault__lock_duration),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = seconds.toString() + " " + stringRes(R.string.ui__vault__seconds_short),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
-                        .padding(horizontal = 14.dp, vertical = 5.dp),
-                )
-            }
-            VaultSwitchRow(
-                title = stringRes(R.string.ui__vault__auto_fill),
-                summary = stringRes(R.string.ui__vault__auto_fill_summary),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner),
-                color = groupCard,
-                checked = autoFill,
-                onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultAutoFill.set(v) } },
-            )
-            VaultSwitchRow(
-                title = stringRes(R.string.ui__vault__fill_fallback),
-                summary = stringRes(R.string.ui__vault__fill_fallback_summary),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner),
-                color = groupCard,
-                checked = fillFallback,
-                onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultFillFallback.set(v) } },
-            )
-            VaultSwitchRow(
-                title = stringRes(R.string.ui__vault__offer_save),
-                summary = stringRes(R.string.ui__vault__offer_save_summary),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner, smallCorner, bigCorner, bigCorner),
-                color = groupCard,
-                checked = offerSave,
-                onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultOfferSave.set(v) } },
-            )
-        }
-        // Two tabs of the same size, each with its icon
+        // Three tabs of the same size, each with its icon (cards, passkeys, options)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -335,6 +280,69 @@ private fun VaultScreenBody() {
                 selected = tab == 1,
                 modifier = Modifier.weight(1f),
             ) { tab = 1 }
+            VaultTabButton(
+                text = stringRes(R.string.ui__vault__tab_options),
+                icon = androidx.compose.material.icons.Icons.Filled.Settings,
+                selected = tab == 2,
+                modifier = Modifier.weight(1f),
+            ) { tab = 2 }
+        }
+        // The three options at the top: unlock duration, automatic filling, fallback order
+        // Same look as the other settings: one group, big corners at the top and bottom, small ones between, 3dp gap
+        val groupCard = dev.patrickgold.jetpref.datastore.ui.LocalPrefCardColor.current ?: MaterialTheme.colorScheme.surface
+        val bigCorner = 23.dp
+        val smallCorner = 7.dp
+        if (tab == 2) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(bigCorner, bigCorner, smallCorner, smallCorner))
+                        .background(groupCard)
+                        .clickable { showDuration = true }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringRes(R.string.ui__vault__lock_duration),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = seconds.toString() + " " + stringRes(R.string.ui__vault__seconds_short),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+                            .padding(horizontal = 14.dp, vertical = 5.dp),
+                    )
+                }
+                VaultSwitchRow(
+                    title = stringRes(R.string.ui__vault__auto_fill),
+                    summary = stringRes(R.string.ui__vault__auto_fill_summary),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner),
+                    color = groupCard,
+                    checked = autoFill,
+                    onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultAutoFill.set(v) } },
+                )
+                VaultSwitchRow(
+                    title = stringRes(R.string.ui__vault__fill_fallback),
+                    summary = stringRes(R.string.ui__vault__fill_fallback_summary),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner),
+                    color = groupCard,
+                    checked = fillFallback,
+                    onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultFillFallback.set(v) } },
+                )
+                VaultSwitchRow(
+                    title = stringRes(R.string.ui__vault__offer_save),
+                    summary = stringRes(R.string.ui__vault__offer_save_summary),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(smallCorner, smallCorner, bigCorner, bigCorner),
+                    color = groupCard,
+                    checked = offerSave,
+                    onChange = { v -> scope.launch { lockPrefs.smartbar.uiVaultOfferSave.set(v) } },
+                )
+            }
         }
         if (UiVault.unreadable) {
             Text(
@@ -343,7 +351,7 @@ private fun VaultScreenBody() {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Text(
+        if (tab != 2) Text(
             text = stringRes(R.string.ui__vault__image_warning),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -352,14 +360,14 @@ private fun VaultScreenBody() {
             Button(onClick = { editCard = VaultCard(id = UiVault.newId()) }) {
                 Text(stringRes(R.string.ui__vault__add_card))
             }
-        } else {
+        } else if (tab == 1) {
             Button(onClick = { editLogin = VaultLogin(id = UiVault.newId()) }) {
                 Text(stringRes(R.string.ui__vault__add_login))
             }
         }
 
-        val entries = if (tab == 0) vaultCardViews(UiVault.data.cards) else vaultLoginViews(UiVault.data.logins)
-        if (entries.isEmpty()) {
+        val entries = if (tab == 0) vaultCardViews(UiVault.data.cards) else if (tab == 1) vaultLoginViews(UiVault.data.logins) else emptyList()
+        if (entries.isEmpty() && tab != 2) {
             Text(text = stringRes(R.string.ui__vault__empty), style = MaterialTheme.typography.bodyMedium)
         }
         val entriesNow = androidx.compose.runtime.rememberUpdatedState(entries)
@@ -727,12 +735,14 @@ private fun VaultTabButton(
     onClick: () -> Unit,
 ) {
     val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(8.dp))
-        Text(text)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(5.dp))
+        Text(text, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge)
     }
-    if (selected) Button(onClick = onClick, modifier = modifier, content = content)
-    else OutlinedButton(onClick = onClick, modifier = modifier, content = content)
+    // Three tabs share the width, so the side padding is small
+    val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+    if (selected) Button(onClick = onClick, modifier = modifier, contentPadding = pad, content = content)
+    else OutlinedButton(onClick = onClick, modifier = modifier, contentPadding = pad, content = content)
 }
 
 /** Keeps only digits (Arabic-Indic digits become western ones) and limits the length. */

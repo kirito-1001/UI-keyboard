@@ -1028,6 +1028,7 @@
     <string name="ui__home__summary__vault">بطاقات الدفع وبيانات دخول المواقع، محمية بالبصمة</string>
     <string name="ui__vault__tab_cards">البطاقات</string>
     <string name="ui__vault__tab_logins">مفاتيح المرور</string>
+    <string name="ui__vault__tab_options">الخيارات</string>
     <string name="ui__vault__holder">الاسم</string>
     <string name="ui__vault__number">الرقم</string>
     <string name="ui__vault__expiry">الانتهاء</string>

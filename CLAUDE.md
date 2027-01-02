@@ -318,6 +318,8 @@ Wallet faint symbols + drag reorder (2026-01-02, untested, not compiled): (1) `i
 
 Wallet symbol color + 12% (2026-01-02, untested, not compiled): the faint symbol of entries without a picture is now 12% alpha (was 9.4%) and its color is `symbolColor` passed to `VaultEntryCard`: the keyboard wallet panel passes the keyboard text color (`rememberSnyggThemeQuery(SmartbarCandidateWordText).foreground`, light on dark themes, dark on light ones; before it used the app MaterialTheme onSurface, so it was dark on a dark keyboard); the settings screen passes null = app text color. No changelog card.
 
+Wallet tabs + wallet icon (2027-01-02, untested, not compiled): Settings > Wallet now has three equal tabs: Cards | Passkeys | Options (`ui__vault__tab_options` "Options" / "الخيارات", gear icon `Icons.Filled.Settings`; order right to left in Arabic). The unlock-duration card and the three switches moved out of the top of the page into the third tab (`tab == 2`); the picture warning, add button and entries show only in tabs 0 / 1. `VaultTabButton` has smaller padding, one line. New `UiIcons.Wallet` traced from Khaled's picture (wallet with slot and side clasp) replaces `UiIcons.Cards` on the settings home, the logo-grid action (`ComputingEvaluator`, `KeyCode.VAULT`) and the faint hint on the period key; the Cards icon stays on the "Cards" tabs (settings and keyboard panel). No changelog card (standing rule).
+
 ## Pending / open
 - The live translator idea was dropped by Khaled (2026-11-23). Do not propose it again unless he asks.
 - The "100 times more frequent" rule in `UiDictionary.corrections` may need tuning if corrections feel too eager.
