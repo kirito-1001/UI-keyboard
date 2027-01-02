@@ -25,8 +25,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Column
@@ -284,7 +282,7 @@ private fun VaultScreenBody() {
             ) { tab = 1 }
             VaultTabButton(
                 text = stringRes(R.string.ui__vault__tab_options),
-                icon = Icons.Filled.Settings,
+                icon = UiIcons.Gear,
                 selected = tab == 2,
                 modifier = Modifier.weight(1f),
             ) { tab = 2 }
