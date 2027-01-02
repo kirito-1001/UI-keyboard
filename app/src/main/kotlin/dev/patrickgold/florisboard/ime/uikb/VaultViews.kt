@@ -327,6 +327,8 @@ fun VaultEntryCard(
     onField: ((String) -> Unit)? = null,
     onCardNumber: ((String) -> Unit)? = null,
     headerEnd: @Composable () -> Unit = {},
+    /** Color of the faint symbol of an entry without a picture (the keyboard panel passes its text color); null = app text color. */
+    symbolColor: Color? = null,
 ) {
     val image = rememberVaultImage(entry.id, entry.hasImage)
     val blurred = rememberVaultBlurred(entry.id, entry.hasImage)
@@ -366,7 +368,7 @@ fun VaultEntryCard(
         if (!entry.hasImage) {
             // No picture: a faint symbol (card / person card) in the middle of the right half, behind the cells
             val glyph = if (entry.isLogin) VaultLoginGlyph else VaultCardGlyph
-            val glyphColor = pageFrameColor.copy(alpha = 0.094f)
+            val glyphColor = (symbolColor ?: pageFrameColor).copy(alpha = 0.12f)
             Box(
                 modifier = Modifier.matchParentSize().drawBehind {
                     val side = minOf(size.width * 0.35f, size.height * 0.84f / glyph.height)

@@ -59,6 +59,7 @@ import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import org.florisboard.lib.snygg.ui.SnyggBox
+import org.florisboard.lib.snygg.ui.rememberSnyggThemeQuery
 import org.florisboard.lib.snygg.ui.SnyggText
 
 /**
@@ -85,6 +86,9 @@ fun VaultPanel(modifier: Modifier = Modifier) {
     val label: @Composable (String, Boolean) -> Unit = { text, _ ->
         SnyggText(elementName = FlorisImeUi.SmartbarCandidateWordText.elementName, text = text)
     }
+
+    // The faint symbol of entries without a picture has the keyboard text color (light on dark themes, dark on light ones)
+    val symbolColor = rememberSnyggThemeQuery(FlorisImeUi.SmartbarCandidateWordText.elementName).foreground(Color.White)
 
     SnyggBox(
         elementName = FlorisImeUi.SmartbarActionsOverflow.elementName,
@@ -124,6 +128,7 @@ fun VaultPanel(modifier: Modifier = Modifier) {
                             VaultEntryCard(
                                 entry = entry,
                                 label = label,
+                                symbolColor = symbolColor,
                                 onField = { value ->
                                     UiVault.lastInsertAt = android.os.SystemClock.uptimeMillis()
                                     // No automatic space before the value (it would break a password or a number)
